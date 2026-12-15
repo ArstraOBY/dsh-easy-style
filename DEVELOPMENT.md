@@ -843,3 +843,13 @@ npm run check:cjk -- --write   # 确认无误后写入快照
   调整的是该分栏的主题缩放，不会触发浏览器整页缩放。需要整页缩放时请用浏览器菜单，或先把鼠标
   移出这三块分栏。
 - 触控板双指捏合在 Chromium 里也会以 `ctrlKey` 的形式到达，因此捏合同样会被当作分栏缩放。
+
+
+## 发布与更新流程
+
+1. 修改代码并运行 `node scripts/check.mjs`、`npm run check`、`node scripts/cjk-inventory.mjs` 与相关变异测试。
+2. 更新 `CHANGELOG.md`，按语义化版本提升 `package.json` 的 `version`。
+3. 提交改动并推送 `main`；创建与版本一致的标签（如 `v0.24.0`）并推送标签。
+4. 仓库的 `Release` 工作流校验标签与 `package.json` 版本一致后，运行离线检查、发布到 npm 并创建带版本化 `.tgz` 的 GitHub Release。首次使用前需在仓库 Secrets 配置 `NPM_TOKEN`，或在 npm 配置 Trusted Publisher。
+5. 已收录到插件市场的条目会从 npm 自动识别新版本；若市场条目尚未收录，按 `awesome-dsh-plugin` 仓库要求提交一次 `data/plugins/<owner>__dsh-easy-style.yml` 即可。
+6. 本地通过 link 加载时，更新源码后重新加载插件；独立验证用 `dsh plugin add dsh-easy-style@<version>` 指定确切版本。
