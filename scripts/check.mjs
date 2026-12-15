@@ -1248,15 +1248,15 @@ async function main() {
 		check("no preset buttons rendered", !flat.includes("easy-set-preset"));
 
 		// ── the guide bar ──
-		// Five tabs, in the order the user asked for. A tab whose view is not
-		// built yet is marked but still clickable, because it opens the note
-		// explaining what it is reserved for.
+		// Five tabs, in the order the user asked for. Each one is a real WAI-ARIA
+		// tab: it owns an id, its panel points back at it, and only the selected
+		// tab is in the tab order so Tab leaves the strip in one press.
 		{
 			// Read the rendered tab buttons, not the TABS constant: what the user
 			// sees is the only thing worth pinning, and the labels are the ones
 			// inside the `easy-tablabel` spans.
 			const labels = [];
-			const pending = [];
+			const tabs = [];
 			const walkTabs = (n) => {
 				if (n === null || n === undefined || typeof n !== "object") return;
 				if (Array.isArray(n)) { n.forEach(walkTabs); return; }
@@ -1265,11 +1265,7 @@ async function main() {
 					const txt = (n.children || []).filter((c) => typeof c === "string").join("");
 					labels.push(txt);
 				}
-				if (typeof cls === "string" && /easy-tab\b/.test(cls) && /is-pending/.test(cls)) {
-					const inner = JSON.stringify(n.children || []);
-					const hit = /"label":"([^"]+)"/.exec(inner);
-					if (hit !== null) pending.push(hit[1]);
-				}
+				if (typeof cls === "string" && /(^|\s)easy-tab(\s|$)/.test(cls)) tabs.push(n.props);
 				if (n.children) n.children.forEach(walkTabs);
 				if (typeof n.type === "function") walkTabs(n.type(n.props || {}));
 			};
@@ -1279,6 +1275,129 @@ async function main() {
 				labels.join(",") === "全局设置,风格包,壁纸,播放,个性化", labels.join(","));
 			check("the tab strip renders", flat.includes("easy-tabs"));
 			check("exactly one tab is selected", (flat.match(/\bis-on\b/g) || []).length >= 1);
+			// ── WAI-ARIA tabs ──
+			check("every tab button carries its own id",
+				tabs.length === 5 && tabs.every((p) => typeof p.id === "string" && p.id.startsWith("easy-tab-")),
+				JSON.stringify(tabs.map((p) => p.id)));
+			check("every tab points at a panel through aria-controls",
+				tabs.every((p) => typeof p["aria-controls"] === "string" && p["aria-controls"].startsWith("easy-panel-")));
+			// Roving tabindex: exactly one stop, and it is the selected tab.
+			const stops = tabs.filter((p) => p.tabIndex === 0);
+			check("the tab strip has exactly one tab stop", stops.length === 1,
+				JSON.stringify(tabs.map((p) => p.tabIndex)));
+			check("the tab stop is the selected tab",
+				stops.length === 1 && stops[0]["aria-selected"] === "true");
+			check("no tab is marked as a placeholder any more",
+				tabs.every((p) => !/is-pending/.test(String(p.className))) && !/is-pending/.test(hubCss));
+			// The panels answer back. Read them off the same tree: each tabpanel
+			// has to name the button that controls it, or screen readers announce
+			// the panel without saying which tab it belongs to.
+			const labelled = [];
+			{
+				const walkPanels = (n) => {
+					if (n === null || n === undefined || typeof n !== "object") return;
+					if (Array.isArray(n)) { n.forEach(walkPanels); return; }
+					if (n.props && n.props.role === "tabpanel") labelled.push(n.props);
+					if (n.children) n.children.forEach(walkPanels);
+					if (typeof n.type === "function") walkPanels(n.type(n.props || {}));
+				};
+				walkPanels(tree);
+			}
+			check("the selected tabpanel names its tab",
+				labelled.length >= 1 && labelled.every((p) => p["aria-labelledby"] === "easy-tab-" + String(p.id).replace("easy-panel-", "")),
+				JSON.stringify(labelled.map((p) => [p.id, p["aria-labelledby"]])));
+		}
+
+		// ── the tab strip's keyboard and search behaviour ──
+		// A rendered tree cannot show what a key press does, so these read the
+		// source: the handler exists, it maps the four WAI-ARIA keys, and the
+		// searching state actually takes the strip out of play.
+		{
+			check("the tab strip handles arrow keys",
+				/const onTabKeyDown = \(event\) =>/.test(HUB_SRC)
+				&& HUB_SRC.includes("ArrowRight") && HUB_SRC.includes("ArrowLeft")
+				&& HUB_SRC.includes("Home") && HUB_SRC.includes("End"));
+			check("the arrow keys wrap around the strip",
+				/TABS\[\(at \+ 1\) % TABS\.length\]/.test(HUB_SRC)
+				&& /TABS\[\(at - 1 \+ TABS\.length\) % TABS\.length\]/.test(HUB_SRC));
+			check("a key press moves focus, not just the selection",
+				/const focusTab = \(id\) =>/.test(HUB_SRC)
+				&& /getElementById\("easy-tab-" \+ id\)/.test(HUB_SRC));
+			check("a search disables the strip instead of leaving it inert",
+				hubCss.includes(".easy-tabs.is-searching .easy-tab { pointer-events: none; }")
+				&& /"aria-disabled": needle === "" \? "false" : "true"/.test(HUB_SRC));
+			check("the searching strip is still marked as such",
+				/className: "easy-tabs" \+ \(needle === "" \? "" : " is-searching"\)/.test(HUB_SRC));
+		}
+
+		// ── the placeholder-tab machinery is gone, not just unused ──
+		{
+			check("no placeholder dot is styled any more",
+				!hubCss.includes(".easy-tabdot") && !hubCss.includes("is-pending"));
+			check("no placeholder dot is rendered any more",
+				!HUB_SRC.includes("easy-tabdot") && !/item\.pending/.test(HUB_SRC));
+		}
+
+		// ── keyboard focus is visible ──
+		// Every control the console draws is reachable by Tab, so every one of
+		// them needs a focus ring. `:focus-visible` is the half that matters: a
+		// mouse click should not leave a ring behind.
+		{
+			const focusRule = /\.easy-tab:focus-visible[\s\S]{0,700}?outline-offset: 2px/.exec(hubCss);
+			check("the console has a focus-visible rule", focusRule !== null);
+			for (const name of ["easy-set-search", "easy-set-reset", "easy-text", "easy-range", "easy-packcard"]) {
+				check("focus is visible on " + name,
+					focusRule !== null && focusRule[0].includes("." + name + ":focus-visible"),
+					name);
+			}
+			check("the ring is drawn in the accent colour",
+				focusRule !== null && focusRule[0].includes("outline: 2px solid var(--easy-accent)"));
+			check("the ring is offset so it does not sit on the border",
+				focusRule !== null && focusRule[0].includes("outline-offset: 2px"));
+		}
+
+		// ── the console says five tabs, and says it everywhere ──
+		{
+			check("the console never says four tabs",
+				!HUB_SRC.includes("四个分页签"),
+				((/[^\n]*四个分页签[^\n]*/.exec(HUB_SRC) || [""])[0]).trim().slice(0, 120));
+			check("the subtitle describes what the five tabs hold",
+				HUB_SRC.includes("五个分页签分开管理风格、壁纸、播放与个性化"));
+			check("the reset confirmation counts five tabs",
+				HUB_SRC.includes("已全部重置：五个分页签回到默认"));
+		}
+
+		// ── the footer talks to the user, not to the developer ──
+		{
+			const foot = /"设置只保存在本机浏览器里[\s\S]{0,400}?hostVersion/.exec(HUB_SRC);
+			check("the footer states where settings live in plain words", foot !== null);
+			check("the footer does not leak storage keys",
+				foot !== null && !/CFG_KEY|PACK_KEY_PREFIX|PERSONAL_KEY|localStorage/.test(foot[0]),
+				foot === null ? "footer not found" : foot[0].replace(/\s+/g, " ").slice(0, 160));
+			check("the footer keeps the version it reads from the host",
+				foot !== null && foot[0].includes("hostVersion"));
+		}
+
+		// ── a broken style pack fails in words, and logs the reason ──
+		{
+			check("a failed card shows a fixed sentence",
+				HUB_SRC.includes("加载失败，点卡片重试"));
+			check("the raw error is not pasted into the card",
+				!/"加载失败：" \+ err/.test(HUB_SRC) && !/packErrors\[activePackId\] \|\|/.test(HUB_SRC));
+			check("the raw error goes to the console instead",
+				/console\.warn\("dsh-easy-style: style pack failed to mount"/.test(HUB_SRC));
+		}
+
+		// ── name sorting follows the host locale, not a hardcoded one ──
+		{
+			const wallSrcSort = readFileSync(join(LIB, "wallpaper.js"), "utf8");
+			const weSrcSort = readFileSync(join(LIB, "wallpaper-we.js"), "utf8");
+			check("the hub sorts with the host locale",
+				!/localeCompare\([\s\S]{0,160}?"zh"/.test(HUB_SRC));
+			check("the wallpaper host sorts with the host locale",
+				!/localeCompare\([\s\S]{0,160}?"zh"/.test(wallSrcSort));
+			check("the Wallpaper Engine host sorts with the host locale",
+				!/localeCompare\([\s\S]{0,160}?"zh"/.test(weSrcSort));
 		}
 
 		{
@@ -1299,10 +1418,12 @@ async function main() {
 		// localStorage, so "which view rendered" is only knowable from the tree.
 		const panelIds = [];
 		{
+			// Only tabpanels: the tab buttons carry ids too now (`easy-tab-<id>`,
+			// so each panel can point `aria-labelledby` at its own tab).
 			const walkIds = (n) => {
 				if (n === null || n === undefined || typeof n !== "object") return;
 				if (Array.isArray(n)) { n.forEach(walkIds); return; }
-				if (n.props && typeof n.props.id === "string") panelIds.push(n.props.id);
+				if (n.props && typeof n.props.id === "string" && n.props.role === "tabpanel") panelIds.push(n.props.id);
 				if (n.children) n.children.forEach(walkIds);
 				if (typeof n.type === "function") walkIds(n.type(n.props || {}));
 			};
