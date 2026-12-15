@@ -1,0 +1,54 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: windows-latest
+    env:
+      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: "https://registry.npmjs.org"
+      - name: Verify tag matches package version
+        shell: pwsh
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ($tag -ne "v$version") { throw "Tag $tag does not match package.json $version" }
+      - name: Offline checks
+        run: node scripts/check.mjs
+      - name: Ensure latest npm for trusted publishing
+        run: npm install -g npm@latest
+      - name: Publish to npm (token)
+        if: ${{ env.NPM_TOKEN != '' }}
+        env:
+          NODE_AUTH_TOKEN: ${{ env.NPM_TOKEN }}
+        run: npm publish --access public --provenance
+      - name: Publish to npm (trusted publisher)
+        if: ${{ env.NPM_TOKEN == '' }}
+        run: npm publish --access public --provenance
+      - name: Package release tarball
+        shell: pwsh
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          npm pack --pack-destination .
+          $file = "dsh-easy-style-$version.tgz"
+          if (-not (Test-Path $file)) { throw "Missing $file" }
+          "TARBALL=$file" >> $env:GITHUB_ENV
+      - name: Create GitHub release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create $env:GITHUB_REF_NAME "$env:TARBALL" --title "dsh-easy-style $env:GITHUB_REF_NAME" --generate-notes

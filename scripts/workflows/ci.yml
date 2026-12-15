@@ -1,0 +1,23 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  offline-checks:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Static and behavior checks
+        run: node scripts/check.mjs
+      - name: CJK inventory
+        run: node scripts/cjk-inventory.mjs
+      - name: Host route probes
+        run: |
+          node scripts/probe-system-host.mjs
+          node scripts/probe-wallpaper-host.mjs
