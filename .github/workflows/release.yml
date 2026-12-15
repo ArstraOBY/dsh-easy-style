@@ -41,6 +41,7 @@ jobs:
           } else {
             "exists=false" >> $env:GITHUB_OUTPUT
           }
+          exit 0
       - name: Publish to npm (token)
         if: ${{ steps.npmcheck.outputs.exists != 'true' && env.NPM_TOKEN != '' }}
         env:
