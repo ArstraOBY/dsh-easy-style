@@ -4,6 +4,11 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to release, for example v0.24.1"
+        required: true
 
 permissions:
   contents: write
@@ -15,7 +20,20 @@ jobs:
     env:
       NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
     steps:
+      - name: Resolve release tag
+        id: rel
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') {
+            $tag = '${{ inputs.tag }}'
+          } else {
+            $tag = $env:GITHUB_REF_NAME
+          }
+          if ($tag -notmatch '^v\d+\.\d+\.\d+$') { throw "Unexpected release tag: $tag" }
+          "tag=$tag" >> $env:GITHUB_OUTPUT
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.rel.outputs.tag }}
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -23,7 +41,7 @@ jobs:
       - name: Verify tag matches package version
         shell: pwsh
         run: |
-          $tag = $env:GITHUB_REF_NAME
+          $tag = '${{ steps.rel.outputs.tag }}'
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
           if ($tag -ne "v$version") { throw "Tag $tag does not match package.json $version" }
       - name: Offline checks
@@ -63,7 +81,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $tag = $env:GITHUB_REF_NAME
+          $tag = '${{ steps.rel.outputs.tag }}'
           gh release view $tag --json id 2>$null | Out-Null
           if ($LASTEXITCODE -ne 0) {
             gh release create $tag "$env:TARBALL" --title "dsh-easy-style $tag" --generate-notes
