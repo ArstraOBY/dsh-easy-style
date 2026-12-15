@@ -1,0 +1,28 @@
+<svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Easy Style — an "ES" mark.
+       Two sources, one subject: Claude's mark is a small spark of radiating
+       strokes, and this plugin is a plain style layer rather than a themed
+       world. So the letters carry the identity and the spark only confirms it:
+       four short ticks in the corner margins, kept clear of the letter ink so
+       they never cross the wordmark. No tile, no glow: Plugin Manager draws
+       the tile. The letterforms are stroked paths, never a glyph element, so
+       font substitution cannot move them.
+       Geometry is measured, not eyeballed: the S is sampled from its cubics and
+       the ink box below is centred at 18,18 with 6.7..29.3 / 6.2..29.8. -->
+  <g stroke="#c96442" stroke-width="1.02" stroke-linecap="round" opacity="0.55">
+    <path d="M5.63 5.63l-1.2 -1.2"/>
+    <path d="M30.37 30.37l1.2 1.2"/>
+    <path d="M5.63 30.37l-1.2 1.2"/>
+    <path d="M30.37 5.63l1.2 -1.2"/>
+  </g>
+
+  <!-- E: one spine with three arms. -->
+  <path d="M7.905 7.4L14.971 7.4M7.905 7.4L7.905 28.6M7.905 18L14.088 18M7.905 28.6L14.971 28.6"
+        stroke="#c96442" stroke-width="2.4"
+        stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- S: two opposed bowls meeting at a waist. -->
+  <path d="M28.095 10.176C28.095 8.157 25.698 7.4 23.174 7.4C20.271 7.4 18.252 8.788 18.252 12.069C18.252 15.098 20.902 16.233 23.679 17.117C26.581 18.126 28.095 19.262 28.095 22.795C28.095 26.455 26.076 28.6 23.048 28.6C20.271 28.6 18.505 27.212 18.252 25.319"
+        stroke="#c96442" stroke-width="2.4"
+        stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,8 @@
+# dsh-easy-style - profile patch layer.
+#
+# One row binds the package into the profile composition. The id is what a
+# profile stores this plugin's config under, so it must stay stable across
+# releases: renaming it silently orphans the saved settings.
+- insert:
+    - id: ui-easy-style
+      name: 'dsh-easy-style'

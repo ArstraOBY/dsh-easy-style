@@ -1,0 +1,82 @@
+{
+  "name": "dsh-easy-style",
+  "version": "0.24.0",
+  "description": "Two style packs, dynamic wallpapers, zoom, readability controls, and Windows desktop conveniences for the DeepSeek Harness Web UI.",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./icon": "./icon.svg",
+    "./locale/*.json": "./locale/*.json",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "docs",
+    "locale",
+    "assets",
+    "icon.svg",
+    "README.md",
+    "LICENSE",
+    "cordis.patch.yml"
+  ],
+  "keywords": [
+    "deepseek",
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "plugin",
+    "cordis",
+    "theme",
+    "easy-style",
+    "style-pack",
+    "wallpaper",
+    "zoom",
+    "readability",
+    "qingxiao",
+    "cyberpunk",
+    "web-ui"
+  ],
+  "author": "neko9",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ArstraOBY/dsh-easy-style.git"
+  },
+  "homepage": "https://github.com/ArstraOBY/dsh-easy-style#readme",
+  "bugs": {
+    "url": "https://github.com/ArstraOBY/dsh-easy-style/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-theme"
+      ]
+    }
+  },
+  "engines": {
+    "node": ">=20",
+    "dsh": "^0.3.0-rc.2"
+  },
+  "scripts": {
+    "check": "node scripts/check.mjs && node scripts/probe-system-host.mjs && node scripts/probe-tokens.mjs && node scripts/probe-zoom.mjs && node scripts/probe-scheme.mjs && node scripts/probe-cards.mjs && node scripts/probe-cardart.mjs && node scripts/probe-sweep.mjs && node scripts/probe-cyberpunk.mjs && node scripts/probe-plate.mjs && node scripts/probe-wallpaper-host.mjs && node scripts/probe-wallpaper-client.mjs && node scripts/probe-wallpaper-we.mjs && node scripts/probe-wallpaper-chunk.mjs && node scripts/probe-field.mjs && node scripts/probe-wallpaper-caption.mjs && node scripts/probe-rotation-live.mjs",
+    "check:static": "node scripts/check.mjs",
+    "check:probe": "node scripts/probe-system-host.mjs && node scripts/probe-tokens.mjs && node scripts/probe-zoom.mjs && node scripts/probe-scheme.mjs && node scripts/probe-cards.mjs && node scripts/probe-cardart.mjs && node scripts/probe-sweep.mjs && node scripts/probe-cyberpunk.mjs && node scripts/probe-plate.mjs && node scripts/probe-wallpaper-host.mjs && node scripts/probe-wallpaper-client.mjs && node scripts/probe-wallpaper-we.mjs && node scripts/probe-wallpaper-chunk.mjs && node scripts/probe-field.mjs && node scripts/probe-wallpaper-caption.mjs && node scripts/probe-rotation-live.mjs",
+    "check:live": "node scripts/probe-live.mjs",
+    "check:mutate": "node scripts/mutate-0150.mjs && node scripts/mutate-0151.mjs && node scripts/mutate-0152.mjs && node scripts/mutate-0153.mjs && node scripts/mutate-0154.mjs && node scripts/mutate-0155.mjs && node scripts/mutate-0156.mjs && node scripts/mutate-0157.mjs && node scripts/mutate-0158.mjs && node scripts/mutate-0159.mjs && node scripts/mutate-01510.mjs && node scripts/mutate-01511.mjs && node scripts/mutate-01512.mjs && node scripts/mutate-0230.mjs && node scripts/mutate-0240.mjs",
+    "check:cjk": "node scripts/cjk-inventory.mjs",
+    "check:wallpaper": "node scripts/probe-wallpaper-host.mjs && node scripts/probe-wallpaper-client.mjs && node scripts/probe-wallpaper-thumb.mjs && node scripts/probe-wallpaper-e2e.mjs && node scripts/probe-wallpaper-we.mjs && node scripts/probe-wallpaper-chunk.mjs && node scripts/probe-wallpaper-caption.mjs && node scripts/probe-rotation-live.mjs && node scripts/probe-motion-live.mjs",
+    "check:live-motion": "node scripts/probe-motion-live.mjs",
+    "snapshot": "node scripts/snapshot.mjs",
+    "snapshot:dry": "node scripts/snapshot.mjs --dry-run"
+  }
+}

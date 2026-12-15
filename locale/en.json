@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Easy Style",
+    "description": "A switchable style framework for the DeepSeek Harness Web UI. It ships two style packs — Qingxiao (xianxia ink and jade) and Cyberpunk (Night City neon) — each with grouped switches and sliders, plus dynamic wallpapers (local folder scan, slideshow, playback and sound settings, and local Wallpaper Engine project discovery), per-panel zoom, readability and personalization options, and Windows desktop conveniences for auto-start and window maximization. Everything is managed under Settings → Easy Style across five tabs: Global, Style Packs, Wallpaper, Playback, and Personalization. The plugin has no telemetry and sends no data externally; the only external request is the Cyberpunk pack's MiSans fonts switch, which is off by default and loads font styles from jsDelivr only after you enable it, removing them when turned off. Auto-start and maximization apply only to the Windows desktop app.",
+    "detail": "docs/DETAIL.md"
+  }
+}
