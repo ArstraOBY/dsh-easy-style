@@ -748,7 +748,7 @@ pre, code, kbd, samp, textarea, [contenteditable], [class*='monaco']
 npm run check
 ```
 
-**1. 离线契约检查**（1407 条断言，不需要浏览器）：加载真实的三个 chunk，在 DOM stub 上
+**1. 离线契约检查**（1422 条断言，不需要浏览器）：加载真实的三个 chunk，在 DOM stub 上
 断言样式包导出契约、分组与开关完整性、`api.guard` 的每一个逗号分支、token 契约的双向一致、
 卸载对称性、README 与代码的计数一致、五种重置作用域恰好覆盖每个键一次、
 以及**中心规则里不含任何风格色值**。
@@ -817,7 +817,7 @@ npm run check:cjk -- --write   # 确认无误后写入快照
 
 ### README 自己也被守着一部分
 
-`（1407 条断言）` 这个数字是断言的一部分：改测试数量必须同改 README，否则套件红。
+`（1422 条断言）` 这个数字是断言的一部分：改测试数量必须同改 README，否则套件红。
 这条规则的理由很实在——版本记录里写的每个数都被人读过，写错一次就要重新解释一遍。
 
 但**文字内容本身没有护栏**。这一页曾经被一次 `Set-Content` 重写成 GBK 乱码：把 UTF-8 文件
@@ -909,7 +909,21 @@ npm run check:cjk -- --write   # 确认无误后写入快照
 1. 修改代码并运行 `node scripts/check.mjs`、`npm run check`、`node scripts/cjk-inventory.mjs` 与相关变异测试。
 2. 更新 `CHANGELOG.md`，按语义化版本提升 `package.json` 的 `version`。
 3. 提交改动并推送 `main`；创建与版本一致的标签（如 `v0.24.1`）并推送标签。
-4. 仓库的 `Release` 工作流校验标签与 `package.json` 版本一致后，运行离线检查、发布到 npm 并创建带版本化 `.tgz` 的 GitHub Release。首次使用前需在仓库 Secrets 配置 `NPM_TOKEN`，或在 npm 配置 Trusted Publisher。
+4. 仓库的 `Release` 工作流校验标签与 `package.json` 版本一致后，运行离线检查、发布到 npm 并创建带版本化 `.tgz` 的 GitHub Release。凭据有两条路径：仓库 Secrets 里的 `NPM_TOKEN`（当前生效），或 npm 的 Trusted Publisher（OIDC，删掉该 Secret 即自动接管）。完整说明、迁移步骤与失败排查见 [`PUBLISHING.md`](PUBLISHING.md)。
+   - **npm 正在收窄 bypass-2FA 令牌**：2026-07 起这类令牌不能改账号/包设置（配置 Trusted Publisher 会被 403 拒绝），**2027-01 起失去直接发布能力**，只能暂存等人工 2FA 批准。迁移是一次性的：账号开 2FA → `npm trust github dsh-easy-style --file release.yml --repo ArstraOBY/dsh-easy-style --allow-publish` → 删掉 `NPM_TOKEN`。
    工作流同时支持手动派发：`gh workflow run release.yml -f tag=v0.24.1` 会检出该标签并走同一套步骤。标签已存在时无法靠重推标签再次触发，失败重跑用这种方式。
 5. 已收录到插件市场的条目会从 npm 自动识别新版本；若市场条目尚未收录，按 `awesome-dsh-plugin` 仓库要求提交一次 `data/plugins/<owner>__dsh-easy-style.yml` 即可。
 6. 本地通过 link 加载时，更新源码后重新加载插件；独立验证用 `dsh plugin add dsh-easy-style@<version>` 指定确切版本。
+
+### 发布链路的回归守卫
+
+`scripts/check.mjs` 里有一段专守发布链路（15 条断言）。它不测插件行为，只测**「还能不能发版」**这件事本身：
+
+- `release.yml` 必须保留 `id-token: write`，否则 OIDC 路径永远拿不到凭证；
+- 两条发布路径必须同时存在（分别以 `NPM_TOKEN != ''` 与 `NPM_TOKEN == ''` 为条件），删掉任一条都会让某种状态下的发版静默失效；
+- 两条路径都必须带 `--provenance`，且都不许出现 `--otp`——发布时没有人能回答验证码；
+- 允许重复发布、标签与 `package.json` 版本不一致都属于回退，必须被拦；
+- 仓库里不许出现令牌形态的字符串，也不许提交 `.npmrc`：凭据只能放仓库 Secrets；
+- `PUBLISHING.md` 必须存在，且写明受信任发布命令、403 的原因、以及「删掉 `NPM_TOKEN` 即完成切换」这一步。
+
+`scripts/mutate-0252.mjs` 对这九处代表性回退逐一注入（`npm run check:mutate` 会跑到），只有 9/9 全被拦下才算这条链路真的被守住。它和其余变异脚本共用 `mutate-lib.mjs` 的备份-恢复机制，因此 `sweep()` 的清单里也登记了 `release.yml` 与 `PUBLISHING.md`：变异途中被杀掉时，下一次运行会自动修复，不会留下一个无法发版的工作流。

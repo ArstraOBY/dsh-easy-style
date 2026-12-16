@@ -538,6 +538,74 @@ const PACK_SRC = readFileSync(join(LIB, "client.qingxiao.js"), "utf8");
 		/\{ key: "fonts",[^\n]*\bdef: false/.test(cpSrc));
 }
 
+// ── the release pipeline: a token today, OIDC before it stops working ──
+//
+// The workflow carries two publish paths on purpose. The token path is what
+// runs while the NPM_TOKEN secret exists; the trusted-publisher path takes over
+// as soon as that secret is deleted, and deleting it IS the migration. Both are
+// load-bearing, so neither may be tidied away, and nothing may wire a
+// credential into the tree: a committed token is a leak the moment it lands.
+{
+	const exists = (rel) => existsSync(join(ROOT, rel));
+	const readWorkflow = (name) => readFileSync(join(ROOT, ".github", "workflows", name), "utf8");
+	const release = readWorkflow("release.yml");
+	const ci = readWorkflow("ci.yml");
+
+	// Without this npm cannot mint a short-lived credential, so the OIDC path
+	// could never work no matter how the rest is configured.
+	check("release workflow can request an OIDC token", /^\s*id-token:\s*write\s*$/m.test(release));
+	check("release keeps a token-gated publish path", /NPM_TOKEN != ''/.test(release));
+	check("release keeps a trusted-publisher path for when the token is gone",
+		/NPM_TOKEN == ''/.test(release));
+	check("both publish paths attach provenance", (release.match(/--provenance/g) || []).length >= 2);
+
+	// There is no human at release time to answer a challenge.
+	check("release never prompts for a one-time code", !/--otp/.test(release));
+
+	// Republishing an existing version fails, and a tag cannot be replayed, so
+	// this guard is what makes a manual re-run safe.
+	check("release refuses a version that already exists on npm",
+		/npm view/.test(release) && /exists=true/.test(release));
+	check("release gates on the tag matching package.json",
+		/Tag \$tag does not match package\.json/.test(release));
+
+	check("CI runs the offline contract check", /scripts\/check\.mjs/.test(ci));
+
+	const scannable = [];
+	const walkText = (rel) => {
+		for (const entry of readdirSync(join(ROOT, rel), { withFileTypes: true })) {
+			const child = rel + "/" + entry.name;
+			if (entry.isDirectory()) { walkText(child); continue; }
+			if (/\.(?:m?js|cjs|json|ya?ml|md)$/.test(entry.name)) {
+				scannable.push([child, readFileSync(join(ROOT, child), "utf8")]);
+			}
+		}
+	};
+	for (const rel of ["lib", "scripts", "docs", ".github", "locale"]) walkText(rel);
+	for (const rel of ["README.md", "DEVELOPMENT.md", "CHANGELOG.md", "PUBLISHING.md", "package.json", "cordis.patch.yml"]) {
+		if (exists(rel)) scannable.push([rel, readFileSync(join(ROOT, rel), "utf8")]);
+	}
+	const CREDENTIAL = /npm_[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|_authToken\s*=\s*\S{20,}/;
+	const leaked = scannable.filter(([, text]) => CREDENTIAL.test(text)).map(([rel]) => rel);
+	check("no credential is committed to the repository", leaked.length === 0, leaked.join(", "));
+	check("no .npmrc is committed", !exists(".npmrc"));
+
+	// The migration is only one step long, so it has to be written down where a
+	// maintainer will find it rather than rediscovered from a failing release.
+	check("publishing guide exists at the repository root", exists("PUBLISHING.md"));
+	const guide = exists("PUBLISHING.md") ? readFileSync(join(ROOT, "PUBLISHING.md"), "utf8") : "";
+	check("publishing guide gives the trusted-publisher command",
+		/npm trust github dsh-easy-style/.test(guide) && /--allow-publish/.test(guide));
+	// The bare sentence also appears as the FAQ heading, so the assertion has to
+	// demand the registry's actual refusal line — otherwise a guide that keeps
+	// the heading but loses the quoted error would still pass.
+	check("publishing guide quotes the registry's bypass-2FA refusal",
+		/403 Granular access tokens that bypass two-factor authentication may not perform this action/.test(guide));
+	check("publishing guide names deleting NPM_TOKEN as the switch",
+		guide.includes("NPM_TOKEN") && /删掉/.test(guide));
+	check("publishing guide warns against recovery codes as an OTP", /恢复代码/.test(guide));
+}
+
 // The installed DSH stylesheets, used to prove the host token names the hub
 // relies on actually exist. Absent in a bare checkout, so callers skip.
 const HOST_THEME_CSS = (() => {

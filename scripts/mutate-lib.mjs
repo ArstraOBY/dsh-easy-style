@@ -31,7 +31,18 @@ export function sweep() {
 	// `lib/index.js` is listed too: the host half now carries logic worth
 	// mutating (the autostart sweep), and a killed run there would leave the
 	// server entry broken with nothing to repair it.
-	for (const file of ["lib/client.js", "lib/client.qingxiao.js", "lib/client.cyberpunk.js", "lib/client.wallpaper.js", "lib/index.js"]) {
+	// The release workflow and the publishing guide are listed for the same
+	// reason: the release-pipeline contract mutates them, and a killed run
+	// would otherwise ship a workflow that can no longer publish.
+	for (const file of [
+		"lib/client.js",
+		"lib/client.qingxiao.js",
+		"lib/client.cyberpunk.js",
+		"lib/client.wallpaper.js",
+		"lib/index.js",
+		".github/workflows/release.yml",
+		"PUBLISHING.md"
+	]) {
 		const bak = abs(file) + SUFFIX;
 		if (!existsSync(bak)) continue;
 		copyFileSync(bak, abs(file));
