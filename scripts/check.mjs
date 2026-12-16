@@ -996,7 +996,12 @@ async function main() {
 		"--easy-copy", "--easy-clock",
 		// 留白高度: written by `applyScrollPad()`, read by one rule with a 0px
 		// fallback. A runtime value, not part of the shared palette contract.
-		"--easy-scroll-pad"
+		"--easy-scroll-pad",
+		// 0.25.0: 对话高度 and 界面不透明度. Same reasoning — `applyChatGap()`
+		// writes the gap, `applyUiAlpha()` writes BOTH forms of the alpha (the
+		// percentage for `color-mix`, the fraction for the `rgba()` fallback that
+		// engines without `color-mix` keep). Nothing declares them in the sheet.
+		"--easy-chat-gap", "--easy-ui-a", "--easy-ui-frac"
 	]);
 	const referenced = new Set(Array.from(hubCss.matchAll(/var\((--easy-[\w-]+)/g)).map((m) => m[1]));
 
@@ -1050,9 +1055,11 @@ async function main() {
 			// WRITTEN, never read as the source of the value.
 			return /const split = splitRunning\(liveText\);/.test(body)
 				&& /const clockNext = split\.tail === "" \? "" : JSON\.stringify\(split\.tail\);/.test(body)
-				// `liveText` must be initialised from the host, not from the var.
-				&& /let liveText = "";/.test(body)
-				&& /liveText = String\(root\.textContent/.test(body)
+				// `liveText` must be read off the host node, not off the var. 0.24.2
+				// moved the read into `frameText()`, which does the same thing but
+				// reuses the row/label memoised for this paint.
+				&& /const liveText = frameText\(root\);/.test(body)
+				&& /const text = root\.textContent;/.test(HUB_SRC)
 				&& !/liveText = host\.style\.getPropertyValue/.test(body);
 		})());
 	const undeclared = [...referenced].filter((name) => !defined.has(name) && !runtimeVars.has(name));
@@ -2716,26 +2723,41 @@ async function main() {
 		// So the colour is cleared (that is the host's own fill) and the image is
 		// left alone (that is the pack's deliberate layer above the wallpaper).
 		check("wallpaper clears the body background colour",
-			/body\[" \+ HOST_ATTR \+ "\] \{[\s\S]{0,200}background-color: transparent !important;/.test(clientSrc));
+			/body\[" \+ HOST_ATTR \+ "\]\[data-easy-ui=\\"on\\"\] \{[\s\S]{0,200}background-color: transparent !important;/.test(clientSrc));
 		check("the body keeps its background image so the plate survives",
 			!/body\[" \+ HOST_ATTR \+ "\] \{[\s\S]{0,220}background-image: none !important;/.test(clientSrc));
 		check("the root keeps its image too, in case a pack hangs the plate there",
 			!/body\[" \+ HOST_ATTR \+ "\] > #root \{[\s\S]{0,220}background-image: none !important;/.test(clientSrc));
 		check("wallpaper clears the html background image as well",
-			/html:has\(body\[" \+ HOST_ATTR \+ "\]\) \{[\s\S]{0,200}background-image: none !important;/.test(clientSrc));
-		check("wallpaper clears the shell frame fill",
-			clientSrc.includes("SHELL_FRAME") && /SHELL_FRAME \+ " \{"/.test(clientSrc));
-		check("wallpaper clears the shell frame's titlebar band",
-			clientSrc.includes('SHELL_FRAME + "::before {'));
+			/html:has\(body\[" \+ HOST_ATTR \+ "\]\[data-easy-ui=\\"on\\"\]\) \{[\s\S]{0,200}background-image: none !important;/.test(clientSrc));
+		// 0.25.0's 界面不透明度 is the value that decides how much of the wallpaper
+		// survives. Every yield rule is therefore gated on `data-easy-ui="on"`:
+		// at 100% the attribute is gone and the native opaque UI hides the layer.
+		// The frame itself is TINTED rather than cleared, and its titlebar band
+		// (::before) keeps the same tint.
+		check("wallpaper tints the shell frame only under the ui gate",
+			/body\[" \+ HOST_ATTR \+ "\]\[data-easy-ui=\\"on\\"\] " \+ SHELL_FRAME \+ " \{",[\s\S]{0,240}?background-color: color-mix\(in srgb, var\(--dsw-alias-bg-base, #0b0f14\) var\(--easy-ui-a, 30%\), transparent\) !important;/.test(clientSrc));
+		check("wallpaper tints the shell frame's titlebar band",
+			/body\[" \+ HOST_ATTR \+ "\]\[data-easy-ui=\\"on\\"\] " \+ SHELL_FRAME \+ "::before \{",[\s\S]{0,240}?background-color: color-mix\(in srgb, var\(--dsw-alias-bg-base, #0b0f14\) var\(--easy-ui-a, 30%\), transparent\) !important;/.test(clientSrc));
+		// Clearing the frame or its ::before to `transparent` after the tint is
+		// what made the slider inert while a wallpaper played. Neither may carry
+		// a transparent background again.
+		check("the wallpaper frame and its titlebar band are never cleared to transparent",
+			!/SHELL_FRAME \+ " \{",[\s\S]{0,220}?background-color: transparent !important;/.test(clientSrc)
+			&& !/SHELL_FRAME \+ "::before \{",[\s\S]{0,220}?background-color: transparent !important;/.test(clientSrc));
 		// The frame and every descendant yield. DSH's container classes are
 		// content-hashed (wtg9ga_root, V4vHZW_scroll) and each carries its own
 		// opaque fill, so a fixed name list goes stale the moment a panel is
 		// added — which is exactly how the sidebar stayed covered while the
-		// titlebar showed through. The rule is structural now.
-		check("wallpaper clears the shell frame and everything inside it",
-			/SHELL_FRAME \+ ","[\s\S]{0,400}SHELL_FRAME \+ " \*" \+ POPUP_EXEMPT \+ " \{"/.test(clientSrc));
-		check("the frame's pseudo-elements yield too",
-			/SHELL_FRAME \+ "::before,[\s\S]{0,160}SHELL_FRAME \+ "::after \{/.test(clientSrc));
+		// titlebar showed through. The rule is structural now, and gated: at
+		// 100% the native opaque surfaces come back and block the wallpaper.
+		check("wallpaper clears everything inside the shell frame",
+			/body\[" \+ HOST_ATTR \+ "\]\[data-easy-ui=\\"on\\"\] " \+ SHELL_FRAME \+ " \*" \+ POPUP_EXEMPT \+ " \{"/.test(clientSrc));
+		check("the clear rule leaves the frame itself out",
+			!/SHELL_FRAME \+ ",[\s\S]{0,120}SHELL_FRAME \+ " \*" \+ POPUP_EXEMPT \+ " \{"/.test(clientSrc));
+		check("only the frame's ::after yields; ::before keeps the tint",
+			/SHELL_FRAME \+ "::after \{",[\s\S]{0,200}background-color: transparent !important;/.test(clientSrc)
+			&& !/SHELL_FRAME \+ "::before,"[\s\S]{0,200}SHELL_FRAME \+ "::after \{"/.test(clientSrc));
 		check("the column hairlines are dropped so no opaque edge remains",
 			clientSrc.includes("border-right-color: transparent !important;")
 			&& clientSrc.includes("border-left-color: transparent !important;"));
@@ -2760,6 +2782,31 @@ async function main() {
 			&& !/body\[" \+ HOST_ATTR \+ "\] \*\s*\{/.test(clientCode));
 		check("the structural clear is scoped to the shell frame",
 			/SHELL_FRAME \+ " \*" \+ POPUP_EXEMPT \+ " \{"/.test(clientSrc));
+
+		// ── the plate layer sits BELOW the interface (0.25.0 fix) ──
+		//
+		// The plate was `z-index: 0` and appended to `body` after `#root`, so it
+		// painted ABOVE the frame and every panel: 界面不透明度 could not hide
+		// it at 100% and the plate tinted the whole app instead. `-1` keeps it
+		// above the wallpaper (-2) and below the frame (auto/relative).
+		check("the plate layer sits above the wallpaper and below the interface",
+			hubCss.includes("#easy-plate-layer { position: fixed; inset: 0; z-index: -1;"));
+		// Without a wallpaper a pack plate is the only layer behind the frame,
+		// so while a plate exists the frame's inner surfaces yield under the ui
+		// gate exactly as they do under a wallpaper. Same popup exemption.
+		check("a pack plate makes the interface yield under the ui gate",
+			/body\[data-easy-ui="on"\]:has\(#easy-plate-layer\) \[class\*='_frame'\]:has\(> \[class\*='_sidebarCol'\]\) \*:not\(dialog, dialog \*\)/.test(hubCss));
+		check("the plate yield rule carries the whole popup exemption",
+			["dialog", "[role='dialog']", "[role='alertdialog']", "[aria-modal='true']",
+				"[aria-haspopup='dialog']", "[popover]", "[data-shortcut-modal]"]
+				.every((sel) => hubCss.includes(":not(" + sel + ", " + sel + " *)")));
+		check("the plate yield rule is gated on the ui attribute",
+			!/^(?!.*data-easy-ui)[^\n]*:has\(#easy-plate-layer\)[^\n]*\{/m.test(hubCss)
+			&& hubCss.includes("body[data-easy-ui=\"on\"]:has(#easy-plate-layer)"));
+		// A rule that clears the frame's own box would repeat the wallpaper
+		// chunk's bug: the frame must be tinted, never in the clear rule.
+		check("the plate yield rule never clears the frame box itself",
+			!/body\[data-easy-ui="on"\]:has\(#easy-plate-layer\) \[class\*='_frame'\]:has\(> \[class\*='_sidebarCol'\]\),\s*\n/.test(hubCss));
 
 		// ── secondary popups keep their own background ──
 		//
@@ -2873,7 +2920,7 @@ async function main() {
 		check("wallpaper makes the native caption strip transparent",
 			/--dsw-specific-sidebar-fill:\s*transparent !important/.test(clientSrc));
 		check("the caption override rides the same gate as the rest of the yield",
-			/body\[" \+ HOST_ATTR \+ "\] \{\s*",\s*\n\s*"  --dsw-specific-sidebar-fill/.test(clientSrc));
+			/body\[" \+ HOST_ATTR \+ "\]\[data-easy-ui=\\"on\\"\] \{\s*",\s*\n\s*"  --dsw-specific-sidebar-fill/.test(clientSrc));
 		// Chromium only autoplays muted video, so a cold start MUST be muted no
 		// matter what the saved preference says; the gesture comes later.
 		check("wallpaper video starts muted (autoplay policy)",
@@ -3118,7 +3165,22 @@ async function main() {
 		// condition, so a future edit cannot make 播完就换 silently loop.
 		check("a video wallpaper starts on its own and loops unless it must end",
 			wcSrc2.includes("video.autoplay = true")
-			&& /video\.loop = advanceMode\(\) !== "onEnd";/.test(wcSrc2));
+			&& /video\.loop = wantsLoop\(\);/.test(wcSrc2));
+		// 「播完就换」 only means "stop looping" when the rotation will actually
+		// take the picture away. With 自动轮播 off every video froze on its last
+		// frame after one pass — the runtime now decides through one helper, and
+		// every place that sets `loop` has to go through it.
+		check("the loop is switched off only when a successor is standing by",
+			/function wantsLoop\(\) \{\s*\n\s*return !\(advanceMode\(\) === "onEnd" && cfg !== null && cfg\.rotate === true\);\s*\n\s*\}/.test(wcSrc2)
+			&& !/media\.loop = cfg\.advance !== "onEnd";/.test(wcSrc2));
+		check("a rotation switch reaches the element that is already playing",
+			/previous\.advance !== cfg\.advance \|\| previous\.rotate !== cfg\.rotate/.test(wcSrc2)
+			&& /media\.loop = wantsLoop\(\);\n\t+\t+\t+bindEnded\(media\);/.test(wcSrc2));
+		check("an ended video replays when nothing will replace it",
+			/if \(cfg\.rotate === true\) \{ next\(\); return; \}[\s\S]{0,400}?replay\(video\);/.test(wcSrc2)
+			&& /function replay\(video\) \{[\s\S]{0,400}?video\.play\(\)/.test(wcSrc2));
+		check("the panel calls a non-rotating 播完就换 a loop",
+			/cfg\.rotate === true \? "播完就换" : "单张循环"/.test(HUB_SRC));
 		check("the runtime calls play() rather than waiting for a click",
 			/const attempt = typeof video\.play === "function" \? video\.play\(\)/.test(wcSrc2));
 		check("a stored sound preference is not mistaken for a gesture",
@@ -4399,7 +4461,7 @@ async function main() {
 			wall.enabled === false && wall.current === "" && wall.currentName === ""
 			&& wall.stopped === false && wall.paused === false);
 		check("the playback reset restores the appearance defaults",
-			play.opacity === 100 && play.blur === 0 && play.dim === 30
+			play.opacity === 100 && play.blur === 0 && play.dim === 0
 			&& play.brightness === 100 && play.contrast === 100 && play.saturate === 100
 			&& play.scale === 100 && play.fit === "cover" && play.posX === 50 && play.posY === 50,
 			JSON.stringify(play));
@@ -4693,17 +4755,21 @@ async function main() {
 		const qxOpacity = sliders.find((s) => s.key === "paperOpacity");
 		const cpOpacity = cpOpacitySliders.find((s) => s.key === "plateOpacity");
 
-		check("清宵's plate defaults to 30%",
-			qxOpacity !== undefined && qxOpacity.def === 30,
+		// 0.25.0: both packs ship with NO plate at all. The wallpaper is the
+		// thing behind the interface now, so a pack that painted an opaque plate
+		// by default would hide it — and with no wallpaper the stock background
+		// shows through, which is the honest "nothing added" state.
+		check("清宵's plate defaults to 0%",
+			qxOpacity !== undefined && qxOpacity.def === 0,
 			qxOpacity === undefined ? "no slider" : String(qxOpacity.def));
-		check("赛博朋克's plate defaults to 30%",
-			cpOpacity !== undefined && cpOpacity.def === 30,
+		check("赛博朋克's plate defaults to 0%",
+			cpOpacity !== undefined && cpOpacity.def === 0,
 			cpOpacity === undefined ? "no slider" : String(cpOpacity.def));
 
-		// The default must be a value the control can actually hold. 30 / 5 = 6,
-		// so it can. A default of 15 would ALSO pass this, which is why the value
-		// itself is pinned above — this is the structural half of the check, and
-		// it is the half that survives someone changing the step later.
+		// The default must be a value the control can actually hold. 0 / 5 = 0,
+		// so it can. A default off the grid would ALSO pass this, which is why the
+		// value itself is pinned above — this is the structural half of the check,
+		// and it is the half that survives someone changing the step later.
 		for (const spec of [qxOpacity, cpOpacity]) {
 			const name = spec === qxOpacity ? "清宵" : "赛博朋克";
 			check(name + "'s default sits on its own slider step",
@@ -4719,10 +4785,10 @@ async function main() {
 		// The prose must name the new default. Pinning the number rather than the
 		// sentence: the load-bearing fact is that the copy and `def` agree, and a
 		// rewrite that keeps the number stays valid.
-		check("清宵's copy names the 30% default",
-			qxOpacity !== undefined && /默认 30%/.test(qxOpacity.desc));
-		check("赛博朋克's copy names the 30% default",
-			cpOpacity !== undefined && /默认 30%/.test(cpOpacity.desc));
+		check("清宵's copy names the 0% default",
+			qxOpacity !== undefined && /默认 0%/.test(qxOpacity.desc));
+		check("赛博朋克's copy names the 0% default",
+			cpOpacity !== undefined && /默认 0%/.test(cpOpacity.desc));
 
 		// ── the footer's three states ──
 		// Read off the rendered tree, not off the source: which sentence a state
@@ -5096,7 +5162,7 @@ async function main() {
 				&& /host\.style\.removeProperty\("--easy-copy-fx-duration"\)/.test(HUB_SRC));
 			check("the band and the period are published while on",
 				/host\.setAttribute\("data-easy-copy-band", String\(p\.copyFxBand\)\)/.test(HUB_SRC)
-				&& /host\.style\.setProperty\("--easy-copy-fx-duration", \(p\.copyFxSpeed \/ 10\)\.toFixed\(1\) \+ "s"\)/.test(HUB_SRC));
+				&& /setPropIfChanged\(host, "--easy-copy-fx-duration", \(p\.copyFxSpeed \/ 10\)\.toFixed\(1\) \+ "s"\)/.test(HUB_SRC));
 			// ── 0.20.0: three bands and a period ──
 			{
 				const B = p14.COPY_FX_BANDS;
@@ -5306,60 +5372,25 @@ async function main() {
 		check("every readability switch ships off",
 			fresh.shadow.on === false && fresh.bold.on === false
 			&& fresh.stroke.on === false && fresh.glow.on === false);
-		// ── 浮层卡片可见度 (0.22.0) ──
+		// ── 浮层卡片可见度 was removed in 0.25.0 ──
 		//
-		// A card inside a floating surface has no background of its own, so with
-		// the wallpaper on its text sits on the picture. This setting supplies a
-		// fill, and ONLY on the card — painting the overlay hid the wallpaper,
-		// which is the version that was rejected.
+		// The setting filled the cards of floating surfaces (插件市场, 上下文)
+		// while the wallpaper was on. It was withdrawn — behind it there is now
+		// one 界面不透明度 for the whole frame — so the record key, the five
+		// detents, the palette write and the wallpaper rule must all be gone,
+		// and an old record that still carries the key must be ignored.
 		{
-			check("the card alpha ships at 0.30",
-				fresh.cardAlpha === 0.3, String(fresh.cardAlpha));
-			check("the card alpha clamps to 0 – 0.90",
-				p14.clampCardAlpha(-1) === 0 && p14.clampCardAlpha(5) === 0.9
-				&& p14.clampCardAlpha("x") === 0.3,
-				String(p14.clampCardAlpha(-1)) + " / " + String(p14.clampCardAlpha(5)));
-			// The stored value is always on a 0.05 grid, or the readout would show
-			// 0.30000000000000004 next to a detent labelled 0.30.
-			check("the card alpha snaps to a 0.05 grid",
-				p14.clampCardAlpha(0.32) === 0.3 && p14.clampCardAlpha(0.63) === 0.65);
-			check("the five detents are the ones that were compared",
-				JSON.stringify(p14.CARD_ALPHA_STOPS) === JSON.stringify([0.15, 0.3, 0.45, 0.6, 0.75]));
-			check("a value on a detent reports it",
-				p14.cardAlphaStop(0.3) === 0.3 && p14.cardAlphaStop(0.75) === 0.75);
-			check("a value between detents reports none",
-				p14.cardAlphaStop(0.5) === null);
-			// 0 must REMOVE the property, not set it to 0: a card painted
-			// `rgba(…, 0)` still has a background and would override the host's.
-			check("zero removes the custom property instead of setting it",
-				/if \(p\.cardAlpha > 0\) host\.style\.setProperty\("--easy-card-alpha"/.test(HUB_SRC)
-				&& /else host\.style\.removeProperty\("--easy-card-alpha"\)/.test(HUB_SRC));
-			// The CSS must paint the CARD, and must keep the :not() chain that wins
-			// the cascade against the clear rule.
+			check("the card-visibility control is gone from the hub",
+				!/cardAlpha|CARD_ALPHA|--easy-card-alpha|easy-stops/.test(HUB_SRC));
 			const WALL_SRC = readFileSync(join(ROOT, "lib", "client.wallpaper.js"), "utf8");
-			check("the card rule covers all three card names",
-				(function () {
-					// Measured per tab of 插件市场: 发现/收藏 use `_card`, 主题 uses
-					// `themeCard` (camelCase, no underscore) and 已安装 uses `_irow`
-					// ("installed row", no "card" substring at all). A rule that
-					// names only one of them leaves the other tabs transparent.
-					const at = WALL_SRC.indexOf("var(--easy-card-alpha");
-					if (at === -1) return false;
-					const head = WALL_SRC.slice(Math.max(0, at - 900), at);
-					return head.indexOf("[class*='_card']") !== -1
-						&& head.indexOf("[class*='themeCard']") !== -1
-						&& head.indexOf("[class*='_irow']") !== -1;
-				})(),
-				WALL_SRC.indexOf("themeCard") === -1 ? "themeCard missing" : "three names");
-			check("the card rule keeps the specificity chain",
-				(function () {
-					const at = WALL_SRC.indexOf("var(--easy-card-alpha");
-					if (at === -1) return false;
-					const head = WALL_SRC.slice(Math.max(0, at - 500), at);
-					return (head.match(/:not\(/g) || []).length >= 6;
-				})());
-			check("the card alpha is in the personal reset",
-				p14.PERSONAL_DEFAULTS.cardAlpha === 0.3);
+			check("the card rule is gone from the wallpaper chunk",
+				WALL_SRC.indexOf("--easy-card-alpha") === -1
+				&& WALL_SRC.indexOf("rgba(52, 52, 55") === -1);
+			check("a stored record that still carries the key is ignored",
+				p14.normalizePersonal({ cardAlpha: 0.5 }).cardAlpha === undefined,
+				String(p14.normalizePersonal({ cardAlpha: 0.5 }).cardAlpha));
+			check("the personal reset no longer carries the key",
+				p14.PERSONAL_DEFAULTS.cardAlpha === undefined);
 		}
 		// The three initial parameter sets the request named.
 		check("shadow opens at black / 90% / 15% / 5 / -45",
@@ -5848,8 +5879,10 @@ async function main() {
 		// emitted TEXT. That is a product check, not a source-shape check.
 		const cssText = (() => {
 			// Pull the array literal out of the source and evaluate it with the real
-			// constant. The block is self-contained: it references nothing but
-			// PERSONAL_EXEMPT.
+			// constants. The block references two of them: `PERSONAL_EXEMPT` (the
+			// readability selector) and `SHELL_FRAME_SELECTOR` (0.25.0's 界面不透明度
+			// rules). The frame selector is pinned to its literal below, so a change
+			// to the constant cannot silently change what this evaluation means.
 			const startAt = HUB_SRC.indexOf("style.textContent = [");
 			if (startAt === -1) return "";
 			const endAt = HUB_SRC.indexOf("].join(\"\\n\");", startAt);
@@ -5859,9 +5892,11 @@ async function main() {
 			const to = body.indexOf("// ── zoom hint bubble");
 			if (from === -1 || to === -1) return "";
 			const e = p14.PERSONAL_EXEMPT;
+			const frameSelector = "[class*='_frame']:has(> [class*='_sidebarCol'])";
 			try {
 				// eslint-disable-next-line no-new-func
-				return new Function("PERSONAL_EXEMPT", "return [" + body.slice(from, to) + "];")(e).join("\n");
+				return new Function("PERSONAL_EXEMPT", "SHELL_FRAME_SELECTOR",
+					"return [" + body.slice(from, to) + "];")(e, frameSelector).join("\n");
 			} catch (error) {
 				return "";
 			}
@@ -5874,8 +5909,33 @@ async function main() {
 		check("the readability selector carries the real exemption list",
 			cssText.includes(":not(pre, code, kbd, samp"),
 			(cssText.match(/:not\([^)]*\)/) || ["none"])[0].slice(0, 80));
-		check("no unevaluated placeholder survives into the stylesheet",
-			!cssText.includes("PERSONAL_EXEMPT"));
+		check("no unevaluated frame selector survives either",
+			!cssText.includes("SHELL_FRAME_SELECTOR"));
+
+		// ── 0.25.0: 对话高度 and 界面不透明度, read off the emitted CSS ──
+		//
+		// Judged on the EVALUATED stylesheet, not on the source shape: a rule
+		// that lands in the array but not in the sheet is not a rule.
+		check("对话高度 is a top margin on the composer seat, in the active phase",
+			/\[data-conversation-content\]\[data-content-phase="active"\] \[data-composer-seat\] \{\s*margin-top: var\(--easy-chat-gap, 0px\) !important;/.test(cssText));
+		check("the gap is scoped so the hero layout keeps its centring",
+			cssText.indexOf("[data-content-phase=\"active\"] [data-composer-seat] { margin-top") === -1);
+		check("界面不透明度 tints the frame that holds every panel",
+			cssText.includes("body[data-easy-ui=\"on\"] [class*='_frame']:has(> [class*='_sidebarCol']) {"));
+		// Mixed against the host's own base colour, so the tint follows the theme
+		// instead of guessing a hex; and the `rgba()` declared first is the
+		// fallback for an engine without `color-mix()`.
+		check("the tint is mixed from the host base colour",
+			/background-color: color-mix\(in srgb, var\(--dsw-alias-bg-base, #0b0f14\) var\(--easy-ui-a, 30%\), transparent\) !important;/.test(cssText));
+		check("the tint keeps a plain rgba fallback",
+			/background-color: rgba\(11, 15, 20, var\(--easy-ui-frac, 0.3\)\) !important;/.test(cssText));
+		check("the frame's pseudo elements are tinted and defanged",
+			/body\[data-easy-ui="on"\] [^{]*::before,\s*body\[data-easy-ui="on"\] [^{]*::after \{[\s\S]*?background-image: none !important;/.test(cssText));
+		// Both tinted rules must carry the mix. The declarations are written twice
+		// (the frame, then its pseudo elements), and a mix that only survives on
+		// one of them leaves a box that does not follow 界面不透明度 at all.
+		check("the frame and its pseudo elements are tinted by the same mix",
+			(cssText.match(/background-color: color-mix\(in srgb, var\(--dsw-alias-bg-base, #0b0f14\) var\(--easy-ui-a, 30%\), transparent\) !important;/g) || []).length === 2);
 	
 		// No declaration may carry two !important markers: CSS allows one, at the
 		// very end, and a second one invalidates the whole declaration.
@@ -6439,8 +6499,10 @@ async function main() {
 				}()));
 			// A boot-time snapshot reads `row: MISSING` and proves nothing about a
 			// live turn, so the watch loop writes its own, tagged.
-			check("the watch loop also snapshots, tagged by source",
-				/writeThinkDiag\("tick"\);/.test(HUB_SRC));
+			// 0.24.2: the periodic `tick` snapshot is gone. It sampled on a counter,
+			// and a counter is what missed every turn to begin with (see above).
+			check("the watch loop snapshots only on a running row",
+				/writeThinkDiag\("row"\);/.test(HUB_SRC) && !/writeThinkDiag\("tick"\)/.test(HUB_SRC));
 			check("the snapshot records where it came from",
 				/snap\.src = String\(source/.test(HUB_SRC));
 			// The label tree, dumped verbatim. Every copy bug so far came from
@@ -6463,8 +6525,8 @@ async function main() {
 				&& /writeThinkDiag\("row"\)/.test(HUB_SRC));
 			check("one turn writes one row snapshot, not one per tick",
 				/diagRowArmed = false;/.test(HUB_SRC) && /if \(!hasRow\) diagRowArmed = true;/.test(HUB_SRC));
-			check("the periodic snapshot is rare enough not to churn storage",
-				/tickCount % 20 === 1/.test(HUB_SRC));
+			check("the watch loop keeps no tick counter at all",
+				!/tickCount/.test(HUB_SRC));
 			check("the snapshot reports where the split landed",
 				/out\.childSplit = /.test(HUB_SRC) && /childSplit = .*child#/.test(HUB_SRC));
 			check("the snapshot records the facts that were being guessed",
@@ -6928,8 +6990,12 @@ async function main() {
 			// ── 留白高度 ──
 			check("the gap is measured in pixels, defaulting to zero",
 				p14.CFG_DEFAULTS.scrollPad === 0 && /unit: "px"/.test(HUB_SRC));
-			check("the gap range is 0 to 240 in steps of 4",
-				/key: "scrollPad", label: "留白高度"[\s\S]{0,120}?min: 0, max: 240, step: 4/.test(HUB_SRC));
+			// 0.25.0: the ceiling moved from 240 to 1000 and the step from 4 to 10,
+			// so the slider is continuous over a full screen of padding in the same
+			// number of stops (100 vs 60). The old pair is still named here because
+			// a revert that restores it must fail this assertion, not silently pass.
+			check("the gap range is 0 to 1000 in steps of 10",
+				/key: "scrollPad", label: "留白高度"[\s\S]{0,120}?min: 0, max: 1000, step: 10/.test(HUB_SRC));
 			check("the gap belongs to the global page scope",
 				/HUB_TAB_SCOPE = \{[\s\S]{0,400}?"scrollPad"/.test(HUB_SRC));
 			check("the gap reaches the stylesheet as a variable",
@@ -6942,6 +7008,59 @@ async function main() {
 			check("the slider is disabled, not hidden, while the pin is off",
 				/disabled: !on,/.test(HUB_SRC)
 				&& /const on = cfg\.pinBottom === true;/.test(HUB_SRC));
+
+			// ── 对话高度 (0.25.0) ──
+			//
+			// The user asked for a gap between the transcript and the input box,
+			// 0–1000px in 10px steps, sitting ABOVE 留白高度 in the panel and
+			// working whether or not 消息自动贴底 is on.
+			check("对话高度 exists with the requested range and default",
+				/key: "chatGap", label: "对话高度"[\s\S]{0,120}?def: 0, min: 0, max: 1000, step: 10/.test(HUB_SRC));
+			check("对话高度 is in the config defaults and the numeric table",
+				p14.CFG_DEFAULTS.chatGap === 0 && /NUM_SPECS\.set\(CHAT_GAP\.key, CHAT_GAP\)/.test(HUB_SRC));
+			check("对话高度 belongs to the global page scope",
+				/HUB_TAB_SCOPE = \{[\s\S]{0,400}?"chatGap"/.test(HUB_SRC));
+			check("对话高度 reaches the stylesheet as a variable, with no gate",
+				/host\.style\.setProperty\("--easy-chat-gap", value \+ "px"\)/.test(HUB_SRC)
+				&& !/data-easy-gap/.test(HUB_SRC));
+			check("对话高度 is applied on every runtime sync",
+				/applyChatGap\(\);/.test(HUB_SRC));
+
+			// ── 界面不透明度 (0.25.0) ──
+			check("界面不透明度 ships at 30% and spans 0 – 100 in 5% steps",
+				/key: "uiAlpha", label: "界面不透明度"[\s\S]{0,160}?def: 30, min: 0, max: 100, step: 5/.test(HUB_SRC));
+			check("界面不透明度 is in the config defaults and the numeric table",
+				p14.CFG_DEFAULTS.uiAlpha === 30 && /NUM_SPECS\.set\(UI_ALPHA\.key, UI_ALPHA\)/.test(HUB_SRC));
+			check("界面不透明度 belongs to the global page scope",
+				/HUB_TAB_SCOPE = \{[\s\S]{0,400}?"uiAlpha"/.test(HUB_SRC));
+			check("界面不透明度 publishes both forms of the alpha",
+				/host\.style\.setProperty\("--easy-ui-a", value \+ "%"\)/.test(HUB_SRC)
+				&& /host\.style\.setProperty\("--easy-ui-frac", String\(value \/ 100\)\)/.test(HUB_SRC));
+			// 100% is the "off" value: the attribute goes away and the native frame
+			// is left exactly as the host painted it — the same rule the rest of the
+			// console follows for a disabled feature.
+			check("界面不透明度 drops its attribute at 100%",
+				/if \(value < 100\) host\.setAttribute\("data-easy-ui", "on"\);/.test(HUB_SRC)
+				&& /else host\.removeAttribute\("data-easy-ui"\);/.test(HUB_SRC));
+			check("界面不透明度 is applied on every runtime sync",
+				/applyUiAlpha\(\);/.test(HUB_SRC));
+
+			// ── the panel's row order (0.25.0) ──
+			//
+			// Requested explicitly: 对话高度 directly ABOVE 留白高度, and 界面不透明度
+			// directly BELOW it. Read off the render call sites — the array the panel
+			// builds is the only thing that decides what the user sees.
+			(() => {
+				const gapAt = HUB_SRC.indexOf("SpecRow(CHAT_GAP),");
+				const padAt = HUB_SRC.indexOf("SCROLL_PAD_ROW(),");
+				const uiAt = HUB_SRC.indexOf("SpecRow(UI_ALPHA),");
+				check("对话高度 renders above 留白高度, and 界面不透明度 below it",
+					gapAt !== -1 && padAt !== -1 && uiAt !== -1 && gapAt < padAt && padAt < uiAt,
+					[gapAt, padAt, uiAt].join(" / "));
+			})();
+			check("the global reset restores both new rows",
+				p14.hubResetPatch("global").chatGap === 0
+				&& p14.hubResetPatch("global").uiAlpha === 30);
 
 			// ── 0.15.6: one fixed cadence, and no slider for it ──
 			check("the cadence is a single constant of 5 seconds",
@@ -7455,7 +7574,10 @@ async function main() {
 				(function () {
 					const i = HUB_SRC.indexOf("const flush = () => {");
 					if (i === -1) return false;
-					const raw = HUB_SRC.slice(i, i + 700);
+					// Up to the arrow's own close, not a fixed window: the body grows.
+					const end = HUB_SRC.indexOf("\n\t\t\t\t};", i);
+					if (end === -1) return false;
+					const raw = HUB_SRC.slice(i, end);
 					const code = raw.split("\n").filter((l) => l.trim().indexOf("//") !== 0).join("\n");
 					const sync = code.indexOf("syncCopyReady();");
 					const paint = code.indexOf("paintAndReveal();");
@@ -7482,6 +7604,165 @@ async function main() {
 		}
 	}
 	
+// ── 0.24.2: 卡顿 — the hot path, driven instead of grepped ─────────────
+//
+// The three fixes have failure modes that all LOOK correct:
+//
+//   · a read cache that never invalidates freezes the page at whatever the
+//     first read saw — and passes every shape assertion;
+//   · a draft that never commits loses the value the user just dragged, and
+//     the panel still shows the new number (it was painted by hand);
+//   · a label memo that never drops a detached node paints into last turn's
+//     row forever, which reads as 「文案不出现了」.
+//
+// So each one is driven here against the real module.
+{
+	const p24 = hub.__test__;
+	const PERSONAL = p24.PERSONAL_KEY;
+	const before = p24.__readPersonal();
+
+	// The cache is a cache...
+	const firstRead = p24.__readPersonal();
+	check("a config read is served from the cache",
+		p24.__readPersonal() === firstRead && p24.__readPatterns() === p24.__readPatterns());
+
+	// ...and a write drops it. Without this the page would keep painting the
+	// previous 思考图案 for the rest of the session.
+	const revBefore = p24.__cacheRev();
+	// A slider from the 个性化 page: 思考图案 size. The drag mechanics are the
+	// same for every number the page owns, and this one survived 0.25.0.
+	p24.__setLivePersonal({ thinkSize: 44 });
+	await tick(30);
+	// The readback value, not the requested one: the record is normalised
+	// (detents, clamp), and the panel paints what the record says.
+	const dragged = p24.__readPersonal().thinkSize;
+	check("a live drag is visible to readers before it is written",
+		p24.__draftPersonal() !== null && dragged !== before.thinkSize);
+	check("a live drag is not written on every event",
+		JSON.parse(windowStub.localStorage.getItem(PERSONAL) || "{}").thinkSize !== dragged);
+	p24.__commitPersonal();
+	check("committing a drag drops the read cache", p24.__cacheRev() > revBefore);
+	check("committing a drag writes once",
+		JSON.parse(windowStub.localStorage.getItem(PERSONAL) || "{}").thinkSize === dragged);
+	check("the draft is closed once committed", p24.__draftPersonal() === null);
+	// The cache must follow the write, or the page keeps painting the value it
+	// painted before the drag — the classic 「改了没反应」.
+	check("a committed drag is what readers see next",
+		p24.__readPersonal().thinkSize === dragged);
+
+	// The per-paint label memo. Memoised per paint, self-validating.
+	p24.__resetFrame();
+	const row = new Node("div");
+	row.setAttribute("data-chat-running", "");
+	const label = new Node("div");
+	label.setAttribute("class", "runningText_box");
+	label.textContent = "思考中 1 秒";
+	row.appendChild(label);
+	documentStub.body.appendChild(row);
+	const rowFirst = p24.__frameRow();
+	check("the row lookup is memoised for the paint",
+		rowFirst === row && p24.__frameRow() === rowFirst);
+	check("the label lookup is memoised for the paint", p24.__frameRoot() === label);
+	check("the label text is read off the node", p24.__frameText(label) === "思考中 1 秒");
+	// The host replaces the whole row each turn: a memo that keeps the old
+	// node paints into a row nobody can see.
+	row.removeAttribute("data-chat-running");
+	check("a row that lost its marker is dropped", p24.__frameRow() !== row);
+	row.setAttribute("data-chat-running", "");
+	check("the row is picked up again once it is marker-carrying", p24.__frameRow() === row);
+	// The stub does not maintain `isConnected` when a node is removed, so the
+	// flag is set by hand — in a browser the removal IS the flag.
+	row.parentNode.removeChild(row);
+	row.isConnected = false;
+	check("a detached row is dropped from the memo", p24.__frameRow() !== row);
+	p24.__resetFrame();
+	check("an absent row reads as null, not as stale", p24.__frameRow() === null);
+
+	// The static half: the shape of the skip, the missing forced layout, the
+	// one-second idle-aware tick and the two settle paths.
+	check("the flush skips a frame that changed nothing",
+		/const same = FLUSH_SEEN\.row === row/.test(HUB_SRC)
+		&& /if \(diagRowArmed === false && unchangedSincePaint\(row, frameRoot\(\)\)\) return;/.test(HUB_SRC));
+	check("the flush signature covers a rebuilt label",
+		/splitPresence\(root\)/.test(HUB_SRC) && /FLUSH_SEEN\.split === split/.test(HUB_SRC));
+	check("the diagnostic no longer forces layout",
+		(function () {
+			const at = HUB_SRC.indexOf("function thinkDiag(");
+			if (at === -1) return false;
+			const end = HUB_SRC.indexOf("function writeThinkDiag(", at);
+			if (end === -1) return false;
+			const body = HUB_SRC.slice(at, end);
+			const code = body.split("\n").filter((line) => line.trim().indexOf("//") !== 0).join("\n");
+			return !/getComputedStyle/.test(code) && !/getBoundingClientRect/.test(code);
+		})());
+	check("the watch loop is an idle-aware one-second tick",
+		/const timer = setInterval\(tick, 1000\);\s*\n\s*stops\.push\(\(\) => clearInterval\(timer\)\);/.test(HUB_SRC)
+		&& /document\.hidden === true\) return;/.test(HUB_SRC));
+	check("a settled drag commits on blur or a tab switch",
+		/window\.addEventListener\("blur", settle\)/.test(HUB_SRC)
+		&& /document\.addEventListener\("visibilitychange", settle\)/.test(HUB_SRC));
+	check("the panel follows a committed drag through the subscription",
+		/React\.useEffect\(\(\) => subscribeCfg\(bump\), \[\]\)/.test(HUB_SRC));
+	// The subscription is the ONLY re-render path for a personal write: a second
+	// self-bump in the same handler is the redundant state update 0.24.2 removed.
+	check("a personal write does not bump itself on top of the subscription",
+		!/setPersonal(?:Group)?\([^\n]*\);[^\n]*bump\(\)/.test(HUB_SRC));
+	// ── remount hygiene (0.24.2) ──
+	// A reload that overlaps the hub it replaces must not leave a second
+	// full-screen layer behind. The layer is `inset: 0` and paints the pack's
+	// darkest gradient, so every leftover made the app visibly darker — and it
+	// kept its own MutationObserver and timers alive, so the app also crawled.
+	// The runtime half of this lives in scripts/probe-remount.mjs; this is the
+	// shape of the guarantee that makes it hold.
+	{
+		const between = (from, to) => {
+			const at = HUB_SRC.indexOf(from);
+			if (at === -1) return "";
+			const end = HUB_SRC.indexOf(to, at);
+			return end === -1 ? HUB_SRC.slice(at) : HUB_SRC.slice(at, end);
+		};
+		const plate = between("function plateLayer(", "function makePackApi(");
+		const unmount = between("function unmountPack(", "async function loadPack(");
+		const mount = between("async function mountPack(", "async function setActivePack(");
+		check("the plate layer adopts an existing node instead of adding one",
+			/document\.getElementById\(PLATE_ID\)/.test(plate) && /node = existing;/.test(plate));
+		check("a stale plate handle paints nothing",
+			/const owned = \(\) => plateOwner === token;/.test(plate)
+			&& /paint\(css\) \{\n\t+if \(!owned\(\)\) return;/.test(plate));
+		check("a stale plate handle never removes the live layer",
+			/remove\(\) \{[\s\S]{0,200}?if \(!owned\(\)\) return;/.test(plate));
+		check("each pack handle carries its plate token",
+			/const plate = plateLayer\(plateToken\);/.test(HUB_SRC)
+			&& /_plateToken: plateToken,/.test(HUB_SRC));
+		check("unmounting takes the plate layer back", /sweepPlateLayers\(\);/.test(unmount));
+		check("the generation is bumped before the early return",
+			/mountSeq \+= 1;[\s\S]{0,400}?if \(current === null\) \{/.test(unmount));
+		check("mounting replaces the pack it finds",
+			/if \(mounted !== null\) unmountPack\(\);/.test(mount));
+		check("a mount that lost its generation never lands",
+			/if \(seq !== mountSeq\) return;/.test(mount));
+		check("a mount overtaken after mount() undoes its effects",
+			/if \(seq !== mountSeq\) \{[\s\S]{0,800}?_disposeEffects\(\)/.test(mount));
+		check("a torn-down pack stops receiving broadcasts",
+			/api\._disposeEffects = \(\) => \{[\s\S]{0,500}?listeners\.clear\(\);/.test(HUB_SRC));
+		check("a reload dedupes the structural layers it inherits",
+			/function sweepDuplicates\(\)/.test(HUB_SRC) && /sweepDuplicates\(\);/.test(HUB_SRC));
+		const cpSrc = readFileSync(join(ROOT, "lib", "client.cyberpunk.js"), "utf8");
+		// The literal alone is not enough: the pack looks the node up again
+		// further down, so only the adoption shape proves the reuse.
+		check("the cyberpunk HUD is adopted by id",
+			/const existingHud = document\.getElementById\("easy-cp-hud"\);/.test(cpSrc)
+			&& /existingHud === null \? document\.createElement\("div"\) : existingHud;/.test(cpSrc)
+			&& /if \(existingHud !== null\) hud\.textContent = "";/.test(cpSrc));
+	}
+
+	// Leave the suite the record it started with.
+	p24.__setLivePersonal(before);
+	p24.__commitPersonal();
+	await tick(30);
+	p24.__resetFrame();
+}
+
 	// ── report ──
 	// The total is only known here, so the README's quoted count is judged now.
 	// Two assertions are appended after this block, so account for them.

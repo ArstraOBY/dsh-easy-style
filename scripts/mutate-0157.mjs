@@ -41,8 +41,8 @@ const MUTATIONS = [
 		// the variable we just wrote makes it self-referential: it stops
 		// advancing, which is the 0.15.6 「计时器不走」 symptom.
 		name: "the tail is read from our own output again",
-		from: "if (root !== null) liveText = String(root.textContent === null ? \"\" : root.textContent);",
-		to: "liveText = host.style.getPropertyValue(\"--easy-clock\");"
+		from: "\t\t\tconst liveText = frameText(root);",
+		to: "\t\t\tconst liveText = host.style.getPropertyValue(\"--easy-clock\");"
 	},
 	{
 		name: "the observer stops ignoring its own echo",

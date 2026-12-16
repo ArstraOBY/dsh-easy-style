@@ -293,24 +293,34 @@ wp.configure({ ...base });
 	const sheet = doc.getElementById("easy-wallpaper-style");
 	need(sheet !== null, "no style sheet injected");
 	const sheetText = String(sheet.textContent || "");
-	need(sheetText.includes("html:has(body[data-easy-wall])"),
-		"html background must be cleared, or the layer is hidden");
-	need(/body\[data-easy-wall\]\s*\{\s*background-color:\s*transparent/.test(sheetText),
-		"body background must be cleared, or it propagates to the canvas");
+	// 0.25.0's 界面不透明度 is the value that decides how much of the wallpaper
+	// survives: every yield rule is gated on `data-easy-ui="on"`, so at 100%
+	// (attribute gone) the native opaque UI blocks the layer again.
+	need(sheetText.includes("html:has(body[data-easy-wall][data-easy-ui=\"on\"])"),
+		"html background must be cleared under the ui gate, or the layer is hidden");
+	need(/body\[data-easy-wall\]\[data-easy-ui="on"\]\s*\{\s*background-color:\s*transparent/.test(sheetText),
+		"body background must be cleared under the ui gate, or it propagates to the canvas");
 	need(sheetText.includes("[class*='_frame']:has(> [class*='_sidebarCol'])"),
-		"the shell frame fill must be cleared, or it covers the layer");
-	need(sheetText.includes("::before"),
-		"the shell frame's titlebar band must be cleared too");
+		"the shell frame fill must follow 界面不透明度");
+	need(/body\[data-easy-wall\]\[data-easy-ui="on"\] \[class\*='_frame'\]:has\(> \[class\*='_sidebarCol'\]\)::before \{\s*background-color: color-mix/.test(sheetText),
+		"the shell frame's titlebar band must carry the tint, not be cleared");
+	need(/body\[data-easy-wall\]\[data-easy-ui="on"\] \[class\*='_frame'\]:has\(> \[class\*='_sidebarCol'\]\) \{[^}]*background-color: color-mix/.test(sheetText),
+		"the shell frame itself must carry the tint");
 	// The rule is structural now, not a name list. DSH's container classes are
 	// content-hashed (`wtg9ga_root`, `V4vHZW_scroll`) and each carries its own
 	// opaque fill, so naming them goes stale the moment a panel is added — which
 	// is exactly how the sidebar stayed covered while the titlebar showed
 	// through. Assert the structural shape instead.
-	need(/\[class\*='_frame'\]:has\(> \[class\*='_sidebarCol'\]\),\s*\nbody\[data-easy-wall\]\s*\[class\*='_frame'\]:has\(> \[class\*='_sidebarCol'\]\)\s*\*/.test(sheetText)
-		|| /_frame'\]:has\(> \[class\*='_sidebarCol'\]\) \* \{/.test(sheetText),
-		"the frame AND everything inside it must yield, not a fixed list of columns");
+	need(/body\[data-easy-wall\]\[data-easy-ui="on"\] \[class\*='_frame'\]:has\(> \[class\*='_sidebarCol'\]\) \*:not\(/.test(sheetText),
+		"everything inside the frame must yield to the tint, not a fixed list of columns");
+	// The frame itself must NOT be in a clear rule: that rule (declared after the
+	// tint, same specificity) is what used to erase 界面不透明度 completely.
+	need(!/body\[data-easy-wall\]\[data-easy-ui="on"\] \[class\*='_frame'\]:has\(> \[class\*='_sidebarCol'\]\),\s*\n/.test(sheetText),
+		"the frame must not be cleared to transparent after being tinted");
 	need(sheetText.includes("::after"),
-		"the frame's ::after must yield as well as ::before");
+		"the frame's ::after must yield");
+	need(!/\[class\*='_sidebarCol'\]\)::before,\s*\nbody\[data-easy-wall\]\[data-easy-ui="on"\] \[class\*='_frame'\]:has\(> \[class\*='_sidebarCol'\]\)::after \{/.test(sheetText),
+		"::before must not be cleared together with ::after");
 	need(sheetText.includes("border-right-color: transparent"),
 		"column hairlines must be dropped, or they read as opaque edges");
 	const video = layer.children.find((c) => c.tagName === "VIDEO");
@@ -959,6 +969,50 @@ wp.destroy();
 	wp18b.destroy();
 }
 
+// ── 18b. 播完就换 with the rotation off keeps looping ──
+//
+// Nothing stands by to replace the picture in that combination, so an element
+// that stops at its last frame is the whole bug report: 「播一遍就自动暂停 /
+// 卡住了」. `advance` survives in storage after 自动轮播 is switched off, which
+// is how a config that was set up with the rotation on ends up here.
+{
+	const d18c = freshDoc();
+	const wp18c = createWallpaper({ doc: d18c, win, endpoint: "/easy/wallpaper" });
+	const pair = [
+		{ token: "s1", kind: "video", name: "1.mp4" },
+		{ token: "s2", kind: "video", name: "2.mp4" }
+	];
+	wp18c.configure({ ...base, entries: pair, rotation: pair, current: "s1", rotate: false, advance: "onEnd", interval: 60 });
+	const layer18c = d18c.getElementById("easy-wallpaper");
+	const video18c = layer18c.children.find((c) => c.tagName === "VIDEO");
+	need(video18c !== undefined, "the single video did not mount");
+	need(video18c.loop === true,
+		"播完就换 with 自动轮播 off left the video non-looping, so it must freeze on its last frame");
+
+	// The ended handler is bound in this mode, so it also has to be harmless:
+	// a video that somehow ends is replayed rather than left on the last frame.
+	video18c.currentTime = 42;
+	video18c.paused = true;
+	const playsBefore = video18c._plays;
+	video18c.fire("ended");
+	need(video18c.currentTime === 0, "an ended video with no successor was not rewound: " + video18c.currentTime);
+	need(video18c.paused === false, "an ended video with no successor was left paused");
+	need(video18c._plays === playsBefore + 1, "an ended video with no successor was not replayed");
+	need(wp18c.current() === "s1", "播完就换 with 自动轮播 off advanced to a different entry");
+
+	// Turning 自动轮播 back on has to reach the element that is already
+	// playing, or the ceiling timer fires while the video loops past its end.
+	wp18c.configure({ ...base, entries: pair, rotation: pair, current: "s1", rotate: true, advance: "onEnd", interval: 60 });
+	const live = layer18c.children.find((c) => c.tagName === "VIDEO");
+	need(live !== undefined && live.loop === false,
+		"switching 自动轮播 on did not stop the loop on the running element");
+	need(live === video18c, "switching 自动轮播 on rebuilt the element instead of retuning it");
+
+	// ... and off again, which is the direction the freeze came from.
+	wp18c.configure({ ...base, entries: pair, rotation: pair, current: "s1", rotate: false, advance: "onEnd", interval: 60 });
+	need(video18c.loop === true, "switching 自动轮播 off did not restore the loop");
+	wp18c.destroy();
+}
 // ── 19. a failed token is remounted once the host knows it again ──
 //
 // This is the 「等几十秒」 bug. The host's token registry is per-process and

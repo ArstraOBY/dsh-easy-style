@@ -32,7 +32,10 @@ function extractSkeleton() {
 	// any regex-based splitter gets wrong.
 	const css = vm.runInNewContext("[" + literal + "]", {
 	PLATE_ID: "easy-plate-layer",
-	PERSONAL_EXEMPT: "pre, code, kbd, samp, textarea, [contenteditable], [class*='monaco']"
+	PERSONAL_EXEMPT: "pre, code, kbd, samp, textarea, [contenteditable], [class*='monaco']",
+	// The 界面不透明度 rules build their selector from this constant; without it
+	// the whole sheet fails to evaluate and the probe silently measures nothing.
+	SHELL_FRAME_SELECTOR: "[class*='_frame']:has(> [class*='_sidebarCol'])"
 }, { timeout: 1000 }).join("\n");
 
 	// The skeleton block plus any theme-scoped overrides that follow it.

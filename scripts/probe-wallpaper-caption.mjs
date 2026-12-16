@@ -38,7 +38,7 @@ const check = (name, cond, detail) => {
 check("the yield stylesheet redefines the caption variable",
 	/--dsw-specific-sidebar-fill:\s*transparent !important/.test(LIB));
 check("the redefinition is gated on the wallpaper attribute",
-	/body\[" \+ HOST_ATTR \+ "\] \{\s*",\s*\n\s*"  --dsw-specific-sidebar-fill/.test(LIB));
+	/body\[" \+ HOST_ATTR \+ "\]\[data-easy-ui=\\"on\\"\] \{\s*",\s*\n\s*"  --dsw-specific-sidebar-fill/.test(LIB));
 
 // ── 2. DSH's half, read from the installed source ──
 // If DSH is not at the expected path the contract checks are skipped with a

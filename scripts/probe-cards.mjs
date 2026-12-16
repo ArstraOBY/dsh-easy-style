@@ -26,7 +26,9 @@ function extractCss() {
 	const literal = src.slice(start + "style.textContent = [".length, end);
 	return vm.runInNewContext("[" + literal + "]", {
 		PLATE_ID: "easy-plate-layer",
-		PERSONAL_EXEMPT: "pre, code, kbd, samp, textarea, [contenteditable], [class*='monaco']"
+		PERSONAL_EXEMPT: "pre, code, kbd, samp, textarea, [contenteditable], [class*='monaco']",
+		// 界面不透明度 (0.25.0) builds its selector from this constant.
+		SHELL_FRAME_SELECTOR: "[class*='_frame']:has(> [class*='_sidebarCol'])"
 	}, { timeout: 1000 }).join("\n");
 }
 

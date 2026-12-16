@@ -41,6 +41,9 @@ lib/client.cyberpunk.js  赛博朋克样式包（pack）——只放风格
 | Ctrl + 滚轮 | 在左栏 / 右栏 / 对话区上直接缩放，手势按 100 单位累积，触控板与鼠标都顺手 |
 | 缩放提示 | 三处极简气泡（左栏 / 右栏 / 对话区），同 Chrome 的缩放提示；一个开关统一控制，大小与停留时长共用，字号随当前缩放同步变化 |
 | 消息自动贴底 | 工作步骤收起后把对话拉回底部；向上翻历史时不打断 |
+| 对话高度 | 对话文本区与输入框之间的留白（0–1000px，10px 一档，默认 0）；计入滚动高度，因此与贴底同时生效 |
+| 留白高度 | 贴底时最新消息与底边之间的空白（0–1000px，10px 一档，默认 0）；关掉贴底时置灰 |
+| 界面不透明度 | 外框底色的透明比例（0–100%，5% 一档，默认 30%）；0% 时壁纸原样透出，100% 时挡住壁纸 |
 | 生成状态 | 轮询 pending 节点，统一写入 `body.easy-working`，样式包用 `api.working()` 读 |
 | 开机自启 | 在启动文件夹放一个快捷方式，不写注册表 |
 | 启动后最大化 | 宿主端在启动后调用一次窗口最大化 |
@@ -102,7 +105,7 @@ DSH 构建里真实存在；拼错一个会让 `var()` 静默回落，这个 bug
 
 | 分组 | 开关 |
 |---|---|
-| 底座层 | 标题宋体、锁定墨色、宣纸底纹、滚动条与选区；滑杆：底纹不透明度 |
+| 底座层 | 标题宋体、锁定墨色、宣纸底纹、滚动条与选区；滑杆：底纹不透明度（默认 0%） |
 | 叠层与氛围 | 剑气横扫、标题微光、Logo 月相 |
 | 左侧栏 | 剑穗配色、选中会话强化、剑光锁定 |
 | 对话区 | 输入框（砚台）、主按钮呼吸、运功态 HUD、剑气条、空状态诗句、代码卷轴、剑令目标栏 |
@@ -126,7 +129,7 @@ v0.6.0 加入的第二个风格包，从独立的 `dsh-cyberpunk-style` 插件�
 
 | 分组 | 开关 |
 |---|---|
-| 底座层 | MiSans 字体、锁定墨色、滚动条与选区、夜之城底板；滑杆：底板不透明度 |
+| 底座层 | MiSans 字体、锁定墨色、滚动条与选区、夜之城底板；滑杆：底板不透明度（默认 0%） |
 | 叠层与氛围 | CRT 扫描线、警示条纹、标题辉光、Logo 故障抖动 |
 | 左侧栏 | 会话稀有度配色、选中会话强化、Kiroshi 悬停 |
 | 对话区 | 输入框、主按钮脉冲、生成态 HUD、体力条、空状态风味文本、代码块造型、目标栏 |
@@ -365,8 +368,8 @@ DSH 的类名带哈希前缀（`mP3x-q_frame`），所以只能靠子串匹配�
 - **20–40%**：壁纸透出来，同时保住墨青调子。
 - **0%**：完全不画底板，壁纸逐像素可见。
 
-滑杆在 **设置 → 简单风格 → 底座层 → 底纹不透明度**。关掉「宣纸底纹」开关
-效果等同于 0%。
+滑杆在 **设置 → 简单风格 → 底座层 → 底纹不透明度**，**默认 0%**（v0.25.0 之前默认 30%），
+所以新装用户第一眼看到的是壁纸或原生背景。关掉「宣纸底纹」开关效果等同于 0%。
 
 ### 赛博朋克踩了同一个坑（v0.6.1 引入，v0.6.2 修复）
 
@@ -388,7 +391,7 @@ g("plate", "body") { background-image: var(--cp-plate, none); background-attachm
 ```
 
 - 开关 **夜之城底板**（`plate`，默认开）
-- 滑杆 **底板不透明度**（`plateOpacity`，0–100%，5% 一档，默认 100%）
+- 滑杆 **底板不透明度**（`plateOpacity`，0–100%，5% 一档，**默认 0%**，v0.25.0 之前默认 30%）
 - 0% 时直接 `removeProperty`，不画「全透明底板」，壁纸逐像素保留
 
 两套底板互不干扰：`--qx-paper-plate` 与 `--cp-plate` 各自只在
@@ -435,7 +438,7 @@ v0.9.0 之前整个控制台是一列往下滚的；风格包、布局、系统�
 
 | 分页签 | 回答的问题 | 内容 |
 |---|---|---|
-| 全局设置 | 界面怎么排 | 分栏缩放、Ctrl+滚轮、缩放提示、系统优化 |
+| 全局设置 | 界面怎么排 | 分栏缩放、Ctrl+滚轮、全局布局（贴底、对话高度、留白高度、界面不透明度）、缩放提示、系统优化 |
 | 风格包 | 长什么样 | 风格卡片 + 当前风格自己的开关 / 滑杆 / 文本框 |
 | 壁纸 | 放哪个文件 | 文件夹、扫描结果、轮播列表、切换间隔与过渡 |
 | 播放 | 怎么画、怎么放 | 壁纸外观、填充与位置、播放与性能、声音 |
@@ -745,7 +748,7 @@ pre, code, kbd, samp, textarea, [contenteditable], [class*='monaco']
 npm run check
 ```
 
-**1. 离线契约检查**（1349 条断言，不需要浏览器）：加载真实的三个 chunk，在 DOM stub 上
+**1. 离线契约检查**（1407 条断言，不需要浏览器）：加载真实的三个 chunk，在 DOM stub 上
 断言样式包导出契约、分组与开关完整性、`api.guard` 的每一个逗号分支、token 契约的双向一致、
 卸载对称性、README 与代码的计数一致、五种重置作用域恰好覆盖每个键一次、
 以及**中心规则里不含任何风格色值**。
@@ -814,7 +817,7 @@ npm run check:cjk -- --write   # 确认无误后写入快照
 
 ### README 自己也被守着一部分
 
-`（1349 条断言）` 这个数字是断言的一部分：改测试数量必须同改 README，否则套件红。
+`（1407 条断言）` 这个数字是断言的一部分：改测试数量必须同改 README，否则套件红。
 这条规则的理由很实在——版本记录里写的每个数都被人读过，写错一次就要重新解释一遍。
 
 但**文字内容本身没有护栏**。这一页曾经被一次 `Set-Content` 重写成 GBK 乱码：把 UTF-8 文件
@@ -845,6 +848,62 @@ npm run check:cjk -- --write   # 确认无误后写入快照
 - 触控板双指捏合在 Chromium 里也会以 `ctrlKey` 的形式到达，因此捏合同样会被当作分栏缩放。
 
 
+## 0.24.2 三项性能修复的回退边界
+
+三项修复彼此独立：提交时按 A/B/C 分三次提交，就能用 `git revert` 单点回退任一项而保留其余两项。
+
+- **A 对话界面热路径**（`lib/client.js`）：:485-566 的 `READ_CACHE`、`invalidateReadCache`、`touchReadCache` 与 `storage`/`focus` 失效监听；:1457-1495 的 `frameRow`/`frameRoot`/`frameText` 帧内记忆；:1983-2021 的 `splitPresence`、`FLUSH_SEEN`、`unchangedSincePaint`；`flush` 里的签名提前返回。
+  断言：`the flush skips a frame that changed nothing`、`the flush signature covers a rebuilt label`、`a config read is served from the cache`、`the row lookup is memoised for the paint`、`the label lookup is memoised for the paint`、`a row that lost its marker is dropped`、`the row is picked up again once it is marker-carrying`、`a detached row is dropped from the memo`、`an absent row reads as null, not as stale`。
+- **B 周期采样**（`lib/client.js`）：:1679 起的 `thinkDiag` 不再调用 `getComputedStyle` 与 `getBoundingClientRect`；:1851 起的 `startThinkWatch` 改成 1 Hz 计时、`document.hidden` 时直接返回，并删除 `tickCount`。
+  断言：`the diagnostic no longer forces layout`、`the watch loop is an idle-aware one-second tick`、`the watch loop snapshots only on a running row`、`the watch loop keeps no tick counter at all`。
+- **C 拖动滑杆**（`lib/client.js`）：:2499-2730 的 `personalLive`、`draftPersonal`、`setLivePersonal`、`commitPersonal`、`installPersonalSettle`；:8518-8570 的 `paintRangeLive`、`beginPersonalDrag`；`PersonalPanel` 的 `subscribeCfg` 订阅、卸载时提交，以及三条滑杆的 `onPointerDown`/`onKeyDown`/`onChange`。
+  断言：`a live drag is visible to readers before it is written`、`a live drag is not written on every event`、`committing a drag drops the read cache`、`committing a drag writes once`、`the draft is closed once committed`、`a committed drag is what readers see next`、`a settled drag commits on blur or a tab switch`、`the panel follows a committed drag through the subscription`。
+- `scripts/mutate-0243.mjs` 的 8 条变异与上面三项一一对应；只有 8/8 全被拦下，才算这三项修复真的被守住。
+
+## 0.24.2 风格包重载修复的回退边界（P1/P2/P3）
+
+「背景越来越深、界面越来越卡」的根因是风格包重载时的层泄漏：底板块是 `inset: 0` 的全屏深色渐变，`require.async` 期间被顶替的安装仍会把层画上去，而旧层的定时器与观察器还在跑。三项修复彼此独立，按 P1/P2/P3 分三次提交即可单点回退。
+
+- **P1 底板归属**（`lib/client.js`）：模块级 `plateOwner` 与 `plateSeq`，`plateLayer(token)` 内的 `owned()` 守卫（`paint` 与 `remove` 都先判归属）、按 `PLATE_ID` 取回既有节点而不是新建、`sweepPlateLayers()`、`makePackApi` 里的 `plateSeq += 1`/`_plateToken`、`unmountPack` 中的 `plateOwner = null; sweepPlateLayers();`。
+  断言：`the plate layer adopts an existing node instead of adding one`、`a stale plate handle paints nothing`、`a stale plate handle never removes the live layer`、`each pack handle carries its plate token`、`unmounting takes the plate layer back`。
+- **P2 挂载代际**（`lib/client.js`）：`mountSeq`，`unmountPack` 先清 `mounted` 再自增，`mountPack` 入口的 `if (mounted !== null) unmountPack();`、加载后与挂载后的两次 `if (seq !== mountSeq)` 检查（后者负责撤销已产生的副作用）。
+  断言：`the generation is bumped before the early return`、`mounting replaces the pack it finds`、`a mount that lost its generation never lands`、`a mount overtaken after mount() undoes its effects`。
+- **P3 泄漏收口**（`lib/client.js`、`lib/client.cyberpunk.js`）：`STRUCTURAL_IDS` 与 `sweepDuplicates()`（在 `apply` 注入样式后、任何绘制前调用）、`_disposeEffects` 末尾的 `listeners.clear()`、赛博朋克 HUD 按 id 复用。
+  断言：`a torn-down pack stops receiving broadcasts`、`a reload dedupes the structural layers it inherits`、`the cyberpunk HUD is adopted by id`。
+- 运行时行为由 `scripts/probe-remount.mjs` 守住：真实 Edge 无头环境中「迟到的安装」与「两次重叠重载」后只允许存在一层底板，收尾后为零。它随 `npm run check` 一起跑，成功输出 `REMOUNT RUNTIME OK`。
+- `scripts/mutate-0244.mjs` 的 11 条变异与 P1/P2/P3 一一对应；只有 11/11 全被拦下，才算这三项修复真的被守住。
+
+## 0.25.0 六项改动的逐项回退边界
+
+六项改动落在互不相交的符号上，可按 CHANGELOG 0.25.0 的小节分别回退。除了下面标明的跨文件成对改动，其余都是单文件单处。
+
+- **对话高度**（`lib/client.js`）：`CHAT_GAP` 规格、`CFG_DEFAULTS.chatGap`、`NUM_SPECS`、`HUB_TAB_SCOPE.global`、`applyChatGap()`、`syncRuntime` 里的调用、面板的 `SpecRow(CHAT_GAP)`，以及样式表里 `[data-conversation-content][data-content-phase="active"] [data-composer-seat]` 的 `margin-top`。
+  断言：`对话高度 exists with the requested range and default`、`对话高度 is in the config defaults and the numeric table`、`对话高度 belongs to the global page scope`、`对话高度 reaches the stylesheet as a variable, with no gate`、`对话高度 is applied on every runtime sync`、`对话高度 is a top margin on the composer seat, in the active phase`、`对话高度 renders above 留白高度, and 界面不透明度 below it`。
+- **界面不透明度**（`lib/client.js` + `lib/client.wallpaper.js`，**成对**）：`UI_ALPHA` 规格、`applyUiAlpha()`（写 `--easy-ui-a`/`--easy-ui-frac`，`<100` 时给 `<html>` 挂 `data-easy-ui="on"`）、样式表里 frame 与 `::before`/`::after` 的 `color-mix` 与 `rgba(11, 15, 20, var(--easy-ui-frac, 0.3))` 兜底、面板的 `SpecRow(UI_ALPHA)`，以及壁纸样式表里 `SHELL_FRAME` 的 `background-color`。
+  两处必须一起回退：壁纸样式表后注入且特异性更高，只回退中心那一半时，开壁纸后外框会被 `transparent` 盖掉，滑杆看起来失效。
+  断言：`界面不透明度 ships at 30% and spans 0 – 100 in 5% steps`、`is in the config defaults and the numeric table`、`belongs to the global page scope`、`publishes both forms of the alpha`、`drops its attribute at 100%`、`is applied on every runtime sync`、`界面不透明度 tints the frame that holds every panel`、`the frame and its pseudo elements are tinted by the same mix`、`the wallpaper frame still honours 界面不透明度`。
+- **留白高度放开**（`lib/client.js`）：只有规格里的 `max: 240, step: 4` → `1000 / 10` 与两处注释；语义、变量、CSS 与门控都没动。
+  断言：`the gap range is 0 to 1000 in steps of 10`（回退成 240/4 必须让它红）。
+- **壁纸暗化默认 0%**（`lib/client.js` + `lib/client.wallpaper.js`，**成对**）：`WALL_DEFAULTS.dim` 与 `createWallpaper` 里 `cfg.dim === undefined ? 0 : cfg.dim` 的兜底。只改一处会让「从未打开过播放页」和「打开过但没有这个键」的机器表现不同。
+  断言：`play.dim === 0`（`npm run check` 里的壁纸复位断言），`scripts/probe-wallpaper-client.mjs` 的夹具显式写 `dim`。
+- **两套底板默认 0%**（`lib/client.qingxiao.js`、`lib/client.cyberpunk.js`）：`paperOpacity` 与 `plateOpacity` 的 `def`，以及两处 `desc` 里的默认值文字。`syncPaper`/`syncPlate` 的 `alpha <= 0` 分支保留，所以 0 只是「不画底板」，不是把功能关掉。
+  断言：`清宵's plate defaults to 0%`、`赛博朋克's plate defaults to 0%`、`names the 0% default`。
+- **删除浮层卡片可见度**（整体回退 0.22.0 的一项）：`PERSONAL_DEFAULTS.cardAlpha`、`CARD_ALPHA_STOPS/MIN/MAX/STEP/SNAP`、`clampCardAlpha`、`cardAlphaStop`、`readPersonal`/`applyPersonal` 的 `cardAlpha` 分支、`.easy-stops`/`.easy-stop` 五段 CSS、`cardAlphaRow()`、面板调用与模块导出，以及 `lib/client.wallpaper.js` 里 `--easy-card-alpha` 那组卡片规则。
+  断言：`the card-visibility control is gone from the hub`、`the card rule is gone from the wallpaper chunk`、`normalizePersonal` 与 `PERSONAL_DEFAULTS` 的两条存在性断言。恢复该功能请从 `v0.24.2` 一次取回全部符号，不要半留。
+- **探针共用常量**：从 0.25.0 起中心样式表引用 `SHELL_FRAME_SELECTOR`，任何自己求值 `style.textContent = [...]` 的探针都要提供它——`probe-tokens`、`probe-zoom`、`probe-field`、`probe-cards`、`probe-plate` 的 vm 沙箱与 `probe-cardart` 的 `Function(...)`。缺这个常量整张样式表求值失败，探针会静默失效。回退界面不透明度后这些常量留着无害。
+- 回退时同步删掉 `package.json` 里 `scripts/probe-ui-layout.mjs` 与 `scripts/mutate-0250.mjs` 的挂载，并把 `DEVELOPMENT.md` 两处断言总数改回去。
+
+## 0.25.0 界面不透明度失效修复的回退边界（F1/F2）
+
+「拖界面不透明度没有任何变化」的根因有三层，彼此独立，可按 F1/F2 分别回退：
+
+- **F1 壁纸样式表不再覆盖外框着色**（`lib/client.wallpaper.js`）：外框与 `::before` 的 `color-mix` 规则加 `[data-easy-ui="on"]` 门，兜底值由 100% 改回 30%；结构性清除规则去掉 `SHELL_FRAME + ","` 分支（只清 `SHELL_FRAME *`）；伪元素清除去掉 `::before`，只留 `::after`；`html`、`body`、`#root`、slot、列边框与 `--dsw-specific-sidebar-fill` 的让路规则统一加 `[data-easy-ui="on"]` 门——100% 时属性被 `applyUiAlpha` 摘掉，原生不透明界面挡住壁纸。
+  断言：`wallpaper tints the shell frame only under the ui gate`、`wallpaper tints the shell frame's titlebar band`、`the wallpaper frame and its titlebar band are never cleared to transparent`、`wallpaper clears everything inside the shell frame`、`the clear rule leaves the frame itself out`、`only the frame's ::after yields; ::before keeps the tint`、`the caption override rides the same gate as the rest of the yield`；`probe-wallpaper-client.mjs` 的 UI 门/外框着色/::before 保留断言；`probe-ui-cascade.mjs` 的壁纸开启组。
+- **F2 底板层移到界面之下，无壁纸时也按界面不透明度让路**（`lib/client.js`）：`#easy-plate-layer` 的 `z-index: 0` → `-1`（仍在壁纸 -2 之上、外框之下）；样式表新增 `body[data-easy-ui="on"]:has(#easy-plate-layer) SHELL_FRAME *:not(...) { background-color: transparent !important; background-image: none !important; }`，弹窗豁免与壁纸模块一致，无底板时 `:has()` 不命中、无副作用。
+  断言：`the plate layer sits above the wallpaper and below the interface`、`a pack plate makes the interface yield under the ui gate`、`the plate yield rule carries the whole popup exemption`、`the plate yield rule is gated on the ui attribute`、`the plate yield rule never clears the frame box itself`；`probe-ui-cascade.mjs` 的底板组与双图层组。
+- **回归守卫**：新增 `scripts/probe-ui-cascade.mjs`（真实 Edge 无头里依次加载宿主布局规则、中心样式表、壁纸样式表，实测 0/30/100 下外框、`::before`、`::after`、侧栏、会话根的计算透明度，以及底板 `z-index`）与 `scripts/mutate-0251.mjs`（8 条变异，对应 F1/F2 每一处；在修复前快照上实测 9 项断言失败，修复后全绿）。
+- **文档与计数**：`DEVELOPMENT.md` 两处断言总数 1401 → 1407；`CHANGELOG.md` 0.25.0 测试小节补充新探针与新变异；`package.json` 的 `check` / `check:probe` 挂载 `probe-ui-cascade.mjs`，`check:mutate` 挂载 `mutate-0251.mjs`。
+- 本地回退快照：修复前的 14 个文件与完整工作区 diff 保存在 `.tmp/rollback-0250-ui-alpha/`（`pre-fix.patch` + 逐文件副本），可用 `git apply -R` 或直接覆盖还原。
 ## 发布与更新流程
 
 1. 修改代码并运行 `node scripts/check.mjs`、`npm run check`、`node scripts/cjk-inventory.mjs` 与相关变异测试。

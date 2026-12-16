@@ -45,7 +45,9 @@ function hubSheet() {
 	// The stylesheet now references PLATE_ID; supply it the way the hub does.
 	sandbox.PLATE_ID = "easy-plate-layer";
 	try {
-		return Function("packCardCss", "PLATE_ID", "PERSONAL_EXEMPT", "return [" + literal + "]")(sandbox.packCardCss, sandbox.PLATE_ID, "pre, code, kbd, samp, textarea, [contenteditable], [class*='monaco']")
+		// 界面不透明度 (0.25.0) builds its selector from SHELL_FRAME_SELECTOR; an
+		// undefined reference here makes the whole sheet unextractable.
+		return Function("packCardCss", "PLATE_ID", "PERSONAL_EXEMPT", "SHELL_FRAME_SELECTOR", "return [" + literal + "]")(sandbox.packCardCss, sandbox.PLATE_ID, "pre, code, kbd, samp, textarea, [contenteditable], [class*='monaco']", "[class*='_frame']:has(> [class*='_sidebarCol'])")
 			.join("\n").replace(/\}\s*,/g, "}");
 	} catch (error) {
 		let tail = "";

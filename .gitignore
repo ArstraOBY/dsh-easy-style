@@ -4,3 +4,4 @@ node_modules/
 *.tgz
 *-compare.png
 *.mutbak
+package-lock.json
