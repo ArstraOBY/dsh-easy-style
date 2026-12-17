@@ -19,62 +19,14 @@ const HUB = "lib/client.js";
 const GATE = "[data-easy-ui=\\\"on\\\"]";
 
 const MUTATIONS = [
-	{
-		name: "the wallpaper structural clear puts the frame back in its clear list",
-		file: WALL,
-		from: "\t\t\t\"body[\" + HOST_ATTR + \"]" + GATE + " \" + SHELL_FRAME + \" *\" + POPUP_EXEMPT + \" {\",",
-		to: "\t\t\t\"body[\" + HOST_ATTR + \"]" + GATE + " \" + SHELL_FRAME + \",\",\n\t\t\t\"body[\" + HOST_ATTR + \"]" + GATE + " \" + SHELL_FRAME + \" *\" + POPUP_EXEMPT + \" {\",",
-		scripts: ["scripts/check.mjs"]
-	},
-	{
-		name: "the wallpaper clear also wipes the titlebar band again",
-		file: WALL,
-		from: "\t\t\t\"body[\" + HOST_ATTR + \"]" + GATE + " \" + SHELL_FRAME + \"::after {\",",
-		to: "\t\t\t\"body[\" + HOST_ATTR + \"]" + GATE + " \" + SHELL_FRAME + \"::before,\",\n\t\t\t\"body[\" + HOST_ATTR + \"]" + GATE + " \" + SHELL_FRAME + \"::after {\",",
-		scripts: ["scripts/check.mjs"]
-	},
-	{
-		name: "the wallpaper frame tint falls back to the old 100% default",
-		file: WALL,
-		from: "\t\t\t\"body[\" + HOST_ATTR + \"]" + GATE + " \" + SHELL_FRAME + \" {\",\n\t\t\t\"  background-color: color-mix(in srgb, var(--dsw-alias-bg-base, #0b0f14) var(--easy-ui-a, 30%), transparent) !important;\",",
-		to: "\t\t\t\"body[\" + HOST_ATTR + \"]" + GATE + " \" + SHELL_FRAME + \" {\",\n\t\t\t\"  background-color: color-mix(in srgb, var(--dsw-alias-bg-base, #0b0f14) var(--easy-ui-a, 100%), transparent) !important;\",",
-		scripts: ["scripts/check.mjs"]
-	},
-	{
-		name: "the wallpaper yield rules stop being gated on the ui attribute",
-		file: WALL,
-		from: "\t\t\t\"html:has(body[\" + HOST_ATTR + \"]" + GATE + ") {\",",
-		to: "\t\t\t\"html:has(body[\" + HOST_ATTR + \"]) {\",",
-		scripts: ["scripts/check.mjs"]
-	},
-	{
-		name: "the plate layer sits above the interface again (z-index 0)",
-		file: HUB,
-		from: "\"#\" + PLATE_ID + \" { position: fixed; inset: 0; z-index: -1;\",",
-		to: "\"#\" + PLATE_ID + \" { position: fixed; inset: 0; z-index: 0;\",",
-		scripts: ["scripts/check.mjs"]
-	},
-	{
-		name: "the plate yield rule drops its ui gate",
-		file: HUB,
-		from: "\"body[data-easy-ui=\\\"on\\\"]:has(#\" + PLATE_ID + \") \" + SHELL_FRAME_SELECTOR + \" *:not(dialog, dialog *):not(",
-		to: "\"body:has(#\" + PLATE_ID + \") \" + SHELL_FRAME_SELECTOR + \" *:not(dialog, dialog *):not(",
-		scripts: ["scripts/check.mjs"]
-	},
-	{
-		name: "the plate yield rule drops its popup exemption",
-		file: HUB,
-		from: "\"body[data-easy-ui=\\\"on\\\"]:has(#\" + PLATE_ID + \") \" + SHELL_FRAME_SELECTOR + \" *:not(dialog, dialog *):not([role='dialog'], [role='dialog'] *):not([role='alertdialog'], [role='alertdialog'] *):not([aria-modal='true'], [aria-modal='true'] *):not([aria-haspopup='dialog'], [aria-haspopup='dialog'] *):not([popover], [popover] *):not([data-shortcut-modal], [data-shortcut-modal] *) {\",",
-		to: "\"body[data-easy-ui=\\\"on\\\"]:has(#\" + PLATE_ID + \") \" + SHELL_FRAME_SELECTOR + \" * {\",",
-		scripts: ["scripts/check.mjs"]
-	},
-	{
-		name: "the plate yield rule clears the frame box itself too",
-		file: HUB,
-		from: "\"body[data-easy-ui=\\\"on\\\"]:has(#\" + PLATE_ID + \") \" + SHELL_FRAME_SELECTOR + \" *:not(dialog, dialog *):not(",
-		to: "\"body[data-easy-ui=\\\"on\\\"]:has(#\" + PLATE_ID + \") \" + SHELL_FRAME_SELECTOR + \",\",\n\t\t\t\t\"body[data-easy-ui=\\\"on\\\"]:has(#\" + PLATE_ID + \") \" + SHELL_FRAME_SELECTOR + \" *:not(dialog, dialog *):not(",
-		scripts: ["scripts/check.mjs"]
-	}
+	{ name: "the wallpaper structural clear puts the frame back in its clear list", file: WALL, from: "\t\t\t\"body[\" + HOST_ATTR + \"][data-easy-ui=\\\"on\\\"] \" + SHELL_FRAME + \" *:not([class*='lc-'])\" + POPUP_EXEMPT + \" {\",", to: "\t\t\t\t\"body[data-easy-ui=\\\"on\\\"]:has(#\" + PLATE_ID + \") \" + SHELL_FRAME_SELECTOR + \",\",\n\t\t\t\"body[\" + HOST_ATTR + \"][data-easy-ui=\\\"on\\\"] \" + SHELL_FRAME + \" *:not([class*='lc-'])\" + POPUP_EXEMPT + \" {\",", scripts: ["scripts/check.mjs"] },
+	{ name: "the wallpaper titlebar band goes back to carrying the tint", file: WALL, from: "\t\t\t\"body[\" + HOST_ATTR + \"][data-easy-ui=\\\"on\\\"] \" + SHELL_FRAME + \"::before {\",\n\t\t\t\"  background-color: transparent !important;\",", to: "\t\t\t\"body[\" + HOST_ATTR + \"][data-easy-ui=\\\"on\\\"] \" + SHELL_FRAME + \"::before {\",\n\t\t\t\"  background-color: color-mix(in srgb, var(--dsw-alias-bg-base, #0b0f14) var(--easy-ui-a, 15%), transparent) !important;\",", scripts: ["scripts/check.mjs"] },
+	{ name: "the wallpaper frame tint falls back to the old 100% default", file: WALL, from: "\t\t\t\"body[\" + HOST_ATTR + \"][data-easy-ui=\\\"on\\\"] \" + SHELL_FRAME + \" {\",\n\t\t\t\"  background-color: color-mix(in srgb, var(--dsw-alias-bg-base, #0b0f14) var(--easy-ui-a, 15%), transparent) !important;\",", to: "\t\t\t\"body[\" + HOST_ATTR + \"][data-easy-ui=\\\"on\\\"] \" + SHELL_FRAME + \" {\",\n\t\t\t\"  background-color: color-mix(in srgb, var(--dsw-alias-bg-base, #0b0f14) var(--easy-ui-a, 100%), transparent) !important;\",", scripts: ["scripts/check.mjs"] },
+	{ name: "the wallpaper yield rules stop being gated on the ui attribute", file: WALL, from: "\t\t\t\"html:has(body[\" + HOST_ATTR + \"][data-easy-ui=\\\"on\\\"]) {\",", to: "\t\t\t\"html:has(body[\" + HOST_ATTR + \"]]) {\",", scripts: ["scripts/check.mjs"] },
+	{ name: "the plate layer sits above the interface again (z-index 0)", file: HUB, from: "\t\t\t\t\"#\" + PLATE_ID + \" { position: fixed; inset: 0; z-index: -1;\",", to: "\t\t\t\t\"#\" + PLATE_ID + \" { position: fixed; inset: 0; z-index: 0;\",", scripts: ["scripts/check.mjs"] },
+	{ name: "the plate yield rule drops its ui gate", file: HUB, from: "\t\t\t\t\"body[data-easy-ui=\\\"on\\\"]:has(#\" + PLATE_ID + \") \" + SHELL_FRAME_SELECTOR + \" *:not([class*='lc-']):not(dialog, dialog *):not([role='dialog'], [role='dialog'] *):not([role='alertdialog'], [role='alertdialog'] *):not([aria-modal='true'], [aria-modal='true'] *):not([aria-haspopup='dialog'], [aria-haspopup='dialog'] *):not([popover], [popover] *):not([data-shortcut-modal], [data-shortcut-modal] *) {\",", to: "\t\t\t\t\"body:has(#\" + PLATE_ID + \") \" + SHELL_FRAME_SELECTOR + \" *:not([class*='lc-']):not(dialog, dialog *):not([role='dialog'], [role='dialog'] *):not([role='alertdialog'], [role='alertdialog'] *):not([aria-modal='true'], [aria-modal='true'] *):not([aria-haspopup='dialog'], [aria-haspopup='dialog'] *):not([popover], [popover] *):not([data-shortcut-modal], [data-shortcut-modal] *) {\",", scripts: ["scripts/check.mjs"] },
+	{ name: "the plate yield rule drops its popup exemption", file: HUB, from: "\t\t\t\t\"body[data-easy-ui=\\\"on\\\"]:has(#\" + PLATE_ID + \") \" + SHELL_FRAME_SELECTOR + \" *:not([class*='lc-']):not(dialog, dialog *):not([role='dialog'], [role='dialog'] *):not([role='alertdialog'], [role='alertdialog'] *):not([aria-modal='true'], [aria-modal='true'] *):not([aria-haspopup='dialog'], [aria-haspopup='dialog'] *):not([popover], [popover] *):not([data-shortcut-modal], [data-shortcut-modal] *) {\",", to: "\t\t\t\t\"body[data-easy-ui=\\\"on\\\"]:has(#\" + PLATE_ID + \") \" + SHELL_FRAME_SELECTOR + \" * {\",", scripts: ["scripts/check.mjs"] },
+	{ name: "the plate yield rule clears the frame box itself too", file: HUB, from: "\t\t\t\t\"body[data-easy-ui=\\\"on\\\"]:has(#\" + PLATE_ID + \") \" + SHELL_FRAME_SELECTOR + \" *:not([class*='lc-']):not(dialog, dialog *):not([role='dialog'], [role='dialog'] *):not([role='alertdialog'], [role='alertdialog'] *):not([aria-modal='true'], [aria-modal='true'] *):not([aria-haspopup='dialog'], [aria-haspopup='dialog'] *):not([popover], [popover] *):not([data-shortcut-modal], [data-shortcut-modal] *) {\",", to: "\t\t\t\t\"body[data-easy-ui=\\\"on\\\"]:has(#\" + PLATE_ID + \") \" + SHELL_FRAME_SELECTOR + \",\",\n\t\t\t\t\"body[data-easy-ui=\\\"on\\\"]:has(#\" + PLATE_ID + \") \" + SHELL_FRAME_SELECTOR + \" *:not([class*='lc-']):not(dialog, dialog *):not([role='dialog'], [role='dialog'] *):not([role='alertdialog'], [role='alertdialog'] *):not([aria-modal='true'], [aria-modal='true'] *):not([aria-haspopup='dialog'], [aria-haspopup='dialog'] *):not([popover], [popover] *):not([data-shortcut-modal], [data-shortcut-modal] *) {\",", scripts: ["scripts/check.mjs"] }
 ];
 
 const repaired = sweep();

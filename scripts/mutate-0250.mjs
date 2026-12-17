@@ -37,7 +37,7 @@ const MUTATIONS = [
 	{
 		name: "界面不透明度 opens on a solid frame",
 		file: "lib/client.js",
-		from: "key: \"uiAlpha\", label: \"界面不透明度\", en: \"UI OPACITY\", def: 30,",
+		from: "key: \"uiAlpha\", label: \"界面不透明度\", en: \"UI OPACITY\", def: 15,",
 		to: "key: \"uiAlpha\", label: \"界面不透明度\", en: \"UI OPACITY\", def: 100,",
 		scripts: ["scripts/check.mjs"]
 	},
@@ -72,14 +72,14 @@ const MUTATIONS = [
 	{
 		name: "the frame stops mixing its tint from the theme colour",
 		file: "lib/client.js",
-		from: "\t\t\t\t\"body[data-easy-ui=\\\"on\\\"] \" + SHELL_FRAME_SELECTOR + \" {\",\n\t\t\t\t\"  background-color: rgba(11, 15, 20, var(--easy-ui-frac, 0.3)) !important;\",\n\t\t\t\t\"  background-color: color-mix(in srgb, var(--dsw-alias-bg-base, #0b0f14) var(--easy-ui-a, 30%), transparent) !important;\",",
-		to: "\t\t\t\t\"body[data-easy-ui=\\\"on\\\"] \" + SHELL_FRAME_SELECTOR + \" {\",\n\t\t\t\t\"  background-color: rgba(11, 15, 20, var(--easy-ui-frac, 0.3)) !important;\",\n\t\t\t\t\"  background-color: rgba(11, 15, 20, 0.3) !important;\",",
+		from: "\t\t\t\t\"body[data-easy-ui=\\\"on\\\"] \" + SHELL_FRAME_SELECTOR + \" {\",\n\t\t\t\t\"  background-color: rgba(11, 15, 20, var(--easy-ui-frac, 0.15)) !important;\",\n\t\t\t\t\"  background-color: color-mix(in srgb, var(--dsw-alias-bg-base, #0b0f14) var(--easy-ui-a, 15%), transparent) !important;\",",
+		to: "\t\t\t\t\"body[data-easy-ui=\\\"on\\\"] \" + SHELL_FRAME_SELECTOR + \" {\",\n\t\t\t\t\"  background-color: rgba(11, 15, 20, var(--easy-ui-frac, 0.15)) !important;\",\n\t\t\t\t\"  background-color: rgba(11, 15, 20, 0.3) !important;\",",
 		scripts: ["scripts/check.mjs"]
 	},
 	{
 		name: "the wallpaper frame clears to transparent again",
 		file: "lib/client.wallpaper.js",
-		from: "\t\t\t\"body[\" + HOST_ATTR + \"][data-easy-ui=\\\"on\\\"] \" + SHELL_FRAME + \" {\",\n\t\t\t\"  background-color: color-mix(in srgb, var(--dsw-alias-bg-base, #0b0f14) var(--easy-ui-a, 30%), transparent) !important;\",",
+		from: "\t\t\t\"body[\" + HOST_ATTR + \"][data-easy-ui=\\\"on\\\"] \" + SHELL_FRAME + \" {\",\n\t\t\t\"  background-color: color-mix(in srgb, var(--dsw-alias-bg-base, #0b0f14) var(--easy-ui-a, 15%), transparent) !important;\",",
 		to: "\t\t\t\"body[\" + HOST_ATTR + \"][data-easy-ui=\\\"on\\\"] \" + SHELL_FRAME + \" {\",\n\t\t\t\"  background-color: transparent !important;\",",
 		scripts: ["scripts/check.mjs"]
 	},

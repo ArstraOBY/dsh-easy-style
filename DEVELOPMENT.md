@@ -43,7 +43,7 @@ lib/client.cyberpunk.js  赛博朋克样式包（pack）——只放风格
 | 消息自动贴底 | 工作步骤收起后把对话拉回底部；向上翻历史时不打断 |
 | 对话高度 | 对话文本区与输入框之间的留白（0–1000px，10px 一档，默认 0）；计入滚动高度，因此与贴底同时生效 |
 | 留白高度 | 贴底时最新消息与底边之间的空白（0–1000px，10px 一档，默认 0）；关掉贴底时置灰 |
-| 界面不透明度 | 外框底色的透明比例（0–100%，5% 一档，默认 30%）；0% 时壁纸原样透出，100% 时挡住壁纸 |
+| 界面不透明度 | 外框底色的透明比例（0–100%，5% 一档，默认 15%）；0% 时壁纸原样透出，100% 时挡住壁纸 |
 | 生成状态 | 轮询 pending 节点，统一写入 `body.easy-working`，样式包用 `api.working()` 读 |
 | 开机自启 | 在启动文件夹放一个快捷方式，不写注册表 |
 | 启动后最大化 | 宿主端在启动后调用一次窗口最大化 |
@@ -748,7 +748,7 @@ pre, code, kbd, samp, textarea, [contenteditable], [class*='monaco']
 npm run check
 ```
 
-**1. 离线契约检查**（1422 条断言，不需要浏览器）：加载真实的三个 chunk，在 DOM stub 上
+**1. 离线契约检查**（1431 条断言，不需要浏览器）：加载真实的三个 chunk，在 DOM stub 上
 断言样式包导出契约、分组与开关完整性、`api.guard` 的每一个逗号分支、token 契约的双向一致、
 卸载对称性、README 与代码的计数一致、五种重置作用域恰好覆盖每个键一次、
 以及**中心规则里不含任何风格色值**。
@@ -879,9 +879,9 @@ npm run check:cjk -- --write   # 确认无误后写入快照
 
 - **对话高度**（`lib/client.js`）：`CHAT_GAP` 规格、`CFG_DEFAULTS.chatGap`、`NUM_SPECS`、`HUB_TAB_SCOPE.global`、`applyChatGap()`、`syncRuntime` 里的调用、面板的 `SpecRow(CHAT_GAP)`，以及样式表里 `[data-conversation-content][data-content-phase="active"] [data-composer-seat]` 的 `margin-top`。
   断言：`对话高度 exists with the requested range and default`、`对话高度 is in the config defaults and the numeric table`、`对话高度 belongs to the global page scope`、`对话高度 reaches the stylesheet as a variable, with no gate`、`对话高度 is applied on every runtime sync`、`对话高度 is a top margin on the composer seat, in the active phase`、`对话高度 renders above 留白高度, and 界面不透明度 below it`。
-- **界面不透明度**（`lib/client.js` + `lib/client.wallpaper.js`，**成对**）：`UI_ALPHA` 规格、`applyUiAlpha()`（写 `--easy-ui-a`/`--easy-ui-frac`，`<100` 时给 `<html>` 挂 `data-easy-ui="on"`）、样式表里 frame 与 `::before`/`::after` 的 `color-mix` 与 `rgba(11, 15, 20, var(--easy-ui-frac, 0.3))` 兜底、面板的 `SpecRow(UI_ALPHA)`，以及壁纸样式表里 `SHELL_FRAME` 的 `background-color`。
+- **界面不透明度**（`lib/client.js` + `lib/client.wallpaper.js`，**成对**）：`UI_ALPHA` 规格、`applyUiAlpha()`（写 `--easy-ui-a`/`--easy-ui-frac`，`<100` 时给 `body` 挂 `data-easy-ui="on"`）、样式表里 frame 与 `::after` 的 `color-mix`（`::before` 标题栏带已改为清空）、`rgba(11, 15, 20, var(--easy-ui-frac, 0.15))` 兜底、面板的 `SpecRow(UI_ALPHA)`，以及壁纸样式表里 `SHELL_FRAME` 的 `background-color`。
   两处必须一起回退：壁纸样式表后注入且特异性更高，只回退中心那一半时，开壁纸后外框会被 `transparent` 盖掉，滑杆看起来失效。
-  断言：`界面不透明度 ships at 30% and spans 0 – 100 in 5% steps`、`is in the config defaults and the numeric table`、`belongs to the global page scope`、`publishes both forms of the alpha`、`drops its attribute at 100%`、`is applied on every runtime sync`、`界面不透明度 tints the frame that holds every panel`、`the frame and its pseudo elements are tinted by the same mix`、`the wallpaper frame still honours 界面不透明度`。
+  断言：`界面不透明度 ships at 15% and spans 0 – 100 in 5% steps`、`is in the config defaults and the numeric table`、`belongs to the global page scope`、`publishes both forms of the alpha`、`drops its attribute at 100%`、`is applied on every runtime sync`、`界面不透明度 tints the frame that holds every panel`、`the frame and its pseudo elements are tinted by the same mix`、`the wallpaper frame still honours 界面不透明度`。
 - **留白高度放开**（`lib/client.js`）：只有规格里的 `max: 240, step: 4` → `1000 / 10` 与两处注释；语义、变量、CSS 与门控都没动。
   断言：`the gap range is 0 to 1000 in steps of 10`（回退成 240/4 必须让它红）。
 - **壁纸暗化默认 0%**（`lib/client.js` + `lib/client.wallpaper.js`，**成对**）：`WALL_DEFAULTS.dim` 与 `createWallpaper` 里 `cfg.dim === undefined ? 0 : cfg.dim` 的兜底。只改一处会让「从未打开过播放页」和「打开过但没有这个键」的机器表现不同。

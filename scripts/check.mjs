@@ -1054,14 +1054,13 @@ async function main() {
 		// the same reason as the size above — a declared value would be a
 		// second source of truth that a missing write could leave stale.
 		"--easy-think-font",
-		// 0.18.0: the effect glow, published by `applyPersonal()` from the chosen
-		// level and spliced into the same `text-shadow` the readability layer
-		// uses. Runtime-only: an empty value is how "off" is expressed.
-		"--easy-copy-fx-glow",
-		// 0.20.0: the sweep period, published by `applyPersonal()`.
-		"--easy-copy-fx-duration",
 		// 0.15.26: the custom copy is a CSS variable read by `::before`.
 		"--easy-copy", "--easy-clock",
+		// 0.28.0: the host's own shimmer animation, read back out of the host
+		// stylesheet by `hostAnimationShorthand()` and re-applied inside the
+		// reduce-motion query. Runtime-only by necessity — the keyframe names are
+		// content-hashed, so there is nothing to declare ahead of time.
+		"--easy-host-sweep-anim", "--easy-host-highlight-anim",
 		// 留白高度: written by `applyScrollPad()`, read by one rule with a 0px
 		// fallback. A runtime value, not part of the shared palette contract.
 		"--easy-scroll-pad",
@@ -1084,18 +1083,31 @@ async function main() {
 	// `display: none`, not `visibility: hidden`: a hidden box keeps its width, so
 	// the ::after clock sat behind a wide invisible gap.
 	//
-	// The two halves are asserted SEPARATELY. Combined with `&&` they tested
-	// "both exist somewhere in the stylesheet", so swapping `none` for
-	// `initial` on the host-subtree rule still passed — the other rule that
-	// says `display: none !important` satisfied the second half.
-	check("the host subtree is targeted",
-		/runningText\"] > \* \{/.test(hubCss));
-	check("the host subtree is removed from layout, not merely invisible",
+	// 0.27.0 narrowed the target from `> *` to the PLAIN layer only. `> *` also
+	// matched the decoration layer, and that layer is the host's shimmer — a
+	// duplicate of the label that its mask sweeps across. Hiding it is why a
+	// custom copy had no sweep at all.
+	check("the plain duplicate is hidden, not the decoration",
 		(function () {
-			const at = hubCss.indexOf('runningText"] > * {');
+			const at = hubCss.indexOf('runningText"] > [class*="_content"]');
 			if (at === -1) return false;
 			const block = hubCss.slice(at, hubCss.indexOf("}", at) + 1);
-			return /display: none !important;/.test(block) && !/visibility: hidden/.test(block);
+			return /display: none !important;/.test(block)
+				&& block.indexOf("_highlight") !== -1
+				&& hubCss.indexOf('runningText"] > * {') === -1;
+		})());
+	// The decoration keeps running, and it must paint OUR copy: its own glyphs are
+	// hidden and `::before` supplies the text, so the host's mask sweeps our words
+	// through the host's own animation.
+	check("the decoration paints the custom copy",
+		(function () {
+			const at = hubCss.indexOf('[class*="_decoration"] [class*="_text"]');
+			if (at === -1) return false;
+			const hiddenAt = hubCss.indexOf('visibility: hidden', at);
+			const beforeAt = hubCss.indexOf('content: var(--easy-copy) var(--easy-clock)', at);
+			if (hiddenAt === -1 || beforeAt === -1) return false;
+			const block = hubCss.slice(beforeAt, hubCss.indexOf("}", beforeAt) + 1);
+			return /visibility: visible !important/.test(block);
 		})());
 	check("the label has no gap between copy and clock",
 		/gap: 0 !important/.test(hubCss));
@@ -2804,15 +2816,17 @@ async function main() {
 		// The frame itself is TINTED rather than cleared, and its titlebar band
 		// (::before) keeps the same tint.
 		check("wallpaper tints the shell frame only under the ui gate",
-			/body\[" \+ HOST_ATTR \+ "\]\[data-easy-ui=\\"on\\"\] " \+ SHELL_FRAME \+ " \{",[\s\S]{0,240}?background-color: color-mix\(in srgb, var\(--dsw-alias-bg-base, #0b0f14\) var\(--easy-ui-a, 30%\), transparent\) !important;/.test(clientSrc));
-		check("wallpaper tints the shell frame's titlebar band",
-			/body\[" \+ HOST_ATTR \+ "\]\[data-easy-ui=\\"on\\"\] " \+ SHELL_FRAME \+ "::before \{",[\s\S]{0,240}?background-color: color-mix\(in srgb, var\(--dsw-alias-bg-base, #0b0f14\) var\(--easy-ui-a, 30%\), transparent\) !important;/.test(clientSrc));
-		// Clearing the frame or its ::before to `transparent` after the tint is
-		// what made the slider inert while a wallpaper played. Neither may carry
-		// a transparent background again.
-		check("the wallpaper frame and its titlebar band are never cleared to transparent",
-			!/SHELL_FRAME \+ " \{",[\s\S]{0,220}?background-color: transparent !important;/.test(clientSrc)
-			&& !/SHELL_FRAME \+ "::before \{",[\s\S]{0,220}?background-color: transparent !important;/.test(clientSrc));
+			/body\[" \+ HOST_ATTR \+ "\]\[data-easy-ui=\\"on\\"\] " \+ SHELL_FRAME \+ " \{",[\s\S]{0,240}?background-color: color-mix\(in srgb, var\(--dsw-alias-bg-base, #0b0f14\) var\(--easy-ui-a, 15%\), transparent\) !important;/.test(clientSrc));
+		// The titlebar band used to be tinted on purpose, and an assertion pinned that.
+		// The user asked for it to match the conversation column, so the band now
+		// clears; the guard below is the new contract.
+		check("wallpaper clears the shell frame's titlebar band",
+			/SHELL_FRAME \+ "::before \{",[\s\S]{0,240}?background-color: transparent !important;/.test(clientSrc));
+		// The FRAME box itself must still carry the tint — clearing it is what made the
+		// opacity slider inert while a wallpaper played. Only the ::before band yields.
+		check("the frame box keeps its tint while the band clears",
+			/SHELL_FRAME \+ " \{",[\s\S]{0,240}?background-color: color-mix\(in srgb/.test(clientSrc)
+				&& !/SHELL_FRAME \+ " \{",[\s\S]{0,240}?background-color: transparent !important;/.test(clientSrc));
 		// The frame and every descendant yield. DSH's container classes are
 		// content-hashed (wtg9ga_root, V4vHZW_scroll) and each carries its own
 		// opaque fill, so a fixed name list goes stale the moment a panel is
@@ -2820,9 +2834,9 @@ async function main() {
 		// titlebar showed through. The rule is structural now, and gated: at
 		// 100% the native opaque surfaces come back and block the wallpaper.
 		check("wallpaper clears everything inside the shell frame",
-			/body\[" \+ HOST_ATTR \+ "\]\[data-easy-ui=\\"on\\"\] " \+ SHELL_FRAME \+ " \*" \+ POPUP_EXEMPT \+ " \{"/.test(clientSrc));
+			/body\[" \+ HOST_ATTR \+ "\]\[data-easy-ui=\\"on\\"\] " \+ SHELL_FRAME \+ " \*:not\(\[class\*='lc-'\]\)" \+ POPUP_EXEMPT \+ " \{"/.test(clientSrc));
 		check("the clear rule leaves the frame itself out",
-			!/SHELL_FRAME \+ ",[\s\S]{0,120}SHELL_FRAME \+ " \*" \+ POPUP_EXEMPT \+ " \{"/.test(clientSrc));
+			!/SHELL_FRAME \+ ",[\s\S]{0,120}SHELL_FRAME \+ " \*:not\(\[class\*='lc-'\]\)" \+ POPUP_EXEMPT \+ " \{"/.test(clientSrc));
 		check("only the frame's ::after yields; ::before keeps the tint",
 			/SHELL_FRAME \+ "::after \{",[\s\S]{0,200}background-color: transparent !important;/.test(clientSrc)
 			&& !/SHELL_FRAME \+ "::before,"[\s\S]{0,200}SHELL_FRAME \+ "::after \{"/.test(clientSrc));
@@ -2849,7 +2863,20 @@ async function main() {
 			!/^\s*\*\s*\{/m.test(clientCode)
 			&& !/body\[" \+ HOST_ATTR \+ "\] \*\s*\{/.test(clientCode));
 		check("the structural clear is scoped to the shell frame",
-			/SHELL_FRAME \+ " \*" \+ POPUP_EXEMPT \+ " \{"/.test(clientSrc));
+			/SHELL_FRAME \+ " \*:not\(\[class\*='lc-'\]\)" \+ POPUP_EXEMPT \+ " \{"/.test(clientSrc));
+		// The chart package's marks have no border and no radius, so nothing else can
+		// restore them. Measured end to end: with the wallpaper on, every bar in the
+		// context widget vanished and only its labels remained; turning the wallpaper
+		// OFF brought them back. That located the rule here — the hub's plate rule was
+		// the wrong file entirely, which is why fixing it changed nothing.
+		check("the wallpaper clear spares the chart package",
+			/:not\(\[class\*='lc-'\]\)/.test(clientSrc));
+		// …and only that one package: the exemption list stays exactly one entry.
+		check("only one package is exempted from the wallpaper clear",
+			(function () {
+				const all = clientSrc.match(/:not\(\[class\*='([a-z0-9-]+)-'\]\)/g) || [];
+				return all.length === 1 && all[0].indexOf("'lc-'") !== -1;
+			})());
 
 		// ── the plate layer sits BELOW the interface (0.25.0 fix) ──
 		//
@@ -2863,7 +2890,21 @@ async function main() {
 		// so while a plate exists the frame's inner surfaces yield under the ui
 		// gate exactly as they do under a wallpaper. Same popup exemption.
 		check("a pack plate makes the interface yield under the ui gate",
-			/body\[data-easy-ui="on"\]:has\(#easy-plate-layer\) \[class\*='_frame'\]:has\(> \[class\*='_sidebarCol'\]\) \*:not\(dialog, dialog \*\)/.test(hubCss));
+			/body\[data-easy-ui="on"\]:has\(#easy-plate-layer\) \[class\*='_frame'\]:has\(> \[class\*='_sidebarCol'\]\) \*:not\(\[class\*='lc-'\]\):not\(dialog, dialog \*\)/.test(hubCss));
+		// The lc- exemption is deliberate and narrow: it is the context package's own
+		// naming (verified from its class prefixes), not a host hash. It exists because
+		// that widget's chart marks have no border and no radius, so the component pass
+		// never reaches them and the clear rule was erasing their fill.
+		check("the clear rule exempts only the chart package",
+			(function () {
+				const m = hubCss.match(/\*:not\(\[class\*='([a-z0-9-]+)-'\]\):not\(dialog/g) || [];
+				return m.length === 1 && m[0].indexOf("'lc-'") !== -1;
+			})());
+		// `:not(:empty)` was tried and reverted: it did not restore the context
+		// widget's bars, and it left the plugin list page's tab indicator opaque —
+		// measured 120x30 at rgb(53,54,56), the "big block" the user reported.
+		check("the plate yield is not narrowed to non-empty elements",
+			!/\*:not\(:empty\)/.test(hubCss));
 		check("the plate yield rule carries the whole popup exemption",
 			["dialog", "[role='dialog']", "[role='alertdialog']", "[aria-modal='true']",
 				"[aria-haspopup='dialog']", "[popover]", "[data-shortcut-modal]"]
@@ -2875,6 +2916,20 @@ async function main() {
 		// chunk's bug: the frame must be tinted, never in the clear rule.
 		check("the plate yield rule never clears the frame box itself",
 			!/body\[data-easy-ui="on"\]:has\(#easy-plate-layer\) \[class\*='_frame'\]:has\(> \[class\*='_sidebarCol'\]\),\s*\n/.test(hubCss));
+
+		// 0.36.13: the dark block at the top of the plugin page is the ::before of
+		// [data-plugin-bar] (measured: 1996x163, background rgb(21,21,23)). The
+		// clear rule clears real elements only — a pseudo-element needs its own
+		// rule, or it keeps painting. Stable host attribute, not a hashed class.
+		check("the plugin bar pseudo element is cleared under the ui gate",
+			(function () {
+				const a = hubCss.indexOf('body[data-easy-ui="on"] [data-plugin-bar]::before');
+				if (a === -1) return false;
+				const block = hubCss.slice(a, a + 420);
+				return block.indexOf("body[data-easy-ui=\"on\"] [data-plugin-bar]::after") !== -1
+					&& block.indexOf("background-color: transparent !important;") !== -1
+					&& block.indexOf("background-image: none !important;") !== -1;
+			})());
 
 		// ── secondary popups keep their own background ──
 		//
@@ -2902,7 +2957,7 @@ async function main() {
 		check("the exemption covers the popup's subtree as well",
 			/:not\(" \+ sel \+ ", " \+ sel \+ " \*\)/.test(clientSrc));
 		check("the clear rule carries the exemption",
-			/SHELL_FRAME \+ " \*" \+ POPUP_EXEMPT \+ " \{"/.test(clientSrc));
+			/SHELL_FRAME \+ " \*:not\(\[class\*='lc-'\]\)" \+ POPUP_EXEMPT \+ " \{"/.test(clientSrc));
 		// Nothing may force a colour onto a dialog: that would override a plugin
 		// that already styles its own popup.
 		check("no rule force-paints a dialog background",
@@ -4363,6 +4418,35 @@ async function main() {
 			const id = created.ok === true
 				? (created.rotations.lists.find((l) => l.name === "过渡测试") || {}).id
 				: "";
+			// ── 0.26.0: a new list becomes the active one AND starts playing ──
+			//
+			// `editRotations` only touches the rotation record; the wallpaper
+			// config is a different key. Before 0.26.0 the panel did not rewrite
+			// it, so pressing 保存 on a new list left the OLD wallpaper on screen
+			// until the next rotation tick. The panel now also sets
+			// `rotList` / `current` / `enabled`, and this pins the three things
+			// that make that work:
+			//   · create returns the new id
+			//   · create makes it active
+			//   · the panel publishes the new list + first entry to the config
+			check("creating a list returns its id and makes it active",
+				created.ok === true
+				&& typeof created.created === "string" && created.created !== ""
+				&& created.rotations.activeId === created.created,
+				JSON.stringify({ created: created.created, active: created.rotations.activeId }));
+			check("the wallpaper config follows a newly created list",
+				(function () {
+					const at = HUB_SRC.indexOf("const saveDraft = () => {");
+					if (at === -1) return false;
+					const end = HUB_SRC.indexOf("const deleteActive", at);
+					if (end === -1) return false;
+					const body = HUB_SRC.slice(at, end);
+					return /if \(draftIsNew\) \{/.test(body)
+						&& /rotList: result\.created/.test(body)
+						&& /enabled: true/.test(body)
+						&& /current: first === null \? cfg\.current : first\.token/.test(body)
+						&& /resolveRotation\(result\.rotations, allEntries\)/.test(body);
+				})());
 			if (id !== "" && id !== undefined) {
 				const kept = rules.editRotations({ kind: "update", id, name: "过渡测试2" });
 				const after = kept.ok === true ? kept.rotations.lists.find((l) => l.id === id) : null;
@@ -5221,71 +5305,162 @@ async function main() {
 			check("the gate carries the level and vanishes at 0",
 				/if \(p\.copyFx === 0\) \{\n\t\t\t\thost\.removeAttribute\("data-easy-copy-fx"\);/.test(HUB_SRC)
 				&& /host\.setAttribute\("data-easy-copy-fx", String\(p\.copyFx\)\)/.test(HUB_SRC));
-			// The band and the period are published only while the effect is on,
-			// and BOTH are cleared at 0 — otherwise the host's own 20% band and
-			// 1.5s cadence would stay overridden after switching the effect off.
-			check("switching off restores the host band and cadence",
-				/host\.removeAttribute\("data-easy-copy-band"\)/.test(HUB_SRC)
-				&& /host\.removeAttribute\("data-easy-copy-color"\)/.test(HUB_SRC)
-				&& /host\.style\.removeProperty\("--easy-copy-fx-duration"\)/.test(HUB_SRC));
-			check("the band and the period are published while on",
-				/host\.setAttribute\("data-easy-copy-band", String\(p\.copyFxBand\)\)/.test(HUB_SRC)
-				&& /setPropIfChanged\(host, "--easy-copy-fx-duration", \(p\.copyFxSpeed \/ 10\)\.toFixed\(1\) \+ "s"\)/.test(HUB_SRC));
-			// ── 0.20.0: three bands and a period ──
-			{
-				const B = p14.COPY_FX_BANDS;
-				check("three band widths are offered",
-					Array.isArray(B) && B.length === 3, String(B ? B.length : "none"));
-				// Narrower in order: wide → mid → narrow. Comparing the numeric
-				// width of the solid core is what proves the ORDER, not the labels.
-				check("the bands get progressively narrower",
-					(function () {
-						const width = (css) => {
-							const m = /black ([\d.]+)% ([\d.]+)%/.exec(css);
-							return m === null ? -1 : parseFloat(m[2]) - parseFloat(m[1]);
-						};
-						const w = B.map((b) => width(b.css));
-						return w[0] > w[1] && w[1] > w[2] && w[2] > 0;
-					})(),
-					B.map((b) => b.css.match(/black ([\d.]+% [\d.]+%)/)[1]).join(" | "));
-				check("every band is a 105deg gradient", B.every((b) => /^linear-gradient\(105deg,/.test(b.css)));
-				// The band value is validated against the table, so a stale record
-				// falls back to the default rather than to the first entry.
-				check("an unknown band falls back to the default",
-					p14.normalizePersonal({ copyFxBand: 99 }).copyFxBand === p14.COPY_FX_BAND_DEFAULT
-					&& p14.normalizePersonal({ copyFxBand: 0 }).copyFxBand === p14.COPY_FX_BAND_DEFAULT);
-				check("a known band is kept",
-					p14.normalizePersonal({ copyFxBand: 3 }).copyFxBand === 3);
-				check("copyFxBandCss resolves every band",
-					B.every((b) => p14.copyFxBandCss(b.key) === b.css));
-				// The period: 1.0–5.0s in tenths, clamped at both ends.
-				check("the period range is 1.0–5.0s",
-					p14.COPY_FX_SPEED_MIN === 10 && p14.COPY_FX_SPEED_MAX === 50
-					&& p14.COPY_FX_SPEED_DEF === 25);
-				check("the period clamps at both ends",
-					p14.clampCopyFxSpeed(1) === 10 && p14.clampCopyFxSpeed(999) === 50
-					&& p14.clampCopyFxSpeed("x") === 25 && p14.clampCopyFxSpeed(37) === 37);
-				// The defaults in PERSONAL_DEFAULTS are literals (the constants are
-				// declared later), so they must be pinned to the constants here or
-				// the two can drift apart silently.
-				check("the stored defaults match the constants",
-					p14.PERSONAL_DEFAULTS.copyFxBand === p14.COPY_FX_BAND_DEFAULT
-					&& p14.PERSONAL_DEFAULTS.copyFxSpeed === p14.COPY_FX_SPEED_DEF);
-				// A record written before 0.20.0 has neither key; both must come
-				// back as the defaults rather than as undefined.
-				check("an old record gains both new keys",
-					p14.normalizePersonal({}).copyFxBand === p14.COPY_FX_BAND_DEFAULT
-					&& p14.normalizePersonal({}).copyFxSpeed === p14.COPY_FX_SPEED_DEF);
-			}
-			// The period is a VARIABLE, not three rules, and it must reach BOTH
-			// animated layers — `_sweep_` slides in and `_highlight_` slides back,
-			// so a duration on only one of them desynchronises the copy.
-			check("the period variable drives both animated layers",
+			// ── 0.26.0: the sweep controls are gone ──
+			//
+			// 0.20.0–0.21.0 shipped band width, band colour and a period slider.
+			// All three only worked by overriding the host's own shimmer animation,
+			// and every one of them was measured to be nearly invisible against the
+			// brightened label. They were removed; what remains is the glyph style,
+			// which the host cannot do for us.
+			check("the sweep controls are gone",
+				p14.COPY_FX_BANDS === undefined
+				&& p14.COPY_FX_COLORS === undefined
+				&& p14.clampCopyFxSpeed === undefined
+				&& HUB_SRC.indexOf("data-easy-copy-band") === -1
+				&& HUB_SRC.indexOf("--easy-copy-fx-duration") === -1
+				// …and nothing may reintroduce them privately. Checking only the
+				// exports let a local `const COPY_FX_BANDS` through — verified by
+				// mutation, which is why the source is scanned as well.
+				&& HUB_SRC.indexOf("COPY_FX_BANDS") === -1
+				&& HUB_SRC.indexOf("COPY_FX_COLORS") === -1
+				&& HUB_SRC.indexOf("COPY_FX_SPEED") === -1);
+			// The three glyph styles must survive, and none may add an animation.
+			check("the glyph styles survive without the sweep",
+				p14.COPY_FX_STYLES.length === 4
+				&& p14.COPY_FX_STYLES.slice(1).every((lv) => lv.css.indexOf("animation") === -1));
+			// ── 0.28.0: the host's own animations come back when the OS asks for less ──
+			//
+			// Under `prefers-reduced-motion: reduce` the host hides `_decoration_`, sets
+			// `_sweep_`/`_highlight_` to `animation: none`, and swaps the animated whale
+			// for the still one. Those are exactly the effects that disappeared. The
+			// plugin re-enables the HOST's own pieces — never a copy of them:
+			//   · the animation itself is read out of the host stylesheet at runtime,
+			//     because the keyframe names are content-hashed;
+			//   · the whale is the host's own `runningWhaleAnimated` node.
+			check("the reduce-motion restore only fires with the motion switch on",
 				(function () {
-					const at = hubCss.indexOf("animation-duration: var(--easy-copy-fx-duration");
-					if (at === -1) return false;
-					const head = hubCss.slice(Math.max(0, at - 300), at);
-					return /_sweep_/.test(head) && /_highlight_/.test(head);
+					const css = hubCss.split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n");
+					// The rule must target the element ITSELF — `[class*="_sweep"] {` — not a
+					// descendant of it, which is how the custom-copy rules are written.
+					const restore = /\[class\*="_(decoration|sweep|highlight)"\]\s*\{/g;
+					const selectors = [];
+					let hit;
+					while ((hit = restore.exec(css)) !== null) {
+						// Walk back to the start of that selector line.
+						const start = css.lastIndexOf("\n", hit.index) + 1;
+						selectors.push(css.slice(start, hit.index + hit[0].length));
+					}
+					if (selectors.length !== 3) return false;
+					if (!selectors.every((s) => s.indexOf('data-easy-ignore-motion="on"') !== -1)) return false;
+					// And the animation must come from the host variables, never a literal.
+					return css.indexOf("animation: var(--easy-host-sweep-anim") !== -1
+						&& css.indexOf("animation: var(--easy-host-highlight-anim") !== -1;
+				})());
+			check("the host animation is read back from the host stylesheet",
+				/function hostAnimationShorthand\(needle\)/.test(HUB_SRC)
+				&& /getPropertyValue\("animation"\)/.test(HUB_SRC)
+				// The suppression lives in a `@media (prefers-reduced-motion: reduce)`
+				// group; reading it back would hand us the `none` we are undoing, so the
+				// walk skips that group while still entering `@layer` / `@supports` — the
+				// highlight rule lives inside one, and missing it left the variable empty.
+				&& /media\.indexOf\("reduced-motion"\) !== -1/.test(HUB_SRC)
+				&& /rule\.selectorText === undefined && rule\.cssRules !== undefined/.test(HUB_SRC));
+			check("both host animations are published as variables",
+				/--easy-host-sweep-anim/.test(HUB_SRC)
+				&& /--easy-host-highlight-anim/.test(HUB_SRC)
+				&& /hostAnimationShorthand\("_sweep"\)/.test(HUB_SRC)
+				&& /hostAnimationShorthand\("_highlight"\)/.test(HUB_SRC));
+			// 0.30.0: the icon must never end up with both whale variants hidden.
+			//
+			// The reduce-motion restore used to hide `runningWhaleStill` as well as
+			// showing `runningWhaleAnimated`. When the host had ALREADY hidden the
+			// animated one, that left nothing on screen — and the runtime restore did
+			// not fire either, because it required "animated hidden AND still shown".
+			check("no rule hides the static whale",
+				(function () {
+					// Comments are stripped first, and the check is per RULE BLOCK, not per
+					// line: the selector and its declaration sit on different lines, so a
+					// line-wise test passed while a rule that hid the static whale was added.
+					// Verified by mutation.
+					const css = hubCss.split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n");
+					let from = 0;
+					while ((from = css.indexOf("runningWhaleStill", from)) !== -1) {
+						const close = css.indexOf("}", from);
+						if (close === -1) break;
+						if (css.slice(from, close).indexOf("display: none") !== -1) return false;
+						from = close;
+					}
+					return true;
+				})());
+			check("the whale restore keys on the animated variant alone",
+				(function () {
+					const from = HUB_SRC.indexOf("function ensureRowMotion()");
+					if (from === -1) return false;
+					const rest = HUB_SRC.slice(from + 10);
+					const nextAt = rest.search(/\n\t\t(function|const|let) /);
+					const body = nextAt === -1 ? rest : rest.slice(0, nextAt);
+					const at2 = body.indexOf("runningWhaleAnimated");
+					if (at2 === -1) return false;
+					const tail = body.slice(at2);
+					// The condition must not also require the still variant to be visible:
+					// with both hidden it never held and the icon stayed blank forever.
+					return !/whaleStill[^\n]*display !== "none"/.test(tail);
+				})());
+			// ── 0.29.0: the restore is observed, not predicted ──
+			//
+			// Which of the host's three suppressions fires depends on the OS preference,
+			// the DSH build and the row's state, and a probe that matched the user's code
+			// exactly still behaved differently. So the tick looks at the live row and
+			// restores only what is actually off. These assertions pin the two halves that
+			// matter: it never writes when the host is already correct, and it writes the
+			// host's own shorthand rather than a literal.
+			check("every restore decision reads the computed state first",
+				(function () {
+					const from = HUB_SRC.indexOf("function ensureRowMotion()");
+					if (from === -1) return false;
+					const rest = HUB_SRC.slice(from + 10);
+					const nextAt = rest.search(/\n\t\t(function|const|let) /);
+					const body = nextAt === -1 ? rest : rest.slice(0, nextAt);
+					// Three restores (decoration, sweep, highlight), each passing the value
+					// only after asking the element what it currently computes.
+					const calls = body.match(/restore\(/g) || [];
+					if (calls.length !== 3) return false;
+					const decided = body.match(/getComputedStyle\([^)]*\)\.(display|animationName) === "none" \?/g) || [];
+					return decided.length === 3;
+				})());
+			check("the restore reuses the host animation, never a literal",
+				(function () {
+					const from = HUB_SRC.indexOf("function ensureRowMotion()");
+					if (from === -1) return false;
+					const rest = HUB_SRC.slice(from + 10);
+					const nextAt = rest.search(/\n\t\t(function|const|let) /);
+					const body = nextAt === -1 ? rest : rest.slice(0, nextAt);
+					// Both animation writes must come from the host shorthand reader.
+					return /hostShorthandOnce\("sweep"\)/.test(body)
+						&& /hostShorthandOnce\("highlight"\)/.test(body)
+						&& !/animation:\s*[a-zA-Z]/.test(body.replace(/\/\/[^\n]*/g, ""));
+				})());
+			// 0.32.0: the switch has to work in BOTH directions. The writes are inline
+			// `!important`, so turning it off must release them — otherwise 「关掉」 does
+			// nothing and the setting is a lie.
+			check("the switch both grants and releases the restore",
+				(function () {
+					const from = HUB_SRC.indexOf("function ensureRowMotion()");
+					if (from === -1) return false;
+					const rest = HUB_SRC.slice(from + 10);
+					const nextAt = rest.search(/\n\t\t(function|const|let) /);
+					const body = nextAt === -1 ? rest : rest.slice(0, nextAt);
+						// The write itself must sit behind the switch, not merely below a read of it.
+						return /motionOn\s*&&[^\n]*setProperty/.test(body)
+							&& body.indexOf("removeProperty") !== -1;
+				})());
+			check("the restore runs on every watch tick",
+				(function () {
+					const from = HUB_SRC.indexOf("function startThinkWatch()");
+					if (from === -1) return false;
+					const body = HUB_SRC.slice(from, from + 7000);
+					// It must be called from the tick body, not only from the copy painter.
+					return /paintThinkCopy\(\);\s*\n[\s\S]{0,80}?ensureRowMotion\(\);/.test(body);
 				})());
 			// ── the effect touches ONLY the running label ──
 			//
@@ -5318,104 +5493,6 @@ async function main() {
 					return code.indexOf("--easy-copy-fx-glow") === -1
 						&& code.indexOf("black 30%, black 70%") === -1;
 				})());
-			// ── 0.21.0: the band colour is per-option ──
-			//
-			// 0.20.0 painted the band one fixed `#e8f2ff`. Measured against the
-			// brightened label that pair sits at Lab dE 9.6 — below the ~10
-			// noticeable threshold, which is why the sweep was invisible at every
-			// band width. The fix is a HUE shift, not a brighter white: the label is
-			// already at luminance 0.76 and white only reaches 1.0.
-			{
-				const C = p14.COPY_FX_COLORS;
-				check("three band colours are offered",
-					Array.isArray(C) && C.length === 3, String(C ? C.length : "none"));
-				check("every band colour is a valid hex",
-					C.every((c) => /^#[0-9a-f]{6}$/i.test(c.hex)),
-					C.map((c) => c.hex).join(" "));
-				// The whole point: each option must clear the noticeable threshold
-				// against the label. Computed in Lab, the same space the decision
-				// was made in, so a future "let's make it subtler" cannot silently
-				// drop back below the line.
-				check("every band colour is perceptibly different from the label",
-					(function () {
-						const lin = (c) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
-						const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
-						const lab = (h) => {
-							const [r, g, b] = rgb(h).map(lin);
-							const xyz = [r * 0.4124 + g * 0.3576 + b * 0.1805,
-								r * 0.2126 + g * 0.7152 + b * 0.0722,
-								r * 0.0193 + g * 0.1192 + b * 0.9505];
-							const w = [0.95047, 1, 1.08883];
-							const f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
-							const [x, y, z] = xyz.map((v, i) => f(v / w[i]));
-							return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
-						};
-						const de = (a, b) => {
-							const A = lab(a), B = lab(b);
-							return Math.sqrt((A[0] - B[0]) ** 2 + (A[1] - B[1]) ** 2 + (A[2] - B[2]) ** 2);
-						};
-						const label = "#cfe4ff";
-						return C.every((c) => de(label, c.hex) >= 20);
-					})(),
-					C.map((c) => c.hex + "=" + Math.round((function (h) {
-						const lin = (v) => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
-						const rgb = (x) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16) / 255);
-						const lab = (x) => {
-							const [r, g, b] = rgb(x).map(lin);
-							const xyz = [r * 0.4124 + g * 0.3576 + b * 0.1805,
-								r * 0.2126 + g * 0.7152 + b * 0.0722,
-								r * 0.0193 + g * 0.1192 + b * 0.9505];
-							const w = [0.95047, 1, 1.08883];
-							const f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
-							const [X, Y, Z] = xyz.map((v, i) => f(v / w[i]));
-							return [116 * Y - 16, 500 * (X - Y), 200 * (Y - Z)];
-						};
-						const A = lab("#cfe4ff"), B = lab(h);
-						return Math.sqrt((A[0] - B[0]) ** 2 + (A[1] - B[1]) ** 2 + (A[2] - B[2]) ** 2);
-					})(c.hex))).join(" "));
-				check("an unknown colour falls back to the default",
-					p14.normalizePersonal({ copyFxColor: 99 }).copyFxColor === p14.COPY_FX_COLOR_DEFAULT
-					&& p14.normalizePersonal({ copyFxColor: 0 }).copyFxColor === p14.COPY_FX_COLOR_DEFAULT);
-				check("a known colour is kept",
-					p14.normalizePersonal({ copyFxColor: 3 }).copyFxColor === 3);
-				check("copyFxColorCss resolves every colour",
-					C.every((c) => p14.copyFxColorCss(c.key) === c.hex));
-				check("the stored colour default matches the constant",
-					p14.PERSONAL_DEFAULTS.copyFxColor === p14.COPY_FX_COLOR_DEFAULT);
-				// The single fixed colour is gone; three gated rules replace it.
-				check("the fixed band colour is gone",
-					(function () {
-						const code = HUB_SRC.split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n");
-						return code.indexOf("#e8f2ff") === -1;
-					})());
-				// Each colour must be gated on BOTH the effect switch and its own
-				// key, and must target the running row.
-				//
-				// Checked PER SELECTOR LINE, not per rule block: the rules are
-				// written as two selectors sharing one `{ … }`, so a block-level
-				// regex matches from the FIRST selector and cannot see that the
-				// second one lost its gate. Verified by mutation — the block-level
-				// version passed while a selector had leaked to the whole page.
-				check("each colour rule is gated and row-scoped",
-					(function () {
-						const code = hubCss.split("\n").filter((l) => !/^\s*\/\//.test(l));
-						const lines = code.filter((l) => l.indexOf("data-easy-copy-color=") !== -1);
-						if (lines.length === 0) return false;
-						const gated = lines.every((l) =>
-							l.indexOf("[data-easy-copy-fx]") !== -1
-							&& l.indexOf("[data-chat-running]") !== -1);
-						if (!gated) return false;
-						// And every table entry must be present with its own hex.
-						return C.every((c) => {
-							const want = 'data-easy-copy-color="' + c.key + '"';
-							return code.some((l) => l.indexOf(want) !== -1 && l.indexOf(c.hex) !== -1);
-						});
-					})(),
-					(function () {
-						return "selector lines=" + (hubCss.split("\n").filter((l) => l.indexOf("data-easy-copy-color=") !== -1).length);
-					})());
-			}
-			// outright. The plugin must not re-implement it, and must not fight it.
 			check("the plugin leaves reduced motion to the host",
 				(function () {
 					let at = 0;
@@ -5679,18 +5756,28 @@ async function main() {
 			// two cannot drift apart.
 			check("the font variable is published beside the size variable",
 				/--easy-think-size", size \+ "px"\)[\s\S]{0,400}?--easy-think-font", thinkFontPx\(size\)/.test(HUB_SRC));
-			// The row's own 28px cap must be gated off while a custom icon size is
-			// in play — ungated it re-clamped the row and cropped the icon by
-			// exactly the amount it had grown.
-			check("the 28px row cap is gated off in custom-icon mode",
+			// The row's own 28px cap must not apply to the HOST's label. It exists
+			// to stop a long custom copy from widening the row, and 0.26.0 gated it
+			// on `data-easy-think-copy` for that reason: ungated it both cropped a
+			// custom icon and made 「关闭 思考文案效果增强」 differ from native.
+			check("the 28px row cap only applies to a custom copy",
 				(function () {
-					const at = HUB_SRC.indexOf('max-height: calc(28px + var(--dsh-content-font-delta, 0px)) !important;');
-					if (at === -1) return false;
-					// The selector immediately above it must carry the :not() gate.
-					const head = HUB_SRC.slice(Math.max(0, at - 400), at);
-					const sel = head.slice(head.lastIndexOf('"') === -1 ? 0 : head.lastIndexOf("\n"));
-					return /body:not\(\[data-easy-think=\\"on\\"\]\)/.test(head.slice(head.lastIndexOf("body:not(")));
-				})());
+					const marker = 'max-height: calc(28px + var(--dsh-content-font-delta, 0px)) !important;';
+					let at = 0;
+					let seen = 0;
+					while ((at = HUB_SRC.indexOf(marker, at)) !== -1) {
+						seen += 1;
+						// The selector that owns this declaration is the nearest
+						// preceding `"body[...]` line.
+						const head = HUB_SRC.slice(Math.max(0, at - 600), at);
+						const lines = head.split("\n").filter((l) => /"body\[/.test(l));
+						const sel = lines.length === 0 ? "" : lines[lines.length - 1];
+						if (sel.indexOf('data-easy-think-copy=\\"on\\"') === -1) return false;
+						at += marker.length;
+					}
+					return seen >= 1;
+				})(),
+				"cap selectors=" + (HUB_SRC.match(/max-height: calc\(28px/g) || []).length);
 			// Alignment: the row centres its children and sizes to the taller one.
 			// Checked by locating the gated runningContent block and reading its
 			// declarations, rather than by matching the source's line breaks —
@@ -5708,19 +5795,43 @@ async function main() {
 					}
 					return false;
 				})());
-			// The anti-elongation rule must survive: the width bound stays ungated
-			// and the label still elides.
-			check("the anti-elongation bound survives the scaling work",
+			// The anti-elongation rule must survive, but 0.26.0 moved it behind the
+			// custom-copy gate: with the host's own label it made 「关闭」 differ from
+			// native (measured: nowrap / hidden / ellipsis / 32px cap, all absent in
+			// the native row).
+			check("the anti-elongation bound is gated on a custom copy",
 				(function () {
-					const hasWidth = (sel) => {
-						const at = HUB_SRC.indexOf(sel);
-						if (at === -1) return false;
-						const block = HUB_SRC.slice(at, HUB_SRC.indexOf("}", at));
-						return block.indexOf("max-width: 100%") !== -1;
+					const gated = (needle) => {
+						let at = 0;
+						let seen = 0;
+						while ((at = HUB_SRC.indexOf(needle, at)) !== -1) {
+							seen += 1;
+							const head = HUB_SRC.slice(Math.max(0, at - 600), at);
+							const lines = head.split("\n").filter((l) => /"body\[/.test(l));
+							const sel = lines.length === 0 ? "" : lines[lines.length - 1];
+							if (sel.indexOf('data-easy-think-copy=\\"on\\"') === -1) return false;
+							at += needle.length;
+						}
+						return seen >= 1;
 					};
-					return hasWidth('"[data-chat-running] [class*=\\"runningContent\\"] {')
-						&& hasWidth('"[data-chat-running] [class*=\\"runningText\\"] {')
-						&& /text-overflow: ellipsis/.test(HUB_SRC);
+					return gated('max-width: 100% !important;')
+						&& /text-overflow: ellipsis !important/.test(HUB_SRC);
+				})());
+			// …and nothing may force these on the host's own label. This is the
+			// regression guard for the whole task-3 fix.
+			check("no ungated rule reshapes the host's running label",
+				(function () {
+					const bad = [
+						'[data-chat-running] [class*=\\"runningText\\"] {',
+						'[data-chat-running] [class*=\\"runningContent\\"] {'
+					];
+					// A rule whose selector starts with the bare attribute — no
+					// `body[data-easy-...]` in front — applies to every row.
+					for (const needle of bad) {
+						const at = HUB_SRC.indexOf('"' + needle);
+						if (at !== -1) return false;
+					}
+					return true;
 				})());
 		}
 	
@@ -5820,29 +5931,60 @@ async function main() {
 			String(hubCss.split("\n").filter((line) => /runningWhale|runningIcon/.test(line)).length));
 				check("no ungated whale rule survives",
 			!/^\[data-chat-running\][^\n]*running(Whale|Icon)\b/m.test(hubCss));
-		// 0.15.40: 鲸鱼摆动
+		// ── 0.27.0: the whale-sway feature is gone ──
 		//
-		// The host whale is ONE stroked path, so a tail cannot move on its own.
-		// The plugin sways the whole icon around a low pivot, which reads as the
-		// tail driving the head.
-		check("the whale sway is a keyframe animation",
-			/@keyframes easyWhaleSway \{/.test(hubCss));
-		check("the sway pivots low so the head travels further than the tail",
-			/transform-origin: 50% 70% !important/.test(hubCss));
-		check("the sway only touches the native whale",
-			/body\[data-easy-whale-sway="on"\]:not\(\[data-easy-think="on"\]\)[^\n]*runningWhaleStill/.test(hubCss));
-		check("the sway switches off with the record",
-			/data-easy-whale-sway/.test(HUB_SRC) && /p\.whaleSway === true/.test(HUB_SRC));
-		// The system preference wins here; this is decoration, not a status signal.
-		check("reduced motion stops the sway",
-			/@media \(prefers-reduced-motion: reduce\) \{[\s\S]{0,300}?easyWhaleSway[\s\S]{0,40}?animation: none/.test(hubCss)
-			|| /prefers-reduced-motion: reduce[\s\S]{0,400}?runningWhaleStill[\s\S]{0,120}?animation: none/.test(hubCss));
-		check("the sway defaults to on",
-			/whaleSway: true,/.test(HUB_SRC));
-		check("the sway survives a personal round trip",
-			/if \(typeof stored\.whaleSway === "boolean"\) out\.whaleSway = stored\.whaleSway;/.test(HUB_SRC));
-		check("the sway has its own switch",
-			/const WHALE_SWAY = \{/.test(HUB_SRC) && /SwitchRow\(WHALE_SWAY/.test(HUB_SRC));
+		// The host already animates its own whale (`runningWhaleAnimated`). The plugin
+		// used to hide it, show the static SVG and animate that instead — a second
+		// implementation of something the host does, and the reason 「插件开着」 looked
+		// different from 「插件关掉」 on a row whose TEXT was identical.
+		// ── the whale (0.31.0) ──
+		//
+		// Measured on this build: `runningWhaleAnimated` is an empty span whose only
+		// paint source is a `mask-image`, with no background to mask — it draws
+		// nothing. `runningWhaleStill` holds the SVG path and is the whale the user
+		// sees. The host's own reduce-motion swap therefore hides the ONLY visible
+		// variant, so the plugin has to keep that one on screen — and since the host
+		// animates neither, the sway has to come from us.
+		check("the visible whale is the one that stays on screen",
+			(function () {
+				const css = hubCss.split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n");
+				// The still variant holds the SVG path and must be forced visible…
+				const stillShown = /runningWhaleStill[^{]*\{\s*\n?\s*display: initial !important/.test(css);
+				// …while the empty one is hidden, so the icon box is not doubled.
+				const animHidden = /runningWhaleAnimated[^{]*\{\s*\n?\s*display: none !important/.test(css);
+				return stillShown && animHidden;
+			})());
+		check("the whale sways on the variant that paints",
+			(function () {
+				if (!/@keyframes easyWhaleSway\s*\{/.test(hubCss)) return false;
+				// The animation must be attached to `runningWhaleStill`, not to the empty one.
+				const at2 = hubCss.indexOf("animation: easyWhaleSway");
+				if (at2 === -1) return false;
+				const head = hubCss.slice(Math.max(0, at2 - 300), at2);
+				const sel = head.split("\n").filter((l) => l.indexOf("runningWhale") !== -1).pop();
+				return sel !== undefined && sel.indexOf("runningWhaleStill") !== -1;
+			})());
+		// The switch has to be able to turn the sway OFF, not just leave it alone.
+		// With it off, the system preference wins — the whale stays visible (that is
+		// the bug fix) but stops moving.
+		check("the sway stops when the switch is off",
+			(function () {
+				const css = hubCss.split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n");
+				const negation = css.indexOf('body:not([data-easy-ignore-motion="on"])');
+				if (negation === -1) return false;
+				// It must be a `@media (prefers-reduced-motion: reduce)` block…
+				const media = css.lastIndexOf("@media (prefers-reduced-motion: reduce)", negation);
+				if (media === -1) return false;
+				const between = css.slice(media, negation);
+				if (between.indexOf("{") === -1) return false;
+				// …targeting the whale's svg, and setting `animation: none`.
+				const block2 = css.slice(negation, css.indexOf("}", negation) + 1);
+				return block2.indexOf("runningWhaleStill") !== -1 && block2.indexOf("animation: none") !== -1;
+			})());
+		// The custom-icon path still replaces the icon — that is a different feature
+		// (「思考图案」), and it must keep hiding the host content inside the box.
+		check("the custom icon still hides the host content inside the box",
+	/\[class\*="runningIcon"\] > \* \{[\s\S]{0,120}?visibility: hidden/.test(hubCss));
 		// With the picture on a pseudo element the host mask never applies to it;
 		// hiding the host content is what replaces the old `mask: none`.
 		check("the override neutralises the native whale entirely",
@@ -5994,16 +6136,220 @@ async function main() {
 		// instead of guessing a hex; and the `rgba()` declared first is the
 		// fallback for an engine without `color-mix()`.
 		check("the tint is mixed from the host base colour",
-			/background-color: color-mix\(in srgb, var\(--dsw-alias-bg-base, #0b0f14\) var\(--easy-ui-a, 30%\), transparent\) !important;/.test(cssText));
+			/background-color: color-mix\(in srgb, var\(--dsw-alias-bg-base, #0b0f14\) var\(--easy-ui-a, 15%\), transparent\) !important;/.test(cssText));
 		check("the tint keeps a plain rgba fallback",
-			/background-color: rgba\(11, 15, 20, var\(--easy-ui-frac, 0.3\)\) !important;/.test(cssText));
-		check("the frame's pseudo elements are tinted and defanged",
-			/body\[data-easy-ui="on"\] [^{]*::before,\s*body\[data-easy-ui="on"\] [^{]*::after \{[\s\S]*?background-image: none !important;/.test(cssText));
+			/background-color: rgba\(11, 15, 20, var\(--easy-ui-frac, 0.15\)\) !important;/.test(cssText));
+		// The two pseudo elements now diverge on purpose: `::before` is the 40px
+		// titlebar band, which the user wants as transparent as the conversation
+		// column (measured at `color(srgb … / 0.3)` before the change), while
+		// `::after` is the trailing edge and keeps the tint.
+		check("the titlebar band clears and the trailing edge keeps its tint",
+			(function () {
+		const before = /::before \{[\s\S]{0,260}?background-color: transparent !important;/.test(cssText);
+		const after = /::after \{[\s\S]{0,300}?background-color: color-mix\(in srgb/.test(cssText);
+				return before && after;
+			})());
 		// Both tinted rules must carry the mix. The declarations are written twice
 		// (the frame, then its pseudo elements), and a mix that only survives on
 		// one of them leaves a box that does not follow 界面不透明度 at all.
 		check("the frame and its pseudo elements are tinted by the same mix",
-			(cssText.match(/background-color: color-mix\(in srgb, var\(--dsw-alias-bg-base, #0b0f14\) var\(--easy-ui-a, 30%\), transparent\) !important;/g) || []).length === 2);
+			(cssText.match(/background-color: color-mix\(in srgb, var\(--dsw-alias-bg-base, #0b0f14\) var\(--easy-ui-a, 15%\), transparent\) !important;/g) || []).length >= 3);
+
+		// ── 0.33.0: the surfaces the stylesheet cannot reach ──
+		//
+		// The frame rules only cover the shell and its descendants. A panel mounted
+		// straight under `body` — how most plugins render one — is outside that
+		// range, and is often painted by nothing: measured on a real instance, a
+		// third-party widget's root was `position: fixed; z-index: 9999` with a fully
+		// transparent background, so its text sat on the wallpaper.
+		check("loose surfaces are swept from both the setting and the watch",
+			(function () {
+				if (!/function paintLooseSurfaces\(\)/.test(HUB_SRC)) return false;
+				// Once when the setting changes…
+				const applyAt = HUB_SRC.indexOf("function applyUiAlpha()");
+				const applyBody = applyAt === -1 ? "" : HUB_SRC.slice(applyAt, applyAt + 700);
+				if (applyBody.indexOf("paintLooseSurfaces()") === -1) return false;
+				// …and on the watch tick, because plugins mount their panels long after
+				// the first paint.
+				const tickAt = HUB_SRC.indexOf("function startThinkWatch()");
+				const tickBody = tickAt === -1 ? "" : HUB_SRC.slice(tickAt, tickAt + 7000);
+				return tickBody.indexOf("paintLooseSurfaces()") !== -1;
+			})());
+		// A300: only unpainted layers qualify, and the ancestor chain is never consulted
+		// (`html` always paints, which excluded every candidate in the first attempt).
+		check("only layers that paint nothing are marked",
+			(function () {
+				const from = HUB_SRC.indexOf("function paintLooseSurfaces()");
+				if (from === -1) return false;
+				const rest = HUB_SRC.slice(from + 10);
+				const nextAt = rest.search(/\n\t\t(function|const|let) /);
+				const body = nextAt === -1 ? rest : rest.slice(0, nextAt);
+				return /position !== "fixed" && cs\.position !== "absolute"/.test(body)
+					&& /surfaceAlpha\(top\) > 0\.05/.test(body)
+					&& !/behind \*=/.test(body);
+			})());
+		// A plugin's own `#id` rule beats any class-level selector — measured: even
+		// `rgb(255,0,0) !important` from a class selector was overridden. Inline
+		// `!important` is the only level that wins, so the tint goes in inline and
+		// has to come out inline.
+		check("the tint is applied and released inline",
+			(function () {
+				const markAt = HUB_SRC.indexOf("function markSurface(el)");
+				if (markAt === -1) return false;
+				const markRest = HUB_SRC.slice(markAt + 10);
+				const markNext = markRest.search(/\n\t\t(function|const|let) /);
+				const mark = markNext === -1 ? markRest : markRest.slice(0, markNext);
+				if (mark.indexOf("setProperty(\"background-color\", surfaceTint(), \"important\")") === -1) return false;
+				const relAt = HUB_SRC.indexOf("function releaseSurfaces()");
+				if (relAt === -1) return false;
+				const relRest = HUB_SRC.slice(relAt + 10);
+				const relNext = relRest.search(/\n\t\t(function|const|let) /);
+				const rel = relNext === -1 ? relRest : relRest.slice(0, relNext);
+				return rel.indexOf("removeProperty(\"background-color\")") !== -1
+					&& rel.indexOf("removeAttribute(SURFACE_ATTR)") !== -1;
+			})());
+
+		// ── 0.35.0: three criteria, each measured ──
+		//
+		// A: inside the frame, a bordered box counts at any size (a 52%-wide card is
+		// still a card); a bare radius only counts when component-sized, because the
+		// shell columns carry 16px too and sit at 74%.
+		// 0.36.0: EVERY bordered or rounded surface gets its own tint. The earlier
+		// "skip if something inside is already marked" rule hid a tab's sub-cards
+		// behind their parent — measured 3–11 uncovered surfaces per tab.
+		check("components are picked by border or by radius-plus-size",
+			(function () {
+				const from = HUB_SRC.indexOf("function paintFrameComponents(frame)");
+				if (from === -1) return false;
+				const rest = HUB_SRC.slice(from + 10);
+				const nextAt = rest.search(/\n\t\t(function|const|let) /);
+				const body = nextAt === -1 ? rest : rest.slice(0, nextAt);
+				// The border branch is not size-gated; the radius branch is.
+				if (body.indexOf("const qualifies = border > 0") === -1) return false;
+				if (body.indexOf("radius >= SURFACE_RADIUS_MIN && area < SURFACE_COMPONENT_SHARE") === -1) return false;
+				// …and nothing may skip a surface because a parent already carries a tint.
+				return body.indexOf("SURFACE_ATTR + \"]\") !== null") === -1;
+			})());
+		// 0.36.6: some areas must be as transparent as the conversation column. Measured
+		// on a live window: the sidebar's 新会话 button (256x38) and everything in the
+		// plugin page's pageBar (2792x130) all sat at alpha 0.30 because the component
+		// rule honours their borders. The yield list is exactly those containers.
+		check("the yield list covers the reported areas",
+			(function () {
+				const m = HUB_SRC.match(/const SURFACE_YIELD_MATCH = \[([^\]]+)\]/);
+				if (m === null) return false;
+				const items = m[1];
+				return items.indexOf("newSession") !== -1
+					&& items.indexOf("pageBar") !== -1
+					&& items.indexOf("panelEntry") !== -1;
+			})());
+		// …and the component pass must actually consult it — a list nobody reads is
+		// decoration. Measured by mutation: removing the call brings the 0.30 back.
+		check("the component pass honours the yield list",
+			(function () {
+				const from = HUB_SRC.indexOf("function paintFrameComponents(frame)");
+				if (from === -1) return false;
+				const rest = HUB_SRC.slice(from + 10);
+				const nextAt = rest.search(/\n\t\t(function|const|let) /);
+				const body = nextAt === -1 ? rest : rest.slice(0, nextAt);
+				return body.indexOf("if (surfaceYields(el)) continue;") !== -1;
+			})());
+		// 0.36.14: the whale billing widget is a transparent fixed layer under
+		// `body`; paintLooseSurfaces used to mark dshwv-root and dshwv-body, which
+		// drew a tinted rounded card behind the whale. It must stay fully transparent.
+		check("the whale widget is exempt from loose-surface tinting",
+			(function () {
+				const m = HUB_SRC.match(/const SURFACE_YIELD_MATCH = \[([^\]]+)\]/);
+				return m !== null && m[1].indexOf("dshwv-") !== -1;
+			})());
+		check("the loose pass honours the yield list",
+			(function () {
+				const from = HUB_SRC.indexOf("function paintLooseSurfaces()");
+				if (from === -1) return false;
+				const rest = HUB_SRC.slice(from + 10);
+				const nextAt = rest.search(/\n\t\t(function|const|let) /);
+				const body = nextAt === -1 ? rest : rest.slice(0, nextAt);
+				return body.indexOf("if (surfaceYields(top)) return;") !== -1;
+			})());
+		// B: a plugin page replaces the conversation and renders no composer.
+		// 0.36.0: a plugin's whole page stays TRANSPARENT — only the surfaces inside it
+		// are tinted. The earlier rule tinted the page root, which the user rejected.
+		check("a plugin page is left transparent",
+			HUB_SRC.indexOf("function paintPluginPage") === -1
+				&& HUB_SRC.indexOf("paintPluginPage(frame)") === -1);
+		// The settings overlay lives at `body > div > .overlay` — one level deeper
+		// than `body.children` reaches. Walking only the first level found nothing.
+		// 0.36.4: the settings page and the account menu get NO special treatment.
+		// They are ordinary surfaces: the clear rule makes them transparent and
+		// markSurface gives them the setting's alpha. An earlier version dialled their
+		// own colour to setting+15, which the user asked to cancel.
+		check("settings and account surfaces get no extra opacity",
+			HUB_SRC.indexOf("SURFACE_OVERLAY_EXTRA") === -1
+				&& HUB_SRC.indexOf("SURFACE_OVERLAY_SHARE") === -1
+				&& HUB_SRC.indexOf("function dialSurface") === -1
+				&& HUB_SRC.indexOf("data-easy-panel-alpha") === -1);
+		// 0.36.15: the unused +15 channel is gone from the helper signatures too.
+		check("the tint has no extra-alpha path left",
+			HUB_SRC.indexOf("function surfaceTint()") !== -1
+				&& HUB_SRC.indexOf("function markSurface(el)") !== -1
+				&& HUB_SRC.indexOf("surfaceTint(extra)") === -1
+				&& HUB_SRC.indexOf("markSurface(el, extra)") === -1);
+		check("the sweep walks two levels under body",
+			(function () {
+				const from = HUB_SRC.indexOf("function paintLooseSurfaces()");
+				if (from === -1) return false;
+				const rest = HUB_SRC.slice(from + 10);
+				const nextAt = rest.search(/\n\t\t(function|const|let) /);
+				const body = nextAt === -1 ? rest : rest.slice(0, nextAt);
+				return /const grand = kids\[i\]\.children;/.test(body)
+					&& /consider\(grand\[j\]\)/.test(body);
+			})());
+		// …and no page root may be tinted: only surfaces inside it are. The radius
+		// branch's size cap is what keeps a 74%-wide column out; a plugin page root
+		// has no border and no radius, so nothing should reach it either.
+		check("no page root is tinted",
+			(function () {
+				const from = HUB_SRC.indexOf("function paintSurfaces()");
+				if (from === -1) return false;
+				const rest = HUB_SRC.slice(from + 10);
+				const nextAt = rest.search(/\n\t\t(function|const|let) /);
+				const body = nextAt === -1 ? rest : rest.slice(0, nextAt);
+				return body.indexOf("mainPanel") === -1
+					&& body.indexOf("firstElementChild") === -1;
+			})());
+		// B': the view-area wrapper only appears on a non-chat tab.
+		check("a view-area tab is recognised by its wrapper",
+			(function () {
+				const from = HUB_SRC.indexOf("function paintViewArea(frame)");
+				if (from === -1) return false;
+				const rest = HUB_SRC.slice(from + 10);
+				const nextAt = rest.search(/\n\t\t(function|const|let) /);
+				const body = nextAt === -1 ? rest : rest.slice(0, nextAt);
+				return /querySelector\("\[class\*=.\_viewArea.\]"\)/.test(body)
+					&& /view\.children/.test(body)
+					&& /markSurface\(kids\[i\]\)/.test(body);
+			})());
+		// 0.36.2: the steering row (`QueueDock`) sits in the composer stack and the
+		// clear rule left it transparent. Verified against the installed client's own
+		// source: the component emits `data-queue-dock` and `data-submission-echo`, so
+		// it is addressed by attribute, never by the hashed module class.
+		check("the steering row follows the setting",
+			(function () {
+				if (HUB_SRC.indexOf("[data-queue-dock], [data-submission-echo]") === -1) return false;
+				const from = HUB_SRC.indexOf("const queueRows = frame.querySelectorAll");
+				if (from === -1) return false;
+				const rest = HUB_SRC.slice(from, from + 400);
+				// The row AND the inner panel that actually paints.
+				return /markSurface\(row\)/.test(rest) && /markSurface\(kids\[k\]\)/.test(rest);
+			})());
+		// The sweep has its own timer: plugin panels mount and unmount without notice,
+		// and a one-shot pass at boot would miss most of them.
+		check("the surface sweep has its own timer",
+			(function () {
+				if (!/let SURFACE_TIMER = null;/.test(HUB_SRC)) return false;
+				if (!/if \(SURFACE_TIMER === null\)/.test(HUB_SRC)) return false;
+				return /try \{ paintSurfaces\(\); \} catch/.test(HUB_SRC);
+			})());
 	
 		// No declaration may carry two !important markers: CSS allows one, at the
 		// very end, and a second one invalidates the whole declaration.
@@ -7095,10 +7441,10 @@ async function main() {
 				/applyChatGap\(\);/.test(HUB_SRC));
 
 			// ── 界面不透明度 (0.25.0) ──
-			check("界面不透明度 ships at 30% and spans 0 – 100 in 5% steps",
-				/key: "uiAlpha", label: "界面不透明度"[\s\S]{0,160}?def: 30, min: 0, max: 100, step: 5/.test(HUB_SRC));
+			check("界面不透明度 ships at 15% and spans 0 – 100 in 5% steps",
+				/key: "uiAlpha", label: "界面不透明度"[\s\S]{0,160}?def: 15, min: 0, max: 100, step: 5/.test(HUB_SRC));
 			check("界面不透明度 is in the config defaults and the numeric table",
-				p14.CFG_DEFAULTS.uiAlpha === 30 && /NUM_SPECS\.set\(UI_ALPHA\.key, UI_ALPHA\)/.test(HUB_SRC));
+				p14.CFG_DEFAULTS.uiAlpha === 15 && /NUM_SPECS\.set\(UI_ALPHA\.key, UI_ALPHA\)/.test(HUB_SRC));
 			check("界面不透明度 belongs to the global page scope",
 				/HUB_TAB_SCOPE = \{[\s\S]{0,400}?"uiAlpha"/.test(HUB_SRC));
 			check("界面不透明度 publishes both forms of the alpha",
@@ -7128,7 +7474,7 @@ async function main() {
 			})();
 			check("the global reset restores both new rows",
 				p14.hubResetPatch("global").chatGap === 0
-				&& p14.hubResetPatch("global").uiAlpha === 30);
+				&& p14.hubResetPatch("global").uiAlpha === 15);
 
 			// ── 0.15.6: one fixed cadence, and no slider for it ──
 			check("the cadence is a single constant of 5 seconds",
@@ -7220,16 +7566,11 @@ async function main() {
 					if (at === -1) return false;
 					return at < HUB_SRC.indexOf("applyPersonal();", at);
 				})());
-			// Same rule for the motion migration: `applyPersonal()` calls
-			// `readPersonal()`, so if it runs first it publishes the OLD stored
-			// value and the dot stays frozen for that frame — and for the whole
-			// session, because nothing repaints afterwards.
-			check("the motion migration runs before the first paint",
-				(function () {
-					const at = HUB_SRC.indexOf("migrateMotion();");
-					if (at === -1) return false;
-					return at < HUB_SRC.indexOf("applyPersonal();", at);
-				})());
+			// 0.32.0 put the switch back, so the 0.17.1 migration had to go: it
+			// rewrote a stored `false` to `true` on every boot, which would have
+			// made 「关掉」 a lie — verified on a real run before it was removed.
+			check("nothing overrides a stored motion preference",
+				!/migrateMotion/.test(HUB_SRC));
 		}
 
 		{
@@ -7386,10 +7727,13 @@ async function main() {
 			// A stored `false` from an older build has no UI to undo it, so the
 			// startup migration rewrites it. Without this the dot would stay
 			// frozen forever with nothing on screen to explain why.
-			check("a stored false is migrated back on",
-				/function migrateMotion\(\)/.test(HUB_SRC)
-				&& /writeJson\(PERSONAL_KEY, \{ \.\.\.stored, motion: true \}\)/.test(HUB_SRC)
-				&& /migrateMotion\(\);/.test(HUB_SRC));
+			// The switch is a real boolean in the record: `false` survives
+			// normalization, and only an explicit `false` reads as off in the
+			// settings row.
+			check("the motion switch survives a round trip as false",
+				p14.normalizePersonal({ motion: false }).motion === false
+				&& p14.normalizePersonal({ motion: true }).motion === true
+				&& /readPersonal\(\)\.motion !== false/.test(HUB_SRC));
 			// The round trip that `thinkSize` broke once already: set the switch,
 			// then touch an unrelated control. `setPersonal` rebuilds the whole
 			// record from `readPersonal()`, so a key missing from the normalizer

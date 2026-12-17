@@ -1,6 +1,6 @@
 {
   "name": "dsh-easy-style",
-  "version": "0.25.0",
+  "version": "0.36.16",
   "description": "Two style packs, dynamic wallpapers, zoom, readability controls, and Windows desktop conveniences for the DeepSeek Harness Web UI.",
   "type": "module",
   "main": "lib/index.js",

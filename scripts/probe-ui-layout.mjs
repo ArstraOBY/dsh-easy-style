@@ -179,17 +179,17 @@ if (out.error !== undefined) {
 }
 
 // ── the shipped defaults ──
-need(out.freshVars.uiAttr === "on", "界面不透明度 must gate the stylesheet at its 30% default (data-easy-ui)");
-need(out.freshVars.uiA === "30%", "--easy-ui-a must be 30% by default (got " + out.freshVars.uiA + ")");
-need(out.freshVars.uiFrac === "0.3", "--easy-ui-frac must be 0.3 by default (got " + out.freshVars.uiFrac + ")");
+need(out.freshVars.uiAttr === "on", "界面不透明度 must gate the stylesheet at its 15% default (data-easy-ui)");
+need(out.freshVars.uiA === "15%", "--easy-ui-a must be 15% by default (got " + out.freshVars.uiA + ")");
+need(out.freshVars.uiFrac === "0.15", "--easy-ui-frac must be 0.15 by default (got " + out.freshVars.uiFrac + ")");
 need(out.freshVars.gap === "0px", "--easy-chat-gap must be 0px by default (got " + out.freshVars.gap + ")");
 need(out.freshVars.pad === "0px", "--easy-scroll-pad must be 0px by default (got " + out.freshVars.pad + ")");
-// The frame is what the panels sit on, so the tint has to reach it. 30% of the
+// The frame is what the panels sit on, so the tint has to reach it. 15% of the
 // host base colour over the page is the shipped look; a transparent frame here
 // means the rule was discarded (an unsupported function costs one warning the
 // build never sees).
-need(out.fresh.frameAlpha > 0.2 && out.fresh.frameAlpha < 0.4,
-	"the frame must be tinted to roughly 30% at the default (got " + out.fresh.frameBg + ")");
+need(out.fresh.frameAlpha > 0.05 && out.fresh.frameAlpha < 0.25,
+	"the frame must be tinted to roughly 15% at the default (got " + out.fresh.frameBg + ")");
 need(out.fresh.seatMargin === "0px", "the composer seat has no gap at 0px (got " + out.fresh.seatMargin + ")");
 need(out.fresh.heroMargin === "0px", "the hero layout is never given the gap (got " + out.fresh.heroMargin + ")");
 

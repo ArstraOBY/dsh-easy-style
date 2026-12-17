@@ -259,7 +259,7 @@ const opaque = (state) => state.sideA === 1 && state.rootA === 1 && state.center
 
 // ── wallpaper on: the frame carries the tint at 30, clear at 0, native at 100 ──
 need(near(out.wallOn_30.frameA, 0.3), "wallpaper on, 30%: frame must be tinted to ~0.3 (got " + out.wallOn_30.frameA + ")");
-need(near(out.wallOn_30.beforeA, 0.3), "wallpaper on, 30%: titlebar band must carry the tint (got " + out.wallOn_30.beforeA + ")");
+need(out.wallOn_30.beforeA === 0, "wallpaper on, 30%: titlebar band must be transparent (got " + out.wallOn_30.beforeA + ")");
 need(clear(out.wallOn_30), "wallpaper on, 30%: inner surfaces must yield (got " + JSON.stringify(out.wallOn_30) + ")");
 need(out.wallOn_0.frameA === 0 && out.wallOn_0.beforeA === 0, "wallpaper on, 0%: frame and band must be fully clear");
 need(clear(out.wallOn_0), "wallpaper on, 0%: inner surfaces must yield");
@@ -271,7 +271,7 @@ need(near(out.wallOn_100.beforeA, 1), "wallpaper on, 100%: titlebar band must be
 // ── pack plate without wallpaper: below the interface, and the UI yields ──
 need(out.plateOn_30.plateZ === "-1", "the plate layer must sit at z-index -1 (got " + out.plateOn_30.plateZ + ")");
 need(near(out.plateOn_30.frameA, 0.3), "plate on, 30%: frame must be tinted (got " + out.plateOn_30.frameA + ")");
-need(near(out.plateOn_30.beforeA, 0.3), "plate on, 30%: titlebar band must be tinted (got " + out.plateOn_30.beforeA + ")");
+need(out.plateOn_30.beforeA === 0, "plate on, 30%: titlebar band must be transparent (got " + out.plateOn_30.beforeA + ")");
 need(clear(out.plateOn_30), "plate on, 30%: inner surfaces must yield to the plate (got " + JSON.stringify(out.plateOn_30) + ")");
 need(out.plateOn_0.frameA === 0 && out.plateOn_0.beforeA === 0, "plate on, 0%: frame and band must be clear");
 need(clear(out.plateOn_0), "plate on, 0%: inner surfaces must yield");
