@@ -28,10 +28,10 @@ const MUTATIONS = [
 		scripts: ["scripts/check.mjs"]
 	},
 	{
-		name: "the watch loop goes back to sampling twice a second",
+		name: "the think clock goes back to sampling twice a second",
 		file: "lib/client.js",
-		from: "\t\t\tconst timer = setInterval(tick, 1000);\n\t\t\tstops.push(() => clearInterval(timer));",
-		to: "\t\t\tconst timer = setInterval(tick, 500);\n\t\t\tstops.push(() => clearInterval(timer));",
+		from: "\t\t\t\ttimer = setInterval(tick, 1000);",
+		to: "\t\t\t\ttimer = setInterval(tick, 500);",
 		scripts: ["scripts/check.mjs"]
 	},
 	{
@@ -65,8 +65,8 @@ const MUTATIONS = [
 	{
 		name: "the flush signature forgets where the split landed",
 		file: "lib/client.js",
-		from: "\t\t\t\t\t\t&& FLUSH_SEEN.split === split;",
-		to: "\t\t\t\t\t\t&& true;",
+		from: "\t\t\t\t\t&& FLUSH_SEEN.split === split;",
+		to: "\t\t\t\t\t&& true;",
 		scripts: ["scripts/check.mjs"]
 	},
 	{

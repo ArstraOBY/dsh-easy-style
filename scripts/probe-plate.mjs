@@ -31,6 +31,41 @@ import vm from "node:vm";
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const PY = "C:\\Users\\neko9\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\python\\python.exe";
 
+function sourceConstants(src, names) {
+	const found = names.map((name) => {
+		const match = new RegExp("\\bconst\\s+" + name + "\\s*=").exec(src);
+		if (match === null) throw new Error("missing declaration for " + name);
+		return { name, at: match.index };
+	}).sort((a, b) => a.at - b.at);
+	const blocks = found.map(({ name, at }) => {
+		let depth = 0;
+		let quote = "";
+		for (let i = at; i < src.length; i += 1) {
+			const ch = src[i];
+			const next = src[i + 1];
+			if (quote !== "") {
+				if (ch === "\\") i += 1;
+				else if (ch === quote) quote = "";
+				continue;
+			}
+			if (ch === "'" || ch === '"' || ch === "`") { quote = ch; continue; }
+			if (ch === "/" && next === "/") { i = src.indexOf("\n", i) - 1; continue; }
+			if (ch === "/" && next === "*") {
+				const end = src.indexOf("*/", i + 2);
+				if (end === -1) throw new Error("unterminated comment in " + name);
+				i = end + 1;
+				continue;
+			}
+			if ("([{".includes(ch)) depth += 1;
+			else if (")]}".includes(ch)) depth -= 1;
+			else if (ch === ";" && depth === 0) return src.slice(at, i + 1);
+		}
+		throw new Error("unterminated declaration for " + name);
+	});
+	const code = "(() => {\n" + blocks.join("\n") + "\nreturn {" + names.join(", ") + "};\n})()";
+	return vm.runInNewContext(code, Object.create(null), { timeout: 1000 });
+}
+
 const browsers = [
 	"C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
 	"C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe",
@@ -47,17 +82,24 @@ if (!existsSync(PY)) {
 
 // The hub's real stylesheet, which owns the plate layer's box model.
 const hubSrc = readFileSync(join(ROOT, "lib", "client.js"), "utf8");
+let constants;
+let hubCss;
 const s = hubSrc.indexOf("style.textContent = [");
 const e = hubSrc.indexOf('].join("\\n");', s);
-const PLATE_ID = "easy-plate-layer";
-const hubCss = vm.runInNewContext(
-	"[" + hubSrc.slice(s + "style.textContent = [".length, e) + "]",
-	{
-		PLATE_ID,
-		PERSONAL_EXEMPT: "pre, code, kbd, samp, textarea, [contenteditable], [class*='monaco']",
-		// 界面不透明度 (0.25.0) builds its selector from this constant.
-		SHELL_FRAME_SELECTOR: "[class*='_frame']:has(> [class*='_sidebarCol'])"
-	}, { timeout: 2000 }).join("\n");
+if (s === -1 || e === -1) {
+	console.error("probe-plate: could not locate the hub stylesheet array");
+	process.exit(2);
+}
+try {
+	constants = sourceConstants(hubSrc, [
+		"PLATE_ID", "PERSONAL_EXEMPT", "SHELL_FRAME_SELECTOR", "POPUP_HOST_MATCH", "POPUP_SURFACE_MATCH", "POPUP_HOST_EXEMPT"
+	]);
+	hubCss = vm.runInNewContext("[" + hubSrc.slice(s + "style.textContent = [".length, e) + "]", constants, { timeout: 2000 }).join("\n");
+} catch (error) {
+	console.error("probe-plate: stylesheet evaluation failed: " + error.message);
+	process.exit(2);
+}
+const PLATE_ID = constants.PLATE_ID;
 
 const fails = [];
 const need = (c, m) => { if (!c) fails.push(m); };

@@ -126,6 +126,8 @@ function matchCompound(node, test) {
 }
 
 function matches(node, selector) {
+	const branches = splitTop(selector.trim(), ",");
+	if (branches.length > 1) return branches.some((branch) => matches(node, branch));
 	const parts = splitTop(selector.trim(), " ");
 	if (parts.length === 0) return false;
 	let current = node;
@@ -424,12 +426,14 @@ function instantiate(entry) {
 	return entry.factory(makeRequire());
 }
 
+const asyncLoads = [];
 function makeRequire() {
 	const require = (name) => {
 		if (name === "react") return React;
 		throw new Error("unexpected require(" + name + ")");
 	};
 	require.async = async (path) => {
+		asyncLoads.push(String(path));
 		const file = String(path).replace(/^\.\//, "");
 		const entry = loadBundle(file);
 		return instantiate(entry);
@@ -656,6 +660,8 @@ async function main() {
 	};
 	hub.apply(ctx);
 	await tick(60);
+	check("a disabled wallpaper never loads its runtime chunk",
+		!asyncLoads.includes("./client.wallpaper.js"), asyncLoads.join(", "));
 
 	// ── the pack actually mounted ──
 	const packStyle = documentStub.getElementById("easy-pack-qingxiao-style");
@@ -716,7 +722,7 @@ async function main() {
 	// 0.9.0 added 侧栏细节 (`sidebarChrome`) to the 左侧栏 group, so the same
 	// three-rule chrome the 赛博朋克 pack carries is available here in this
 	// pack's own palette.
-	check("qingxiao switch baseline (21)", toggles.length === 21, "found " + toggles.length);
+	check("qingxiao switch baseline (23)", toggles.length === 23, "found " + toggles.length);
 	check("qingxiao slider baseline (1)", sliders.length === 1, "found " + sliders.length);
 	check("qingxiao field baseline (1)", fields.length === 1, "found " + fields.length);
 	check("qingxiao group baseline (6)", groups.length === 6, "found " + groups.length);
@@ -756,36 +762,37 @@ async function main() {
 		check("every cyberpunk toggle has a description",
 			cpToggles.every((t) => typeof t.desc === "string" && t.desc !== ""));
 
-		// 31 switches / 7 groups / 1 slider / 1 field. The switch count is the
-		// port's headline: 21 mirror 清宵 one-for-one, 9 live in 额外增强, and
+		// 26 switches / 7 groups / 1 slider / 1 field. The switch count is the
+		// port's headline: 21 mirror 清宵 one-for-one, 4 live in 额外增强, and
 		// `pinBottom` is deliberately absent. `plate` was added in 0.6.1 to close
 		// the un-gated base plate that hid live wallpapers.
 		//
-		// 0.9.0 dropped six from 额外增强 (状态标语 / 夜之城 TIP / NC 时钟与数据流 /
-		// 开机转场 / 打字音效 / 消息与提示音) and moved 侧栏细节 into 左侧栏.
-		// 0.9.2 restored the three VISUAL ones — 状态标语, 夜之城 TIP, NC 时钟与
-		// 数据流 — at the user's request. The three still out are 开机转场 and the
-		// two sound groups, which is what was asked for: the shared Web Audio
-		// engine they needed is gone, so nothing here plays audio.
-		check("cyberpunk switch baseline (31)", cpToggles.length === 31, "found " + cpToggles.length);
-		check("cyberpunk group baseline (7)", cpGroups.length === 7, "found " + cpGroups.length);
+		// 0.9.0 dropped six from 额外增强; 0.9.2 restored 状态标语 / TIP / 时钟.
+		// 0.36.18 dropped eight for good on request — 全局切角, 统计条, 夜之城 TIP,
+		// NC 时钟与数据流, 标签页图标, CRT 扫描线, 状态标语, Relic 干扰 — leaving
+		// 焦点环 and 发送键提示. The three still out are 开机转场 and the two
+		// sound groups.
+		check("cyberpunk switch baseline (23)", cpToggles.length === 23, "found " + cpToggles.length);
+		check("cyberpunk group baseline (6)", cpGroups.length === 6, "found " + cpGroups.length);
 		check("cyberpunk slider baseline (1)", cpSliders.length === 1, "found " + cpSliders.length);
 		check("cyberpunk field baseline (1)", cpFields.length === 1, "found " + cpFields.length);
-		check("cyberpunk groups the extras under one heading",
-			cpGroups.some((g) => g.id === "extra" && g.label === "额外增强"));
-		check("cyberpunk extra group holds exactly the 9 remaining ones",
-			cpToggles.filter((t) => t.group === "extra").length === 9,
-			String(cpToggles.filter((t) => t.group === "extra").length));
+		// The pack no longer has a group of its own: 焦点环 moved into 底座层 and
+		// 发送键提示 into 对话区, so both packs now present the same six headings
+		// in the same order.
+		check("cyberpunk presents the same six groups as 清宵",
+			["base", "overlay", "sidebar", "chat", "notice", "motion"].every((id, index) => cpGroups[index] !== undefined && cpGroups[index].id === id),
+			cpGroups.map((g) => g.id).join(", "));
+		check("cyberpunk keeps each moved switch in its new group",
+			cpToggles.some((t) => t.key === "focusRing" && t.group === "base")
+				&& cpToggles.some((t) => t.key === "executeHint" && t.group === "chat"));
 		check("cyberpunk keeps the four sidebar switches together",
 			cpToggles.filter((t) => t.group === "sidebar").length === 4,
 			String(cpToggles.filter((t) => t.group === "sidebar").length));
 		check("cyberpunk moved 侧栏细节 into the sidebar group",
 			cpToggles.some((t) => t.key === "sidebarChrome" && t.group === "sidebar"));
-		// The three restored visual switches, and the three that stay out.
-		for (const key of ["chip", "tips", "clock"]) {
-			check("cyberpunk restored «" + key + "»", cpToggles.some((t) => t.key === key && t.def === true));
-		}
-		for (const key of ["boot", "type", "sfx"]) {
+		check("cyberpunk keeps the overlay pair the user did not drop",
+			["hazard", "headingGlow"].every((k) => cpToggles.some((t) => t.key === k)));
+		for (const key of ["boot", "type", "sfx", "tips", "clock", "chamfer", "statsHud", "favicon", "scan", "chip", "relic"]) {
 			check("cyberpunk still omits «" + key + "»", !cpToggles.some((t) => t.key === key));
 		}
 		check("cyberpunk reuses the tab-title group name",
@@ -820,38 +827,50 @@ async function main() {
 		check("cyberpunk does not squat on the host's frame::before",
 			!/g\("hazard", "\[class\*='_frame'\]::before"\)/.test(cpSrc)
 			&& !/g\("hazard", SHELL_FRAME \+ "::before"\)/.test(cpSrc));
-		check("cyberpunk paints the scanlines on #root::after",
-			/g\("scan", "#root::after"\)/.test(cpSrc));
-		// The sweep and the scanlines share #root, so they must use different
-		// pseudo-elements or one silently replaces the other.
-		check("cyberpunk's two #root overlays use different pseudo-elements",
-			/g\("hazard", "#root::before"\)/.test(cpSrc) && /g\("scan", "#root::after"\)/.test(cpSrc));
+		// The scanlines, the chip and the relic node were dropped on request
+		// (0.36.18). The hazard stripe is now the only #root overlay, so the
+		// pseudo-element collision that once needed a rule can no longer happen —
+		// asserted as absence, which is what a deletion has to prove.
+		check("the scanline overlay is gone",
+			!/g\("scan"/.test(cpSrc) && !/#root::after/.test(cpSrc));
+		check("the hazard stripe is the only #root overlay left",
+			/g\("hazard", "#root::before"\)/.test(cpSrc) && !/#root::after/.test(cpSrc));
 
 		// `_detailsCol` does not exist in this build; the brackets hang off the
 		// right panel instead.
 		check("cyberpunk hangs its brackets on a node this build has",
 			!/_detailsCol/.test(cpSrc.replace(/\/\/[^\n]*/g, "")) && /_rightbarCol/.test(cpSrc));
 
-		// The settings console must keep the host's own shape.
-		check("cyberpunk exempts the settings dialog from the chamfer",
-			cpSrc.includes("SETTINGS_MODAL") && /button:not\(" \+ SETTINGS_MODAL \+ " button\)/.test(cpSrc));
-		check("the chamfer exemption names the real modal attribute",
-			cpSrc.includes("[data-shortcut-modal='settings']"));
+		// The brackets are 16px boxes at `left: 10px` on the right column. While
+		// that column is closed its track is 0px wide, so both boxes hang 28px
+		// past the frame's right edge. The frame is `overflow: hidden`, which
+		// still scrolls programmatically, so that slack let the whole shell slide
+		// left and stay there: measured, frame.scrollLeft = 28 put the sidebar at
+		// left:-28px and switching sessions never reset it. Both rules must
+		// therefore be gated on the frame's own collapsed marker.
+		const bracketRules = (cpSrc.match(/g\("hazard", "[^"]*_rightbarCol[^"]*::(?:before|after)"\)/g) || []);
+		check("cyberpunk still paints both right-column brackets", bracketRules.length >= 2);
+		// The gate must be the negated form: `:not([data-rightbar-collapsed])`.
+		// Accepting a bare mention would let an inverted gate — painting only
+		// while the column is closed, which is the defect itself — pass.
+		const gatedBrackets = bracketRules.filter((rule) => rule.includes(":not([data-rightbar-collapsed])"));
+		check("both right-column brackets are gated on the closed right column",
+			gatedBrackets.length === bracketRules.length);
+		check("the bracket gate uses the host's own collapsed marker",
+			cpSrc.includes("[data-rightbar-collapsed]")
+			&& /_frame'\]\:not\(\[data-rightbar-collapsed\]\)/.test(cpSrc));
 
-		// Every node this pack appends must be sweepable by the hub's
-		// `querySelectorAll("[data-easy-fx]")`. Check it per node rather than by
-		// counting: a count would pass with one node tagged twice.
-		//
-		// 0.9.0 removed the chip, the HUD and the boot overlay, so `relic` is the
-		// one script-created node left. The three removals have their own
-		// assertions further down.
-		for (const id of ["easy-cp-relic"]) {
-			const at = cpSrc.indexOf('.id = "' + id + '"');
-			// The tag lands two lines *after* the id, on the same node.
-			const nearby = at === -1 ? "" : cpSrc.slice(at, at + 220);
-			check("cyberpunk tags " + id + " with data-easy-fx",
-				at !== -1 && nearby.includes('setAttribute("data-easy-fx"'));
-		}
+		// The chamfer switch was dropped (0.36.18), so its rules and the settings
+		// panel cut went with it. Asserted as absence so a half-removal fails.
+		check("the chamfer family left no residue",
+			!/easy-off-chamfer/.test(cpSrc) && !/--cp-cut/.test(cpSrc));
+
+		// The pack appends no script-created node any more: the chip, the HUD,
+		// the relic overlay and the boot intro are all gone (0.36.18). Judged on
+		// the setAttribute call, not on the marker's name, which the header
+		// comment still explains.
+		check("cyberpunk appends no script-created node",
+			!/setAttribute\("data-easy-fx"/.test(cpSrc));
 		check("cyberpunk tags its styles with data-easy-pack-style",
 			(cpSrc.match(/data-easy-pack-style/g) || []).length >= 1);
 
@@ -917,23 +936,19 @@ async function main() {
 			!packStyle.textContent.includes("easy-off-" + gone));
 	}
 	check("the HUD group is gone", !groups.some((g) => g.id === "hud"));
-	// The chip and the clock came back in 0.9.2, so their nodes must exist AND
-	// carry the sweep marker the hub relies on.
+	// The chip and the relic node were dropped on request (0.36.18), so their
+	// creation code must be gone — including the hub's dedupe list entry.
 	//
-	// `PACK_SRC` is 清宵's source; these nodes belong to 赛博朋克, so the check
+	// `PACK_SRC` is 清宵's source; these nodes belonged to 赛博朋克, so the check
 	// reads `cpSrc`. Getting this wrong made the assertion look at a file that
 	// never had them and report a false failure.
 	{
 		const cpRestored = readFileSync(join(LIB, "client.cyberpunk.js"), "utf8");
-		for (const id of ["easy-cp-chip", "easy-cp-hud"]) {
-			check("the restored node " + id + " is created",
-				cpRestored.includes('.id = "' + id + '"'));
-		}
-		// Match the creation block, not a distance: the node is tagged right after
-		// its id is assigned.
-		check("the restored nodes are sweepable",
-			/chip\.id = "easy-cp-chip";[\s\S]{0,200}?setAttribute\("data-easy-fx"/.test(cpRestored)
-			&& /hud\.id = "easy-cp-hud";[\s\S]{0,200}?setAttribute\("data-easy-fx"/.test(cpRestored));
+		check("no script overlay node survives",
+			!/easy-cp-chip/.test(cpRestored) && !/easy-cp-relic/.test(cpRestored)
+				&& !/setAttribute\("data-easy-fx"/.test(cpRestored));
+		check("the hub's dedupe list dropped the pack overlays",
+			!/easy-cp-chip/.test(HUB_SRC) && !/easy-cp-relic/.test(HUB_SRC));
 	}
 
 	// ── 0.5.5: the boot intro is gone, and nothing of it survives ──
@@ -1018,6 +1033,147 @@ async function main() {
 	}
 	auditGatedRules("qingxiao", packStyle === null ? "" : packStyle.textContent);
 	const packCss = packStyle === null ? "" : packStyle.textContent;
+
+	// ── 清宵: the two features ported back from 赛博朋克 ──
+	// Both were dropped from 清宵 in v0.5.1 with a reason, so both were rewritten
+	// rather than copied: the focus ring replaces the host's instead of stacking
+	// on it, and the hint stays one pseudo-element whose type, tokens and default
+	// are 清宵's own.
+	{
+		const rules = [];
+		{
+			const re = /([^{}]+)\{([^{}]*)\}/g;
+			let match;
+			while ((match = re.exec(packCss)) !== null) rules.push({ selector: match[1].trim(), body: match[2] });
+		}
+		const focusRules = rules.filter((rule) => rule.selector.includes(".easy-off-focusRing"));
+		check("清宵 replaces the host focus ring instead of stacking on it",
+			focusRules.length === 1
+				&& /outline\s*:\s*none\s*!important/.test(focusRules[0].body)
+				&& /box-shadow\s*:[^;]*var\(--easy-cyan\)/.test(focusRules[0].body),
+			focusRules.map((rule) => rule.body.trim().slice(0, 80)).join(" | "));
+		check("the focus ring leaves invalid controls to the host",
+			focusRules.length === 1 && focusRules[0].selector.includes(":not([aria-invalid])"),
+			focusRules.map((rule) => rule.selector.slice(-60)).join(" | "));
+
+		const hintRules = rules.filter((rule) => rule.selector.includes(".easy-off-qiHint"));
+		const bubble = hintRules.filter((rule) => /::after\s*$/.test(rule.selector));
+		check("the hint hangs off the row that holds the send button",
+			bubble.length > 0 && bubble.every((rule) => rule.selector.includes(":has(button[class*='_primary']")),
+			bubble.map((rule) => rule.selector.slice(-64)).join(" | "));
+		// Only the base rule states the plate's look; the hover rule only reveals it.
+		const plate = bubble.filter((rule) => /content\s*:/.test(rule.body));
+		check("the hint plate speaks 清宵's own type and tokens",
+			plate.length === 1 && /var\(--qx-serif\)/.test(plate[0].body) && /出剑/.test(plate[0].body),
+			plate.map((rule) => rule.body.replace(/\s+/g, " ").slice(0, 80)).join(" | "));
+		check("the hint sheen lives inside the plate, not in a second node",
+			hintRules.some((rule) => rule.selector.includes(":hover") && /qxHintSheen/.test(rule.body))
+				&& !hintRules.some((rule) => /::before/.test(rule.selector)),
+			hintRules.map((rule) => rule.selector.slice(-40)).join(" | "));
+		check("the hint stays out of the tooltip's slot",
+			bubble.filter((rule) => /position\s*:\s*absolute/.test(rule.body))
+				.every((rule) => /right\s*:\s*48px/.test(rule.body) && !/bottom\s*:\s*(100%|calc\(100%)/.test(rule.body)));
+	}
+
+	// ── 清宵: the selected row's title and its colour premise ──
+	// The jade title is a dark-surface ink. Painting it on an unlocked light
+	// window is a contrast bug, not a style, so the rule has to wait for the
+	// host's dark palette — the same contract 赛博朋克 carries.
+	{
+		const qxRules = [];
+		{
+			const re = /([^{}]+)\{([^{}]*)\}/g;
+			let match;
+			while ((match = re.exec(packCss)) !== null) qxRules.push({ selector: match[1].trim(), body: match[2] });
+		}
+		const titleRules = qxRules.filter((rule) => rule.selector.includes("[class*='_title']"));
+		check("清宵 colours the selected row's title", titleRules.length > 0, "found " + titleRules.length);
+		const scoped = titleRules.filter((rule) => splitTop(rule.selector, ",")
+			.map((b) => b.trim()).filter(Boolean)
+			.every((b) => b.includes('body[data-easy-pack="qingxiao"]')
+				&& b.includes(".easy-off-selectedInk")
+				// The switch, not the palette, is the condition: the title has to
+				// paint as soon as the pack is on.
+				&& !b.includes("[data-ds-dark-theme]")));
+		check("every 清宵 title rule is scoped, rides selectedInk and applies as soon as the pack is on",
+			titleRules.length > 0 && scoped.length === titleRules.length,
+			titleRules.filter((rule) => !scoped.includes(rule)).map((rule) => rule.selector.slice(0, 90)).join(" | "));
+		check("the 清宵 title colour comes from the pack token, forced",
+			scoped.length > 0 && scoped.every((rule) => /(^|[;\s])color\s*:\s*var\(--easy-jade\)\s*!important/.test(rule.body)
+				&& !/(^|[;\s])color\s*:\s*#[0-9a-f]{3,8}/i.test(rule.body)),
+			scoped.map((rule) => rule.body.trim().slice(0, 60)).join(" | "));
+	}
+
+	// ── 清宵: the pack's own reduced-motion guard ──
+	// The centre's shared guard can only reach nodes carrying `data-easy-motion`
+	// / `data-easy-overlay`, and a pseudo-element can carry no attribute, so
+	// this pack states its own block. Two properties are asserted: nothing in
+	// the block applies outside the media query (a user without the OS setting
+	// sees exactly what shipped), and inside it each effect gets the treatment
+	// its *static* state needs — hidden when freezing would leave a visible
+	// artefact, merely stopped when the static state is the ordinary look.
+	{
+		const blockStart = packCss.search(/@media[^{]*prefers-reduced-motion:\s*reduce[^{]*\{/);
+		let blockEnd = -1;
+		if (blockStart > -1) {
+			const open = packCss.indexOf("{", blockStart);
+			let depth = 1;
+			for (let i = open + 1; i < packCss.length && depth > 0; i += 1) {
+				if (packCss[i] === "{") depth += 1;
+				else if (packCss[i] === "}") { depth -= 1; if (depth === 0) blockEnd = i; }
+			}
+		}
+		check("清宵 carries a reduced-motion block", blockStart > -1 && blockEnd > blockStart);
+		check("清宵 carries exactly one reduced-motion block",
+			(packCss.match(/@media[^{]*prefers-reduced-motion/g) || []).length === 1,
+			String((packCss.match(/@media[^{]*prefers-reduced-motion/g) || []).length));
+		const inner = blockStart > -1 && blockEnd > blockStart ? packCss.slice(blockStart, blockEnd + 1) : "";
+		const outside = blockStart > -1 && blockEnd > blockStart
+			? packCss.slice(0, blockStart) + packCss.slice(blockEnd + 1)
+			: packCss;
+		const innerRules = [];
+		{
+			const re = /([^{}]+)\{([^{}]*)\}/g;
+			let match;
+			while ((match = re.exec(inner)) !== null) innerRules.push({ selector: match[1].trim(), body: match[2] });
+		}
+		const branches = innerRules.flatMap((rule) => splitTop(rule.selector, ",").map((b) => b.trim()).filter(Boolean));
+		check("every reduced-motion branch is scoped to this pack",
+			branches.length > 0 && branches.every((b) => b.includes("body[data-easy-pack='qingxiao']")),
+			branches.filter((b) => !b.includes("body[data-easy-pack='qingxiao']")).slice(0, 3).join(" | "));
+		const hiddenSelectors = innerRules
+			.filter((rule) => /display\s*:\s*none\s*!important/.test(rule.body))
+			.map((rule) => rule.selector).join(" , ");
+		const stoppedSelectors = innerRules
+			.filter((rule) => /animation\s*:\s*none\s*!important/.test(rule.body))
+			.map((rule) => rule.selector).join(" , ");
+		check("清宵 hides the three decorative pseudo-elements",
+			/#root::before/.test(hiddenSelectors)
+				&& /\[data-composer-seat\]::before/.test(hiddenSelectors)
+				&& /:hover::after/.test(hiddenSelectors),
+			hiddenSelectors.slice(0, 140));
+		// The mutation this exists to block: copying 赛博朋克's blanket squash,
+		// which leaves these three painted in their frozen — and visible — state.
+		check("the decorative pseudo-elements are hidden, not merely stopped",
+			!/#root::before/.test(stoppedSelectors) && !/\[data-composer-seat\]::before/.test(stoppedSelectors),
+			stoppedSelectors.slice(0, 140));
+		check("清宵 stops the three element-level effects",
+			/logoRow/.test(stoppedSelectors) && /_primary/.test(stoppedSelectors)
+				&& /_notice/.test(stoppedSelectors) && /_toast/.test(stoppedSelectors),
+			stoppedSelectors.slice(0, 160));
+		// A frozen status dot reads as "hung", which is worse than motion.
+		check("the reduced-motion block leaves the working spinner alone",
+			!/spinner|data-state/.test(inner) && !/body\[data-easy-pack='qingxiao'\]\s*\*/.test(inner));
+		// The hint's sheen is an animation, so the block has to silence it — a
+		// new effect that the pack's own guard forgets is a contradiction.
+		check("reduced motion silences the hint sheen",
+			/_row/.test(stoppedSelectors) && /::after/.test(stoppedSelectors),
+			stoppedSelectors.slice(0, 200));
+		const needles = ["qxSweep 8s", "qxLogoBreath 7s", "qxBreath 3.2s", "qxSpin 1.5s", "qxQi 1.4s"];
+		const missing = needles.filter((needle) => !outside.includes("animation: " + needle));
+		check("the five animations still run outside the media query", missing.length === 0,
+			"missing: " + missing.join(", "));
+	}
 
 	// The historical bug: a comma list where only branch 1 was guarded.
 	const commaCase = packCss.includes("input[type='checkbox'],") || packCss.includes("input[type=\"checkbox\"],");
@@ -1762,7 +1918,8 @@ async function main() {
 		const pending = new Node("div");
 		pending.setAttribute("data-chat-running", "");
 		documentStub.body.appendChild(pending);
-		await tick(600);
+		hub.__test__.__refreshWorking();
+		await tick(30);
 		check("hub sets easy-working when generating", documentStub.body.classList.contains("easy-working"));
 		check("the hub does not create the pack's chip itself",
 			documentStub.querySelector('[data-easy-fx="chip"]') === null);
@@ -1772,17 +1929,20 @@ async function main() {
 		// `data-holding` means the turn closed and the row is only keeping its
 		// slot: not generating.
 		pending.setAttribute("data-holding", "");
-		await tick(600);
+		hub.__test__.__refreshWorking();
+		await tick(30);
 		check("a holding row does not count as generating",
 			!documentStub.body.classList.contains("easy-working"));
 
 		pending.removeAttribute("data-holding");
-		await tick(600);
+		hub.__test__.__refreshWorking();
+		await tick(30);
 		check("the hold is released once the attribute goes",
 			documentStub.body.classList.contains("easy-working"));
 
 		pending.remove();
-		await tick(600);
+		hub.__test__.__refreshWorking();
+		await tick(30);
 		check("hub clears easy-working when idle", !documentStub.body.classList.contains("easy-working"));
 		check("still no hub-owned HUD node once idle",
 			documentStub.querySelector('[data-easy-fx="chip"]') === null
@@ -1863,10 +2023,20 @@ async function main() {
 				const cpPanel = [];
 				findButton(renderWithTab(section, "packs"), () => true, cpPanel);
 				const cpTreeText = JSON.stringify(renderWithTab(section, "packs"));
-				const hasExtra = cpTreeText.includes("额外增强");
-				check("the console lists the new pack's groups", hasExtra);
+				// The pack now shares 清宵's six groups, so the console must show a
+				// heading that only 赛博朋克 has: 警示条纹 lives in 叠层与氛围.
+				const hasOwnGroup = cpTreeText.includes("警示条纹");
+				check("the console lists the new pack's switches", hasOwnGroup);
 				check("the console no longer lists 清宵's groups",
 					!cpTreeText.includes("剑穗配色"));
+				// The meter adds the centre's two switches to the pack's own, so its
+				// label has to say "项" and its title has to name the two — otherwise
+				// "25 / 25 开启" reads as a miscount of the 23 switches on screen.
+				check("the meter names what it counts",
+					cpTreeText.includes("已开启")
+						&& /\/ \d+ 项/.test(cpTreeText)
+						&& cpTreeText.includes("中心开关")
+						&& cpTreeText.includes("消息自动贴底"));
 			}
 			check("cyberpunk fonts are not requested by default",
 				documentStub.getElementById("easy-pack-cyberpunk-fonts") === null);
@@ -2660,6 +2830,85 @@ async function main() {
 		check("cyberpunk stylesheet mounts", sheet !== null);
 		if (sheet !== null) {
 			auditGatedRules("cyberpunk", sheet.textContent);
+
+			// ── chamfer + EXECUTE hint: two rules that were wired but invisible ──
+			// Both passed every source-level check while doing nothing on screen.
+			// The chamfer cut corners a 32px circle does not have; the hint faded
+			// in where the host's own tooltip lands. The assertions below pin the
+			// shapes that actually show.
+			{
+				const rules = [];
+				{
+					const re = /([^{}]+)\{([^{}]*)\}/g;
+					let match;
+					while ((match = re.exec(sheet.textContent)) !== null) rules.push({ selector: match[1].trim(), body: match[2] });
+				}
+				// The chamfer family was dropped on request (0.36.18): five surfaces,
+// the button squaring, the `--cp-cut` knob and the press cue are gone.
+			// Asserted as absence, so a partial removal cannot pass.
+			check("no chamfer rule survives in the sheet",
+				!/easy-off-chamfer/.test(sheet.textContent) && !/clip-path:\s*polygon\(var\(--cp-cut/.test(sheet.textContent));
+
+			const hintRules = rules.filter((rule) => rule.selector.includes(".easy-off-executeHint"));
+				const bubbles = hintRules.filter((rule) => /::after\s*$/.test(rule.selector));
+				check("the EXECUTE bubble hangs off a row that holds the primary button",
+					bubbles.length > 0 && bubbles.every((rule) => rule.selector.includes(":has(button[class*='_primary']")),
+					bubbles.map((rule) => rule.selector.slice(-60)).join(" | "));
+				// Two rules carry the bubble: the positioned one and its hover state.
+				// Only the positioned one states coordinates.
+				const positioned = bubbles.filter((rule) => /position\s*:\s*absolute/.test(rule.body));
+				check("the EXECUTE bubble stays out of the tooltip's slot",
+					positioned.length === 1
+						&& positioned.every((rule) => /right\s*:\s*48px/.test(rule.body) && /top\s*:\s*50%/.test(rule.body))
+						&& bubbles.every((rule) => !/bottom\s*:\s*(100%|calc\(100%)/.test(rule.body)),
+					positioned.map((rule) => rule.body.replace(/\s+/g, " ").slice(0, 70)).join(" | "));
+				check("the EXECUTE bubble appears only while that button is hovered",
+					hintRules.some((rule) => rule.selector.includes(":has(button[class*='_primary']:hover)")
+						&& /opacity\s*:\s*1/.test(rule.body)));
+			}
+
+			// ── the selected row's title, in this pack's own vocabulary ──
+			// The row styling and the title styling must travel together on one
+			// switch, and only fire on the host's dark palette: the brand yellow
+			// is a dark-surface colour, so painting it on a light window is a
+			// contrast bug rather than a style.
+			{
+				const cpRules = [];
+				{
+					const re = /([^{}]+)\{([^{}]*)\}/g;
+					let match;
+					while ((match = re.exec(sheet.textContent)) !== null) cpRules.push({ selector: match[1].trim(), body: match[2] });
+				}
+				const titleRules = cpRules.filter((rule) => rule.selector.includes("[class*='_title']"));
+				check("cyberpunk colours the selected row's title", titleRules.length > 0,
+					"found " + titleRules.length);
+				const scoped = titleRules.filter((rule) => splitTop(rule.selector, ",")
+					.map((b) => b.trim()).filter(Boolean)
+					.every((b) => b.includes('body[data-easy-pack="cyberpunk"]')
+						&& b.includes(".easy-off-selectedGlow")
+						// No palette condition: the colouring must be live as soon as
+						// the pack is on, which is the weight the switch was given.
+						&& !b.includes("[data-ds-dark-theme]")));
+				check("every title rule is scoped, rides selectedGlow and applies as soon as the pack is on",
+					titleRules.length > 0 && scoped.length === titleRules.length,
+					titleRules.filter((rule) => !scoped.includes(rule)).map((rule) => rule.selector.slice(0, 90)).join(" | "));
+				check("the title colour comes from the pack token, forced",
+					scoped.length > 0 && scoped.every((rule) => /(^|[;\s])color\s*:\s*var\(--easy-yellow\)\s*!important/.test(rule.body)),
+					scoped.map((rule) => rule.body.trim().slice(0, 60)).join(" | "));
+				check("the title colour is not a literal hex",
+					scoped.length > 0 && scoped.every((rule) => !/(^|[;\s])color\s*:\s*#[0-9a-f]{3,8}/i.test(rule.body)));
+				check("the title carries the red/cyan split at reduced alpha plus the yellow glow",
+					scoped.length > 0 && scoped.every((rule) => /rgba\(255,0,60,0\.35\)/.test(rule.body)
+						&& /rgba\(0,240,255,0\.35\)/.test(rule.body)
+						&& /rgba\(252,227,0,0\.30\)/.test(rule.body)));
+				// Specificity already decides this, but order is what a later edit
+				// would silently flip. The needles are unique to these two rules:
+				// `--easy-yellow` on its own also appears on the mission dock.
+				const rowIndex = sheet.textContent.indexOf("border-left: 2px solid var(--easy-amber) !important");
+				const titleIndex = sheet.textContent.indexOf("text-shadow: -1px 0 rgba(255,0,60,0.35)");
+				check("the title rule is emitted after the row rule",
+					rowIndex > -1 && titleIndex > rowIndex, rowIndex + " vs " + titleIndex);
+			}
 			// The port must not ship the original plugin's unscoped overlay rules
 			// under the hub's ids (they were `#cp2077-*` there).
 			check("cyberpunk's overlay ids do not collide with the old plugin",
@@ -2773,8 +3022,8 @@ async function main() {
 		// A path never crosses the wire: the URL carries an opaque token that the
 		// host minted, so a client cannot name a file to read.
 		check("wallpaper media is token-addressed, not path-addressed",
-			hostSrc.includes("randomBytes") && hostSrc.includes("registry.get(token)")
-			&& !/createReadStream\(token/.test(hostSrc));
+			hostSrc.includes("tokenFor(path)") && /createHash\("sha1"\)/.test(hostSrc)
+			&& hostSrc.includes("registry.get(token)") && !/createReadStream\(token/.test(hostSrc));
 		check("wallpaper host refuses oversized files", hostSrc.includes("MAX_BYTES"));
 		check("wallpaper routes are registered from the host entry", indexSrc.includes("registerWallpaperRoutes"));
 
@@ -2905,10 +3154,15 @@ async function main() {
 		// measured 120x30 at rgb(53,54,56), the "big block" the user reported.
 		check("the plate yield is not narrowed to non-empty elements",
 			!/\*:not\(:empty\)/.test(hubCss));
-		check("the plate yield rule carries the whole popup exemption",
+		check("the plate yield rule carries the whole popup surface exemption",
 			["dialog", "[role='dialog']", "[role='alertdialog']", "[aria-modal='true']",
-				"[aria-haspopup='dialog']", "[popover]", "[data-shortcut-modal]"]
-				.every((sel) => hubCss.includes(":not(" + sel + ", " + sel + " *)")));
+				"[popover]", "[data-shortcut-modal]"]
+				.every((sel) => hubCss.includes(":not(" + sel + ", " + sel + " *)"))
+			&& !hubCss.includes(":not([aria-haspopup='dialog']"));
+		check("dialog trigger buttons are tinted with their own radius preserved",
+			/SURFACE_TRIGGER_MATCH = "button\[aria-haspopup='dialog'\]/.test(HUB_SRC)
+			&& /function markTriggerSurface\(el\)[\s\S]{0,260}setAttribute\(SURFACE_TRIGGER_ATTR, "on"\)[\s\S]{0,180}setProperty\("background-color", surfaceTint\(\), "important"\)/.test(HUB_SRC)
+			&& !/\[data-easy-trigger\]\s*\{/.test(hubCss));
 		check("the plate yield rule is gated on the ui attribute",
 			!/^(?!.*data-easy-ui)[^\n]*:has\(#easy-plate-layer\)[^\n]*\{/m.test(hubCss)
 			&& hubCss.includes("body[data-easy-ui=\"on\"]:has(#easy-plate-layer)"));
@@ -2948,9 +3202,14 @@ async function main() {
 		check("the exemption is written structurally, not by plugin class",
 			!/cm-[a-z-]+/.test(clientSrc));
 		for (const sel of ["dialog", "[role='dialog']", "[role='alertdialog']",
-			"[aria-modal='true']", "[aria-haspopup='dialog']", "[popover]", "[data-shortcut-modal]"]) {
+			"[aria-modal='true']", "[popover]", "[data-shortcut-modal]"]) {
 			check("the popup exemption covers " + sel, clientSrc.includes('"' + sel + '"'));
 		}
+		check("aria-haspopup stays a trigger marker, not a popup surface exemption",
+			/const POPUP_SURFACE_MATCH = POPUP_HOST_MATCH[\s\S]{0,220}filter\(\(sel\) => sel !== "\[aria-haspopup='dialog'\]"\)/.test(HUB_SRC)
+			&& HUB_SRC.includes('"button[aria-haspopup=\'dialog\']')
+			&& !clientSrc.includes('"[aria-haspopup=\'dialog\']"')
+			&& !hubCss.includes("[aria-haspopup='dialog']"));
 		// `:not(X, X *)` — the node AND its subtree. The subtree half is not
 		// optional: `*` matches the popup's children too, so exempting only the
 		// root would leave the popup's own contents blank.
@@ -2974,7 +3233,7 @@ async function main() {
 		check("autostart finds the startup folder without APPDATA",
 			/const STARTUP_DIR = [\s\S]{0,240}USERPROFILE[\s\S]{0,120}AppData/.test(indexSrc));
 		check("autostart scans the folder instead of one fixed name",
-			indexSrc.includes("readdirSync(STARTUP_DIR)"));
+			indexSrc.includes("readdirAsync(STARTUP_DIR)") && !indexSrc.includes("readdirSync"));
 		check("autostart ignores shortcuts that are not DSH",
 			indexSrc.includes("SHORTCUT_HINT") && indexSrc.includes("function looksLikeDshName")
 			&& indexSrc.includes("\\.lnk$/i"));
@@ -3006,12 +3265,33 @@ async function main() {
 		// otherwise a decoy named `DSH …` keeps a switch on that starts nothing.
 		check("the switch answers from ownership, not from a name",
 			indexSrc.includes("function ownedShortcutNames()")
-			&& /function shortcutExists\(\) \{\s*\n\s*return ownedShortcutNames\(\)\.length > 0;/.test(indexSrc));
+			&& /async function shortcutExists\(\) \{\s*\n\s*return \(await ownedShortcutNames\(\)\)\.length > 0;/.test(indexSrc));
 		// GET runs on every settings paint, so the authoritative read is memoised.
 		check("the authoritative read is memoised for a burst",
 			/shortcutIndexCache\[?.{0,40}at/.test(indexSrc) && indexSrc.includes("function forgetShortcutIndex()"));
+		check("the host never blocks its event loop on PowerShell",
+			!/spawnSync/.test(indexSrc) && /import \{ execFile, spawn \}/.test(indexSrc)
+			&& /async function readShortcutIndex\(\)/.test(indexSrc)
+			&& /async function removeShortcuts\(\)/.test(indexSrc)
+			&& /async function setAutoStart\(/.test(indexSrc));
+		check("shortcut checks share one in-flight process per listing",
+			/shortcutIndexFlight/.test(indexSrc)
+			&& /cached\.generation === generation && cached\.key === current\.key/.test(indexSrc)
+			&& /flight\.generation === generation && flight\.key === current\.key/.test(indexSrc)
+			&& /rememberShortcutIndex\(listing, index, generation\)/.test(indexSrc));
+		check("system writes are serialized without blocking GET snapshots",
+			/systemWriteTail = run\.then\(/.test(indexSrc)
+			&& /void systemWriteTail\.then\(async \(\) => \{/.test(indexSrc)
+			&& /void serializeSystemWrite\(async \(\) => \{/.test(indexSrc));
+		check("automatic maximize is single-flight and retries only a failure",
+			/if \(maximizeRun !== null\) return maximizeRun;/.test(indexSrc)
+			&& /if \(outcome\.code === 0 \|\| retried\) return;/.test(indexSrc)
+			&& /AUTO_MAXIMIZE_RETRY_MS/.test(indexSrc)
+			&& !/for \(const delay of \[1200, 9000\]\)/.test(indexSrc));
 		check("the startup folder is part of the snapshot the client reads",
-			indexSrc.includes("shortcuts: ownedShortcutNames()")
+			indexSrc.includes("const shortcuts = await ownedShortcutNames();")
+			&& indexSrc.includes("autoStart: shortcuts.length > 0")
+			&& indexSrc.includes("shortcuts,")
 			&& indexSrc.includes("remaining: lastCleanup.remaining"));
 		// A leftover that was never a candidate is not a failure: the boot repair
 		// must be driven by the sweep's own report, or it retries forever.
@@ -3021,7 +3301,7 @@ async function main() {
 		// The state file records the intent; the folder records the fact. Without
 		// this pass a shortcut deleted by hand keeps the switch saying on forever.
 		check("a stale entry is cleaned up on boot",
-			/state\.managed === true[\s\S]{0,160}state\.autoStart === false[\s\S]{0,120}removeShortcuts\(\)/.test(indexSrc));
+			/if \(isWin && state\.managed === true && state\.autoStart === false\) \{[\s\S]{0,600}?if \(!\(await shortcutExists\(\)\)\) return;[\s\S]{0,900}?removeShortcuts\(\)/.test(indexSrc));
 		check("the client can ask for a cleanup pass",
 			/parsed\.action === "cleanup"[\s\S]{0,240}removeShortcuts\(\)/.test(indexSrc));
 		// The button is useless if it cannot be reached from the settings page,
@@ -3125,6 +3405,32 @@ async function main() {
 		check("a held frame does not keep the canvas loop running",
 			/function stopLoop\(\)[\s\S]{0,200}frameRaf = 0/.test(clientCodeOnly)
 			&& /if \(holdsStill\(\) && stillApplies\(\)\) \{[\s\S]{0,120}stopLoop\(\);[\s\S]{0,80}drawFrame\(\);/.test(clientCodeOnly));
+		check("a still image uploads only when marked dirty, never in a frame loop",
+			/function drawStillIfReady\(force\)[\s\S]{0,650}?if \(!stillDirty \|\| !canvasCanPaint\(\)\) return false;[\s\S]{0,450}?stillDirty = false;/.test(clientCodeOnly)
+			&& /function startLoop\(\)[\s\S]{0,1100}?if \(node\.tagName === "IMG"\) \{[\s\S]{0,180}?stopLoop\(\);[\s\S]{0,140}?drawStillIfReady\(false\);[\s\S]{0,100}?return;/.test(clientCodeOnly)
+			&& /on\("load", \(\) => \{[\s\S]{0,180}?stillDirty = true;[\s\S]{0,100}?refreshDrawing\(\);/.test(clientCodeOnly));
+		check("video uploads prefer presented frames and stay capped by fps",
+			/typeof node\.requestVideoFrameCallback === "function"/.test(clientCodeOnly)
+			&& /requestVideoFrameCallback\(onVideoFrame\)/.test(clientCodeOnly)
+			&& /typeof node\.cancelVideoFrameCallback === "function"/.test(clientCodeOnly)
+			&& /cancelVideoFrameCallback\(frameVideoId\)/.test(clientCodeOnly)
+			&& /if \(now - lastDraw >= interval - 1\)/.test(clientCodeOnly)
+			&& /function videoFrameActive\(\)[\s\S]{0,600}pausedBy\.manual \|\| pausedBy\.still/.test(clientCodeOnly)
+			&& /media\.paused === true/.test(clientCodeOnly));
+		check("hidden, blurred and paused wallpapers stop canvas uploads",
+			/if \(doc\.hidden\) \{\s*\n\s*pause\("hidden"\);\s*\n\s*stopLoop\(\);/.test(clientCodeOnly)
+			&& /const onBlur = \(\) => \{[\s\S]{0,160}?stopLoop\(\);/.test(clientCodeOnly)
+			&& /function holdPause\(reason\)[\s\S]{0,500}?refreshDrawing\(\);/.test(clientCodeOnly));
+		check("the sleep probe is a low-frequency timer, not a permanent rAF",
+			!/sleepRaf/.test(clientCodeOnly)
+			&& /const SLEEP_BEAT_MS = 4000;/.test(clientCodeOnly)
+			&& /sleepTimer = win\.setTimeout\(/.test(clientCodeOnly)
+			&& /if \(pausedBy\.sleep\) \{[\s\S]{0,400}?resumeIfAllowed\("sleep"\);[\s\S]{0,80}?return;/.test(clientCodeOnly)
+			&& /if \(gap > SLEEP_STALL_MS && !doc\.hidden && !windowBlurred && !pageFrozen/.test(clientCodeOnly));
+		check("frame callbacks and the sleep timer are released on teardown",
+			/function stopLoop\(\)[\s\S]{0,500}?cancelVideoFrameCallback/.test(clientCodeOnly)
+			&& /function stopSleepProbe\(\)[\s\S]{0,240}?clearTimeout\(sleepTimer\)/.test(clientCodeOnly)
+			&& /if \(unbindFrameEvents !== null\) unbindFrameEvents\(\);/.test(clientCodeOnly));
 
 		check("the panel offers the switch by name",
 			hubSrc.includes("始终播放动态壁纸"));
@@ -3926,13 +4232,14 @@ async function main() {
 			/\.digest\("hex"\)\.slice\(0, 24\)/.test(wallSrc));
 		// A folder token has the same problem, so it must be derived too.
 		check("folder tokens are derived the same way",
-			/function mintDir\(path\)[\s\S]{0,400}tokenFor\(path\)/.test(wallSrc));
+			/function mintDir\(path\)[\s\S]{0,1000}tokenFor\(path\)/.test(wallSrc));
 		// The traversal guarantee must not have been traded away: the route still
 		// takes an opaque token, never a path.
 		check("the media route still resolves through the registry",
-			/serveMedia[\s\S]{0,200}registry\.get\(token\)/.test(wallSrc));
+			/function touchMedia\(token\)[\s\S]{0,240}registry\.get\(token\)/.test(wallSrc)
+			&& /function serveMedia\(req, res, token\)[\s\S]{0,160}touchMedia\(token\)/.test(wallSrc));
 		check("an unknown token is still a 404",
-			/registry\.get\(token\)[\s\S]{0,200}404/.test(wallSrc));
+			/const entry = touchMedia\(token\);[\s\S]{0,140}404/.test(wallSrc));
 
 		// 2. the client heals itself if a list is stale anyway — a list cached
 		//    by an older build holds tokens that can never resolve again.
@@ -4029,10 +4336,13 @@ async function main() {
 		// blank with no way back short of re-scanning by hand.
 		check("the hub repairs an empty list without waiting for an error",
 			/const repairIfEmpty = \(\) => \{[\s\S]{0,500}entries\.length > 0\) return;[\s\S]{0,120}rescan\(\);/.test(HUB_SRC));
-		check("the empty-list repair runs on a bounded timer",
-			/const repairTimer = setInterval\(\(\) => \{[\s\S]{0,300}repairIfEmpty\(\)/.test(HUB_SRC));
-		check("the empty-list repair timer is cleared on unmount",
-			/push\(\(\) => clearInterval\(repairTimer\)\)/.test(HUB_SRC));
+		check("the empty-list repair runs on a bounded timer only while enabled",
+			/function startEmptyRepair\(\)[\s\S]{0,500}repairTimer = setInterval\(\(\) => \{[\s\S]{0,260}repairIfEmpty\(\)/.test(HUB_SRC)
+			&& /if \(conf\.enabled === true\) startEmptyRepair\(\);/.test(HUB_SRC)
+			&& /else stopEmptyRepair\(\);/.test(HUB_SRC));
+		check("the empty-list repair timer is cleared on disable and unmount",
+			/function stopEmptyRepair\(\)[\s\S]{0,220}clearInterval\(repairTimer\)/.test(HUB_SRC)
+			&& /disposed = true;\s*\n\s*stopEmptyRepair\(\);/.test(HUB_SRC));
 	}
 
 	// ── 0.9.1: the choice survives a token change ──
@@ -4488,7 +4798,8 @@ async function main() {
 		check("the host serves a web project folder under a token",
 			wpSrc.includes('WEB_PREFIX = ROUTE + "/web/"') && /function serveWeb/.test(wpSrc));
 		check("the web route refuses paths outside the project folder after realpath",
-			/if \(!within\(base, lexical\)\)/.test(wpSrc) && /if \(!within\(base, full\)\)/.test(wpSrc) && /full = realpathSync\(lexical\)/.test(wpSrc));
+			/if \(!within\(base, lexical\)\)/.test(wpSrc) && /if \(!within\(base, full\)\)/.test(wpSrc)
+			&& /full = await realpathAsync\(lexical\)/.test(wpSrc));
 		check("the web route serves only a known MIME list",
 			/wpSrc/.test("wpSrc") && /const WEB_MIME = \{/.test(wpSrc) && wpSrc.includes("unsupported file type"));
 		check("the web route marks its responses nosniff",
@@ -4507,6 +4818,76 @@ async function main() {
 		}
 
 		const wcSrc = readFileSync(join(ROOT, "lib", "client.wallpaper.js"), "utf8");
+		// The premise behind 清宵's hidden `#root::before`: that pseudo-element
+		// belongs to the packs. If the centre or the wallpaper chunk ever paints
+		// it, the pack's reduced-motion rule would blank a surface it never
+		// owned — and nothing else in this suite would notice.
+		check("the hub and the wallpaper chunk leave #root::before to the packs",
+			!/(^|[^-\w])#root\s*::before/.test(hubCss) && !/(^|[^-\w])#root\s*::before/.test(wcSrc),
+			"hub=" + /(^|[^-\w])#root\s*::before/.test(hubCss)
+				+ " wallpaper=" + /(^|[^-\w])#root\s*::before/.test(wcSrc));
+		// The dimmed sheet around the settings dialog is its *direct parent*,
+		// written structurally because the class (`AnXs9G_overlay`) is a content
+		// hash, and not gated on `data-easy-ui` because this is the modal's own
+		// backdrop rather than the 界面不透明度 tint.
+		{
+			const overlayRules = [];
+			{
+				const re = /([^{}]+)\{([^{}]*)\}/g;
+				let match;
+				while ((match = re.exec(hubCss)) !== null) {
+					if (/:has\(> \[data-shortcut-modal='settings'\]\)/.test(match[1])) overlayRules.push({ selector: match[1].trim(), body: match[2] });
+				}
+			}
+			check("the settings backdrop is cleared on its own node",
+				overlayRules.length === 1
+					&& /background-color\s*:\s*transparent\s*!important/.test(overlayRules[0].body)
+					&& /background-image\s*:\s*none\s*!important/.test(overlayRules[0].body),
+				overlayRules.map((rule) => rule.selector + " → " + rule.body.replace(/\s+/g, " ").slice(0, 60)).join(" | "));
+			// The dim is on two nodes: the overlay itself, and its mask child
+			// (`aria-hidden="true"`, the sibling that paints `bg-mask-1`). Both are
+			// cleared by one rule, with two branches. Anything wider would reach
+			// the panel or unrelated aria-hidden icons. Background only: the host's
+			// `--dsw-mask-blur` resolves to `none`, so no filter declaration is due.
+			check("the backdrop rule clears backgrounds only",
+				overlayRules.length === 1
+					&& !/backdrop-filter/.test(overlayRules[0].body),
+				overlayRules.map((rule) => rule.body.replace(/\s+/g, " ").slice(0, 120)).join(" | "));
+			const branches = overlayRules.length === 1 ? overlayRules[0].selector.split(",").map((part) => part.trim()) : [];
+			check("the backdrop rule pins the overlay and its mask, nothing wider",
+				overlayRules.length === 1
+					&& branches.length === 2
+					&& branches.includes("div:has(> [data-shortcut-modal='settings'])")
+					&& branches.includes("div:has(> [data-shortcut-modal='settings']) > [aria-hidden='true']")
+					&& !/data-easy-ui/.test(overlayRules[0].selector),
+				overlayRules.map((rule) => rule.selector.replace(/\s+/g, " ").slice(0, 140)).join(" | "));
+		}
+		// The sweep's own tint: `markSurface` writes an inline `background-color`
+		// with `!important`, which beats any stylesheet rule that tries to clear
+		// the same node. The settings overlay was being picked up as a loose
+		// surface, so the sweep must skip anything that is or contains a popup.
+		// One list serves both the sweep and the frame's clear rule; the second
+		// half proves it is shared rather than copied.
+		check("the loose-surface sweep never tints a popup host",
+			(function () {
+				const from = HUB_SRC.indexOf("function paintLooseSurfaces()");
+				if (from === -1) return false;
+				const rest = HUB_SRC.slice(from + 10);
+				const nextAt = rest.search(/\n\t\t(function|const|let) /);
+				const body = nextAt === -1 ? rest : rest.slice(0, nextAt);
+				const skipAt = body.indexOf("if (top.matches(POPUP_HOST_MATCH) || top.querySelector(POPUP_HOST_MATCH) !== null) return;");
+				const constAt = HUB_SRC.indexOf("const POPUP_HOST_MATCH = [");
+				const listEnd = constAt === -1 ? -1 : HUB_SRC.indexOf("].join(\", \");", constAt);
+				const listBlock = constAt === -1 || listEnd === -1 ? "" : HUB_SRC.slice(constAt, listEnd);
+				return /const POPUP_HOST_EXEMPT = POPUP_SURFACE_MATCH/.test(HUB_SRC)
+					&& /POPUP_HOST_EXEMPT \+ " \{"/.test(HUB_SRC)
+					&& HUB_SRC.indexOf("const popupHost =") === -1
+					&& ["dialog", "[role='dialog']", "[role='alertdialog']", "[aria-modal='true']",
+						"[aria-haspopup='dialog']", "[popover]", "[data-shortcut-modal]"]
+						.every((sel) => listBlock.includes('"' + sel + '"'))
+					&& skipAt !== -1
+					&& skipAt < body.indexOf("markSurface(top)");
+			})());
 		check("the runtime can frame a web project",
 			wcSrc.includes('entry.kind === "web"'));
 		check("the frame runs on an opaque origin",
@@ -6162,18 +6543,18 @@ async function main() {
 		// range, and is often painted by nothing: measured on a real instance, a
 		// third-party widget's root was `position: fixed; z-index: 9999` with a fully
 		// transparent background, so its text sat on the wallpaper.
-		check("loose surfaces are swept from both the setting and the watch",
+		check("loose surfaces follow the shared change-driven sweep",
 			(function () {
 				if (!/function paintLooseSurfaces\(\)/.test(HUB_SRC)) return false;
-				// Once when the setting changes…
 				const applyAt = HUB_SRC.indexOf("function applyUiAlpha()");
-				const applyBody = applyAt === -1 ? "" : HUB_SRC.slice(applyAt, applyAt + 700);
-				if (applyBody.indexOf("paintLooseSurfaces()") === -1) return false;
-				// …and on the watch tick, because plugins mount their panels long after
-				// the first paint.
+				const applyBody = applyAt === -1 ? "" : HUB_SRC.slice(applyAt, applyAt + 900);
+				if (!/startSurfaceSweep\(\)/.test(applyBody)) return false;
 				const tickAt = HUB_SRC.indexOf("function startThinkWatch()");
 				const tickBody = tickAt === -1 ? "" : HUB_SRC.slice(tickAt, tickAt + 7000);
-				return tickBody.indexOf("paintLooseSurfaces()") !== -1;
+				if (tickBody.indexOf("paintLooseSurfaces()") !== -1) return false;
+				const paintAt = HUB_SRC.indexOf("function paintSurfaces()");
+				const paintBody = paintAt === -1 ? "" : HUB_SRC.slice(paintAt, paintAt + 1500);
+				return paintBody.indexOf("paintLooseSurfaces()") !== -1;
 			})());
 		// A300: only unpainted layers qualify, and the ancestor chain is never consulted
 		// (`html` always paints, which excluded every candidate in the first attempt).
@@ -6225,8 +6606,9 @@ async function main() {
 				const nextAt = rest.search(/\n\t\t(function|const|let) /);
 				const body = nextAt === -1 ? rest : rest.slice(0, nextAt);
 				// The border branch is not size-gated; the radius branch is.
-				if (body.indexOf("const qualifies = border > 0") === -1) return false;
+				if (body.indexOf("const qualifies = trigger || border > 0") === -1) return false;
 				if (body.indexOf("radius >= SURFACE_RADIUS_MIN && area < SURFACE_COMPONENT_SHARE") === -1) return false;
+				if (body.indexOf("el.matches(SURFACE_TRIGGER_MATCH)") === -1) return false;
 				// …and nothing may skip a surface because a parent already carries a tint.
 				return body.indexOf("SURFACE_ATTR + \"]\") !== null") === -1;
 			})());
@@ -6342,13 +6724,23 @@ async function main() {
 				// The row AND the inner panel that actually paints.
 				return /markSurface\(row\)/.test(rest) && /markSurface\(kids\[k\]\)/.test(rest);
 			})());
-		// The sweep has its own timer: plugin panels mount and unmount without notice,
-		// and a one-shot pass at boot would miss most of them.
-		check("the surface sweep has its own timer",
+		check("the surface sweep is change-driven, not a fixed interval",
 			(function () {
-				if (!/let SURFACE_TIMER = null;/.test(HUB_SRC)) return false;
-				if (!/if \(SURFACE_TIMER === null\)/.test(HUB_SRC)) return false;
-				return /try \{ paintSurfaces\(\); \} catch/.test(HUB_SRC);
+				if (/SURFACE_TIMER/.test(HUB_SRC)) return false;
+				if (!/scan\.observer = new MutationObserver/.test(HUB_SRC)) return false;
+				if (!/function markSurfacesDirty\(\)/.test(HUB_SRC)) return false;
+				if (!/function scheduleSurfaceScan\(\)/.test(HUB_SRC)) return false;
+				return /document\.hidden === true\) return;/.test(HUB_SRC);
+			})());
+		check("the surface sweep is released on teardown",
+			(function () {
+				if (!/push\(\(\) => stopSurfaceSweep\(true\)\)/.test(HUB_SRC)) return false;
+				const at = HUB_SRC.indexOf("function stopSurfaceSweep(");
+				if (at === -1) return false;
+				const body = HUB_SRC.slice(at, at + 1300);
+				return body.indexOf("scan.active = false") !== -1
+					&& body.indexOf("cancelSurfaceScan()") !== -1
+					&& body.indexOf("scan.observer.disconnect()") !== -1;
 			})());
 	
 		// No declaration may carry two !important markers: CSS allows one, at the
@@ -7454,8 +7846,15 @@ async function main() {
 			// is left exactly as the host painted it — the same rule the rest of the
 			// console follows for a disabled feature.
 			check("界面不透明度 drops its attribute at 100%",
-				/if \(value < 100\) host\.setAttribute\("data-easy-ui", "on"\);/.test(HUB_SRC)
-				&& /else host\.removeAttribute\("data-easy-ui"\);/.test(HUB_SRC));
+				(function () {
+					const at = HUB_SRC.indexOf("function applyUiAlpha()");
+					if (at === -1) return false;
+					const body = HUB_SRC.slice(at, at + 900);
+					return body.indexOf('host.setAttribute("data-easy-ui", "on");') !== -1
+						&& body.indexOf('host.removeAttribute("data-easy-ui");') !== -1
+						&& body.indexOf("startSurfaceSweep();") !== -1
+						&& body.indexOf("stopSurfaceSweep(true);") !== -1;
+				})());
 			check("界面不透明度 is applied on every runtime sync",
 				/applyUiAlpha\(\);/.test(HUB_SRC));
 
@@ -7579,16 +7978,38 @@ async function main() {
 			// from the path, so a cached list survives a restart but its tokens
 			// 404 until something re-lists. Measured: 404 before a list call,
 			// 200 after, same token.
-			check("the hub warms the host registry before the first paint",
-				/const warmUp = async \(\) => \{/.test(HUB_SRC) && /\n\t\t\twarmUp\(\);/.test(HUB_SRC));
-			check("the warm-up runs before boot, not after",
-				HUB_SRC.indexOf("warmUp();") < HUB_SRC.indexOf("boot();"));
+			check("the wallpaper runtime is loaded on demand, not at boot",
+				(function () {
+					const at = HUB_SRC.indexOf("const wake = () => {");
+					if (at === -1) return false;
+					const wake = HUB_SRC.slice(at, at + 420);
+					if (!/if \(disposed \|\| !wallEnabled\(\)\) return;/.test(wake)) return false;
+					if (!/warmUp\(\);\s*\n\s*boot\(\);/.test(wake)) return false;
+					const start = HUB_SRC.indexOf("function startWallpaper()");
+					const end = HUB_SRC.indexOf("const wake = () => {", start);
+					const beforeWake = start === -1 || end === -1 ? "" : HUB_SRC.slice(start, end);
+					return !/^\s*(warmUp|boot)\(\);\s*$/m.test(beforeWake);
+				})());
+			check("warm-up and boot are single-flight and can be preloaded",
+				/if \(booting !== null\) return booting;/.test(HUB_SRC)
+				&& /WALL\.preload = \(\) => \{/.test(HUB_SRC)
+				&& /const pending = WALL\.preload\(\);/.test(HUB_SRC)
+				&& /if \(typeof WALL\.preload === "function"\) WALL\.preload\(\);/.test(HUB_SRC));
 			check("the warm-up only runs when the wallpaper is on",
-				/if \(base\.enabled !== true\) return;/.test(HUB_SRC.slice(HUB_SRC.indexOf("const warmUp"))));
+				/const wallEnabled = \(\) => \{[\s\S]{0,180}stored\.enabled === true/.test(HUB_SRC)
+				&& /if \(warmed \|\| disposed \|\| !wallEnabled\(\)\) return;/.test(HUB_SRC));
+			check("wallpaper diagnostics stay out of the config hot path",
+				!/console\.info\("dsh-easy-style: wallpaper state"/.test(HUB_SRC)
+				&& !/runtime\.diagnose\(conf\)/.test(HUB_SRC));
+			check("the wallpaper status publishes only changed snapshots",
+				/let lastSignature = "";/.test(HUB_SRC)
+				&& /if \(signature === lastSignature\) return;/.test(HUB_SRC)
+				&& /document\.addEventListener\("visibilitychange", onVisibility\)/.test(HUB_SRC)
+				&& /document\.removeEventListener\("visibilitychange", onVisibility\)/.test(HUB_SRC));
 			// Both sources must be *reachable*, not merely mentioned: a check
 			// that only greps for the URL passes even when the branch guarding
 			// it is disabled.
-			const warmBody = HUB_SRC.slice(HUB_SRC.indexOf("const warmUp"), HUB_SRC.indexOf("const boot = async"));
+			const warmBody = HUB_SRC.slice(HUB_SRC.indexOf("const warmUp"), HUB_SRC.indexOf("const boot = () => {"));
 			check("the warm-up refreshes both sources",
 				/if \(dir !== ""\) \{[\s\S]{0,400}?easy\/wallpaper\/list\?dir=/.test(warmBody)
 				&& /if \(base\.we === true\) \{[\s\S]{0,400}?easy\/wallpaper\/we/.test(warmBody));
@@ -7961,8 +8382,12 @@ async function main() {
 			// happens per element (the split halves) as well as per carrier, so the
 			// assertion checks the SHAPE rather than one exact line.
 									// ── the observer ──
-			check("the observer watches the whole document, not one row",
-				/const target = document\.body !== null && document\.body !== undefined/.test(HUB_SRC));
+			check("the think observer is row-scoped and lazy",
+				/function bindRowObserver\(row\)/.test(HUB_SRC)
+				&& /observer\.observe\(row, \{/.test(HUB_SRC)
+				&& /function syncThinkActivity\(\)/.test(HUB_SRC)
+				&& /if \(document\.hidden === true\) \{ disarmClock\(\); disconnectObserver\(\); cancelQueued\(\); \}/.test(HUB_SRC)
+				&& /if \(copyConfigured\(\)\)/.test(HUB_SRC));
 			// The host rewrites the visible label every second. `attributeFilter:
 			// [COPY_ATTR]` alone covers only the shimmer attribute, so a plain text
 			// write produced NO event and the repaint waited for the 500ms tick —
@@ -7995,9 +8420,9 @@ async function main() {
 					const paint = code.indexOf("paintAndReveal();");
 					return sync !== -1 && paint !== -1 && sync < paint;
 				}()));
-			check("the observer covers text changes, not just the shimmer attribute",
+			check("the row observer covers text changes, not just the shimmer attribute",
 				(function () {
-					const i = HUB_SRC.indexOf("observer.observe(target, {");
+					const i = HUB_SRC.indexOf("observer.observe(row, {");
 					if (i === -1) return false;
 					const body = HUB_SRC.slice(i, i + 300);
 					return body.indexOf("characterData: true") !== -1
@@ -8108,8 +8533,19 @@ async function main() {
 			return !/getComputedStyle/.test(code) && !/getBoundingClientRect/.test(code);
 		})());
 	check("the watch loop is an idle-aware one-second tick",
-		/const timer = setInterval\(tick, 1000\);\s*\n\s*stops\.push\(\(\) => clearInterval\(timer\)\);/.test(HUB_SRC)
+		/function armClock\(\)[\s\S]{0,200}?timer = setInterval\(tick, 1000\);/.test(HUB_SRC)
+		&& /function disarmClock\(\)[\s\S]{0,120}?clearInterval\(timer\);/.test(HUB_SRC)
+		&& /if \(row !== null && document\.hidden !== true\) \{[\s\S]{0,100}?armClock\(\);/.test(HUB_SRC)
 		&& /document\.hidden === true\) return;/.test(HUB_SRC));
+	check("the working watcher observes idle DOM and polls only while generating",
+		/observer = new MutationObserver\(schedule\)/.test(HUB_SRC)
+		&& /timer = setInterval\(refresh, 1000\)/.test(HUB_SRC)
+		&& !/setInterval\(\(\) => apply\(probe\(\)\), 450\)/.test(HUB_SRC)
+		&& /if \(THINK_WAKE !== null\) THINK_WAKE\(next\);/.test(HUB_SRC));
+	check("personal publishing reuses the cached host animation lookup",
+		/--easy-host-sweep-anim", hostShorthandOnce\("sweep"\) \|\| "none"/.test(HUB_SRC)
+		&& /--easy-host-highlight-anim", hostShorthandOnce\("highlight"\) \|\| "none"/.test(HUB_SRC)
+		&& /if \(changed\) \{ cached\.sweep = null; cached\.highlight = null; \}/.test(HUB_SRC));
 	check("a settled drag commits on blur or a tab switch",
 		/window\.addEventListener\("blur", settle\)/.test(HUB_SRC)
 		&& /document\.addEventListener\("visibilitychange", settle\)/.test(HUB_SRC));
@@ -8160,12 +8596,134 @@ async function main() {
 		check("a reload dedupes the structural layers it inherits",
 			/function sweepDuplicates\(\)/.test(HUB_SRC) && /sweepDuplicates\(\);/.test(HUB_SRC));
 		const cpSrc = readFileSync(join(ROOT, "lib", "client.cyberpunk.js"), "utf8");
-		// The literal alone is not enough: the pack looks the node up again
-		// further down, so only the adoption shape proves the reuse.
-		check("the cyberpunk HUD is adopted by id",
-			/const existingHud = document\.getElementById\("easy-cp-hud"\);/.test(cpSrc)
-			&& /existingHud === null \? document\.createElement\("div"\) : existingHud;/.test(cpSrc)
-			&& /if \(existingHud !== null\) hud\.textContent = "";/.test(cpSrc));
+		// The HUD went with the clock switch (0.36.18). The pack must stop creating
+		// it, and the hub's dedupe list must stop naming it — a stale id there is
+		// residue that no UI can ever clear.
+		check("the cyberpunk HUD is gone with its switch",
+			!/easy-cp-hud/.test(cpSrc) && !/existingHud/.test(cpSrc) && !/easy-cp-hud/.test(HUB_SRC));
+	}
+
+	// The surface sweep is a real timer and observer, so drive its lifecycle.
+	{
+		const disposed = p24.__surfaceState();
+		check("disposing the hub stops the surface sweep",
+			!disposed.active && disposed.timer === 0 && !disposed.observing,
+			"active=" + disposed.active + " timer=" + Boolean(disposed.timer) + " observing=" + disposed.observing);
+		documentStub.body.setAttribute("data-easy-ui", "on");
+		p24.__startSurfaceSweep();
+		const started = p24.__surfaceState();
+		check("an enabled sweep starts dirty with one observer and one timer",
+			started.active && started.dirty && started.observing && started.timer !== 0,
+			"active=" + started.active + " dirty=" + started.dirty + " observing=" + started.observing + " timer=" + Boolean(started.timer));
+		const firstTimer = started.timer;
+		p24.__markSurfacesDirty();
+		check("a mutation burst reuses the pending sweep timer",
+			p24.__surfaceState().timer === firstTimer);
+		await tick(25);
+		const settled = p24.__surfaceState();
+		check("a clean sweep has no pending timer and no dirty flag",
+			settled.active && !settled.dirty && settled.timer === 0 && settled.observing,
+			"active=" + settled.active + " dirty=" + settled.dirty + " observing=" + settled.observing + " timer=" + Boolean(settled.timer));
+		const originalGcs = globalThis.getComputedStyle;
+		const trigger = new Node("button");
+		trigger.setAttribute("aria-haspopup", "dialog");
+		trigger.setAttribute("class", "cm-btn cm-stat-entry cm-stat-header");
+		const frame = documentStub.querySelector("[class*='_frame']:has(> [class*='_sidebarCol'])");
+		frame.appendChild(trigger);
+		globalThis.getComputedStyle = (node) => node === trigger
+			? { backgroundColor: "rgba(0, 0, 0, 0)", backgroundImage: "none", display: "block", visibility: "visible", borderTopWidth: "0px", borderTopLeftRadius: "6px" }
+			: originalGcs(node);
+		p24.__markSurfacesDirty();
+		const again = p24.__surfaceState();
+		check("a later mutation arms one throttled sweep", again.dirty && again.timer !== 0);
+		await tick(900);
+		globalThis.getComputedStyle = originalGcs;
+		check("a cleared dialog trigger gets the shared tint without card radius",
+			trigger.getAttribute("data-easy-trigger") === "on"
+			&& trigger.style.getPropertyValue("background-color").indexOf("color-mix") === 0
+			&& !trigger.hasAttribute("data-easy-surface"));
+		p24.__stopSurfaceSweep(true);
+		const stopped = p24.__surfaceState();
+		check("stopping the sweep clears its timer, observer and dirty flag",
+			!stopped.active && !stopped.dirty && stopped.timer === 0 && !stopped.observing,
+			"active=" + stopped.active + " dirty=" + stopped.dirty + " observing=" + stopped.observing + " timer=" + Boolean(stopped.timer));
+		check("releasing surfaces removes trigger tint and its inline background",
+			!trigger.hasAttribute("data-easy-trigger") && trigger.style.getPropertyValue("background-color") === "");
+		trigger.remove();
+		documentStub.body.removeAttribute("data-easy-ui");
+	}
+
+	// The host stylesheet scan is cached until the sheet set or a rule count changes.
+	{
+		const originalSheets = documentStub.styleSheets;
+		let reads = 0;
+		const rule = {};
+		Object.defineProperty(rule, "selectorText", { value: "._sweep", enumerable: true });
+		Object.defineProperty(rule, "style", {
+			enumerable: true,
+			get() {
+				reads += 1;
+				return { getPropertyValue: (name) => name === "animation" ? "hostSweep 1s linear infinite" : "" };
+			}
+		});
+		const rules = [rule];
+		const sheet = { disabled: false, cssRules: rules };
+		documentStub.styleSheets = [sheet];
+		const first = p24.__hostShorthandOnce("sweep");
+		const second = p24.__hostShorthandOnce("sweep");
+		check("host animation shorthand is read once per stylesheet generation",
+			first === "hostSweep 1s linear infinite" && second === first && reads === 2, "reads=" + reads);
+		rules.push({ selectorText: ".other", style: { getPropertyValue: () => "" } });
+		const third = p24.__hostShorthandOnce("sweep");
+		check("a stylesheet rule-count change invalidates the animation cache",
+			third === first && reads === 4, "reads=" + reads);
+		documentStub.styleSheets = [{ disabled: false, cssRules: [] }];
+		p24.__hostShorthandOnce("sweep");
+		check("a replaced stylesheet invalidates the animation cache",
+			reads === 4 && p24.__hostAnimCache().sweep === "", JSON.stringify(p24.__hostAnimCache()));
+		documentStub.styleSheets = originalSheets;
+		const disposedWatch = p24.__thinkWatch();
+		check("a disposed hub has no think clock or row observer",
+			!disposedWatch.timer && !disposedWatch.observing, JSON.stringify(disposedWatch));
+	}
+
+	{
+		const WALL_CLIENT = readFileSync(join(ROOT, "lib", "client.wallpaper.js"), "utf8");
+		const WALL_HOST = readFileSync(join(ROOT, "lib", "wallpaper.js"), "utf8");
+		const WALL_WE = readFileSync(join(ROOT, "lib", "wallpaper-we.js"), "utf8");
+		const WALL_THUMBS = readFileSync(join(ROOT, "lib", "wallpaper-thumbs.js"), "utf8");
+		check("wallpaper rotation banks its remainder across pause holds",
+			/function rotationBlocked\(\)[\s\S]{0,180}pausedBy\.manual \|\| pausedBy\.blur \|\| pausedBy\.hidden \|\| pausedBy\.sleep \|\| pageFrozen/.test(WALL_CLIENT)
+			&& /rotationRemaining = Math\.max\(0, rotationDeadline - nowMs\(\)\)/.test(WALL_CLIENT)
+			&& /function syncRotationClock\(\)[\s\S]{0,220}startRotationTimer\(\)/.test(WALL_CLIENT)
+			&& /if \(!rotationArmed \|\| destroyed \|\| rotationBlocked\(\)\) return;/.test(WALL_CLIENT));
+		check("host wallpaper scans are async, single-flight and TTL-cached",
+			!/\b(statSync|readdirSync|readFileSync|realpathSync|execFileSync)\b/.test(WALL_HOST + WALL_WE + WALL_THUMBS)
+			&& /async function memoScan\(cache, flights, key, ttl, max, loader\)/.test(WALL_HOST)
+			&& /const existing = flights\.get\(key\);[\s\S]{0,80}return existing;/.test(WALL_HOST)
+			&& /Date\.now\(\) - hit\.at < ttl/.test(WALL_HOST)
+			&& /async function loadWe\(\)/.test(WALL_HOST) && /await findWallpaperEngine\(\)/.test(WALL_HOST));
+		check("surface scanning remembers rejected nodes and reuses computed style",
+			/if \(SURFACE_CHECKED\.has\(el\)\) continue;/.test(HUB_SRC)
+			&& /SURFACE_CHECKED\.add\(el\);/.test(HUB_SRC)
+			&& /function invalidateSurfaceTarget\(target, deep\)/.test(HUB_SRC));
+		check("surface scanning yields in short slices through idle callbacks",
+			/clock\(\) - started >= 4/.test(HUB_SRC)
+			&& /requestIdleCallback\(runSurfaceScan, \{ timeout: 80 \}\)/.test(HUB_SRC)
+			&& /if \(work\.index < nodes\.length\) return false;/.test(HUB_SRC)
+			&& /scheduleSurfaceContinuation\(\); return;/.test(HUB_SRC)
+			&& /scan\.work = null;/.test(HUB_SRC));
+		check("host wallpaper registries are bounded LRU maps",
+			/const MAX_MEDIA_REGISTRY = 8192;/.test(WALL_HOST) && /const MAX_DIR_REGISTRY = 1024;/.test(WALL_HOST)
+			&& /function touchMedia\(token\)[\s\S]{0,260}registry\.delete\(token\)[\s\S]{0,120}registry\.set\(token, entry\)/.test(WALL_HOST)
+			&& /function touchDir\(token\)[\s\S]{0,260}dirRegistry\.delete\(token\)[\s\S]{0,120}dirRegistry\.set\(token, path\)/.test(WALL_HOST));
+		check("thumbnail builds coalesce and the queue is bounded",
+			/const MAX_THUMB_QUEUE = 64;/.test(WALL_HOST)
+			&& /const thumbBuilds = new Map\(\);/.test(WALL_HOST)
+			&& /let pending = thumbBuilds\.get\(key\);/.test(WALL_HOST)
+			&& /error\.code = "QUEUE_FULL"/.test(WALL_THUMBS)
+			&& /PRUNE_MIN_INTERVAL_MS = 60 \* 1000/.test(WALL_THUMBS)
+			&& /await readdirAsync\(dir\)/.test(WALL_THUMBS));
 	}
 
 	// Leave the suite the record it started with.

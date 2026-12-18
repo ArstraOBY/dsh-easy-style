@@ -48,8 +48,8 @@ const MUTATIONS = [
 	},
 	{
 		name: "the migration runs after the first paint instead of before",
-		from: "migrateMotion();\n\t\t\t\tapplyPersonal();",
-		to: "applyPersonal();\n\t\t\t\tmigrateMotion();"
+		from: "migratePlans();\n\t\t\t\t// 0.17.1: the motion row is gone, so a stored `false` would be\n\t\t\t\t// unreachable. Rewrite it before anything reads the record.\n\t\t\t\tapplyPersonal();",
+		to: "applyPersonal();\n\t\t\t\t// 0.17.1: the motion row is gone, so a stored `false` would be\n\t\t\t\t// unreachable. Rewrite it before anything reads the record.\n\t\t\t\tmigratePlans();"
 	},
 	{
 		name: "a pack write goes back to the render snapshot",

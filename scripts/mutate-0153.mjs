@@ -1,4 +1,4 @@
-﻿import { execFileSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync, copyFileSync, unlinkSync } from "node:fs";
 
 import { dirname, join } from "node:path";
@@ -22,10 +22,7 @@ const M = [
     to: "void p;" },
   { n: "the motion feature stops running",
     from: "if (p.motion === true) host.setAttribute(\"data-easy-ignore-motion\", \"on\");",
-    to: "if (false) host.setAttribute(\"data-easy-ignore-motion\", \"on\");" },
-  { n: "a stored false is no longer migrated",
-    from: "writeJson(PERSONAL_KEY, { ...stored, motion: true });",
-    to: "void stored;" }
+    to: "if (false) host.setAttribute(\"data-easy-ignore-motion\", \"on\");" }
 ];
 
 function run() {

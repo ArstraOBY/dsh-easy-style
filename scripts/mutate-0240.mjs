@@ -49,7 +49,7 @@ const MUTATIONS = [
 	{
 		name: "the web route stops resolving the real target path",
 		file: "lib/wallpaper.js",
-		from: '\t\tfull = realpathSync(lexical);',
+		from: '\t\tfull = await realpathAsync(lexical);',
 		to: '\t\tfull = lexical;',
 		scripts: ["scripts/probe-wallpaper-host.mjs"]
 	},
@@ -63,8 +63,8 @@ const MUTATIONS = [
 	{
 		name: "thumbnail responses lose their cross-origin policy",
 		file: "lib/wallpaper.js",
-		from: '\t\t\t\tres.setHeader("Content-Type", "image/jpeg");\n\t\t\t\tres.setHeader("Content-Length", String(bytes.length));\n\t\t\t\tres.setHeader("Cache-Control", "private, max-age=86400");\n\t\t\t\tres.setHeader("X-Content-Type-Options", "nosniff");\n\t\t\t\tres.setHeader("Cross-Origin-Resource-Policy", "same-origin");',
-		to: '\t\t\t\tres.setHeader("Content-Type", "image/jpeg");\n\t\t\t\tres.setHeader("Content-Length", String(bytes.length));\n\t\t\t\tres.setHeader("Cache-Control", "private, max-age=86400");\n\t\t\t\tres.setHeader("X-Content-Type-Options", "nosniff");',
+		from: '\t\tres.setHeader("Content-Type", "image/jpeg");\n\t\tres.setHeader("Content-Length", String(size));\n\t\tres.setHeader("Cache-Control", "private, max-age=86400");\n\t\tres.setHeader("X-Content-Type-Options", "nosniff");\n\t\tres.setHeader("Cross-Origin-Resource-Policy", "same-origin");',
+		to: '\t\tres.setHeader("Content-Type", "image/jpeg");\n\t\tres.setHeader("Content-Length", String(size));\n\t\tres.setHeader("Cache-Control", "private, max-age=86400");\n\t\tres.setHeader("X-Content-Type-Options", "nosniff");',
 		scripts: ["scripts/probe-wallpaper-host.mjs"]
 	}
 ];

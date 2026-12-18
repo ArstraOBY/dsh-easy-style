@@ -54,7 +54,6 @@ function extractSheet() {
 		}).filter(Boolean).join(", ");
 	};
 	sandbox.SHELL_FRAME = "[class*='_frame']:has(> [class*='_sidebarCol'])";
-	sandbox.SETTINGS_MODAL = "[data-shortcut-modal='settings']";
 	sandbox.PACK_ID = "cyberpunk";
 	try {
 		return vm.runInNewContext("[" + body + "]", sandbox, { timeout: 2000 }).join("\n");
@@ -159,15 +158,10 @@ need(/repeating-linear-gradient/.test(data.rootBefore.background),
 need(data.rootBefore.pointerEvents === "none",
 	"the hazard stripe would eat clicks: " + data.rootBefore.pointerEvents);
 
-// 2. Scanlines on #root::after, and distinct from the stripe.
-need(data.rootAfter.content === '""',
-	"the scanlines are not on #root::after: " + JSON.stringify(data.rootAfter.content));
-need(data.rootAfter.position === "fixed",
-	"the scanlines are not pinned to the viewport: " + data.rootAfter.position);
-need(/repeating-linear-gradient/.test(data.rootAfter.background),
-	"the scanlines are not a gradient stack: " + data.rootAfter.background.slice(0, 80));
-need(data.rootAfter.pointerEvents === "none",
-	"the scanlines would eat clicks: " + data.rootAfter.pointerEvents);
+// 2. #root::after is free again: the scanline layer was dropped in 0.36.18,
+//    and the hazard stripe must be the only overlay on `#root`.
+need(data.rootAfter.content === "none",
+	"something still paints #root::after: " + JSON.stringify(data.rootAfter.content));
 need(data.rootBefore.background !== data.rootAfter.background,
 	"the two #root overlays resolved to the same layer — one replaced the other");
 
@@ -187,9 +181,9 @@ if (failures.length > 0) {
 	console.log("\ncomputed:", JSON.stringify(data, null, 2));
 	process.exit(1);
 }
-console.log("CYBERPUNK PROBE OK: the two full-window overlays coexist and the caption row is untouched.");
+console.log("CYBERPUNK PROBE OK: the hazard stripe paints, #root::after is free, the caption row is untouched.");
 console.log("  #root::before  " + data.rootBefore.position + " " + data.rootBefore.height + " tape");
-console.log("  #root::after   " + data.rootAfter.position + " scanlines");
+console.log("  #root::after   " + JSON.stringify(data.rootAfter.content) + " (no overlay)");
 console.log("  frame::before  " + JSON.stringify(data.shellBefore === null ? null : data.shellBefore.content) + " (left to the host)");
 console.log("  rightbar brack  top=" + JSON.stringify(data.rightAfter.content) + " bottom=" + JSON.stringify(data.rightBefore.content));
 process.exit(0);

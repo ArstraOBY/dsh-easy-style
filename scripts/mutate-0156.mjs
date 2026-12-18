@@ -26,8 +26,8 @@ const MUTATIONS = [
 	},
 	{
 		name: "the label loses its max-width",
-		from: '"[data-chat-running] [class*=\\"runningText\\"] {",\n\t\t\t\t"  max-width: 100% !important;",',
-		to: '"[data-chat-running] [class*=\\"runningText\\"] {",'
+		from: '"body[data-easy-think-copy=\\"on\\"] [data-chat-running] [class*=\\"runningText\\"] {",\n\t\t\t\t"  max-width: 100% !important;",',
+		to: '"body[data-easy-think-copy=\\"on\\"] [data-chat-running] [class*=\\"runningText\\"] {",'
 	},
 	// ── the copy/timer split ──
 	{

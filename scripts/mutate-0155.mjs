@@ -13,8 +13,8 @@ const BAK = HUB + ".mutbak";
 const MUTATIONS = [
 	{
 		name: "the row cap is removed",
-		from: '"body:not([data-easy-think=\\\"on\\\"]) [data-chat-running] [class*=\\\"runningContent\\\"] {",',
-		to: '"[data-chat-running] [class*=\\\"runningContent\\\"] {",'
+		from: '"body[data-easy-think-copy=\\"on\\"] [data-chat-running] [class*=\\"runningContent\\"] {",',
+		to: '"[data-chat-running] [class*=\\"runningContent\\"] {",'
 	},
 	{
 		name: "the label is allowed to wrap again",
@@ -28,8 +28,8 @@ const MUTATIONS = [
 	},
 	{
 		name: "the label stops clipping its overflow",
-		from: '"[data-chat-running] [class*=\\"runningText\\"] {",\n\t\t\t\t"  max-width: 100% !important;",\n\t\t\t\t"  overflow: hidden !important;",',
-		to: '"[data-chat-running] [class*=\\"runningText\\"] {",\n\t\t\t\t"  overflow: visible !important;",'
+		from: '"body[data-easy-think-copy=\\"on\\"] [data-chat-running] [class*=\\"runningText\\"] {",\n\t\t\t\t"  max-width: 100% !important;",\n\t\t\t\t"  overflow: hidden !important;",',
+		to: '"body[data-easy-think-copy=\\"on\\"] [data-chat-running] [class*=\\"runningText\\"] {",\n\t\t\t\t"  overflow: visible !important;",'
 	},
 	{
 		name: "the footnote stops stating the budget",

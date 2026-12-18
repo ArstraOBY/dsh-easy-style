@@ -46,8 +46,8 @@ const MUTATIONS = [
 	},
 	{
 		name: "the observer stops ignoring its own echo",
-		from: "if (records.length > 0 && records.every(isOwnEcho)) return;",
-		to: "void isOwnEcho;"
+		from: "if (!active || (records.length > 0 && records.every(isOwnEcho))) return;",
+		to: "if (!active) return;"
 	},
 	{
 		name: "the pin loses its ceiling and starves again",

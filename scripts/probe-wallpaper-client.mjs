@@ -302,8 +302,8 @@ wp.configure({ ...base });
 		"body background must be cleared under the ui gate, or it propagates to the canvas");
 	need(sheetText.includes("[class*='_frame']:has(> [class*='_sidebarCol'])"),
 		"the shell frame fill must follow 界面不透明度");
-	need(/body\[data-easy-wall\]\[data-easy-ui="on"\] \[class\*='_frame'\]:has\(> \[class\*='_sidebarCol'\]\)::before \{\s*background-color: color-mix/.test(sheetText),
-		"the shell frame's titlebar band must carry the tint, not be cleared");
+	need(/body\[data-easy-wall\]\[data-easy-ui="on"\] \[class\*='_frame'\]:has\(> \[class\*='_sidebarCol'\]\)::before \{\s*background-color: transparent !important;\s*background-image: none !important;/.test(sheetText),
+		"the shell frame's titlebar band must be cleared, not tinted");
 	need(/body\[data-easy-wall\]\[data-easy-ui="on"\] \[class\*='_frame'\]:has\(> \[class\*='_sidebarCol'\]\) \{[^}]*background-color: color-mix/.test(sheetText),
 		"the shell frame itself must carry the tint");
 	// The rule is structural now, not a name list. DSH's container classes are

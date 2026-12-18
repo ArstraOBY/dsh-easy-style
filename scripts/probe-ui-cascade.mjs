@@ -26,6 +26,41 @@ const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const HUB = readFileSync(join(ROOT, "lib", "client.js"), "utf8");
 const WALL = readFileSync(join(ROOT, "lib", "client.wallpaper.js"), "utf8");
 
+function sourceConstants(src, names) {
+	const found = names.map((name) => {
+		const match = new RegExp("\\bconst\\s+" + name + "\\s*=").exec(src);
+		if (match === null) throw new Error("missing declaration for " + name);
+		return { name, at: match.index };
+	}).sort((a, b) => a.at - b.at);
+	const blocks = found.map(({ name, at }) => {
+		let depth = 0;
+		let quote = "";
+		for (let i = at; i < src.length; i += 1) {
+			const ch = src[i];
+			const next = src[i + 1];
+			if (quote !== "") {
+				if (ch === "\\") i += 1;
+				else if (ch === quote) quote = "";
+				continue;
+			}
+			if (ch === "'" || ch === '"' || ch === "`") { quote = ch; continue; }
+			if (ch === "/" && next === "/") { i = src.indexOf("\n", i) - 1; continue; }
+			if (ch === "/" && next === "*") {
+				const end = src.indexOf("*/", i + 2);
+				if (end === -1) throw new Error("unterminated comment in " + name);
+				i = end + 1;
+				continue;
+			}
+			if ("([{".includes(ch)) depth += 1;
+			else if (")]}".includes(ch)) depth -= 1;
+			else if (ch === ";" && depth === 0) return src.slice(at, i + 1);
+		}
+		throw new Error("unterminated declaration for " + name);
+	});
+	const code = "(() => {\n" + blocks.join("\n") + "\nreturn {" + names.join(", ") + "};\n})()";
+	return vm.runInNewContext(code, Object.create(null), { timeout: 1000 });
+}
+
 const browsers = [
 	"C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
 	"C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe",
@@ -39,35 +74,42 @@ if (browsers.length === 0) {
 const fails = [];
 const need = (ok, msg) => { if (!ok) fails.push(msg); };
 
-const FRAME_SELECTOR = "[class*='_frame']:has(> [class*='_sidebarCol'])";
-const POPUP_EXEMPT = ["dialog", "[role='dialog']", "[role='alertdialog']", "[aria-modal='true']",
-	"[aria-haspopup='dialog']", "[popover]", "[data-shortcut-modal]"]
-	.map((sel) => ":not(" + sel + ", " + sel + " *)").join("");
-
 function extractHubCss() {
 	const start = HUB.indexOf("style.textContent = [");
 	const end = HUB.indexOf('].join("\\n");', start);
-	if (start === -1 || end === -1) return null;
+	if (start === -1 || end === -1) {
+		console.error("probe-ui-cascade: could not locate the hub stylesheet array");
+		return null;
+	}
 	const literal = HUB.slice(start + "style.textContent = [".length, end);
-	return vm.runInNewContext("[" + literal + "]", {
-		PLATE_ID: "easy-plate-layer",
-		PERSONAL_EXEMPT: "pre, code, kbd, samp, textarea, [contenteditable], [class*='monaco']",
-		SHELL_FRAME_SELECTOR: FRAME_SELECTOR
-	}, { timeout: 3000 }).join("\n");
+	try {
+		const constants = sourceConstants(HUB, [
+			"PLATE_ID", "PERSONAL_EXEMPT", "SHELL_FRAME_SELECTOR", "POPUP_HOST_MATCH", "POPUP_SURFACE_MATCH", "POPUP_HOST_EXEMPT"
+		]);
+		return vm.runInNewContext("[" + literal + "]", constants, { timeout: 3000 }).join("\n");
+	} catch (error) {
+		console.error("probe-ui-cascade: hub stylesheet evaluation failed: " + error.message);
+		return null;
+	}
 }
 
 function extractWallCss() {
 	const start = WALL.indexOf("node.textContent = [");
 	const end = WALL.indexOf('].join("\\n");', start);
-	if (start === -1 || end === -1) return null;
+	if (start === -1 || end === -1) {
+		console.error("probe-ui-cascade: could not locate the wallpaper stylesheet array");
+		return null;
+	}
 	const literal = WALL.slice(start + "node.textContent = [".length, end);
-	return vm.runInNewContext("[" + literal + "]", {
-		LAYER_ID: "easy-wallpaper",
-		STYLE_ID: "easy-wallpaper-style",
-		HOST_ATTR: "data-easy-wall",
-		SHELL_FRAME: FRAME_SELECTOR,
-		POPUP_EXEMPT
-	}, { timeout: 3000 }).join("\n");
+	try {
+		const constants = sourceConstants(WALL, [
+			"LAYER_ID", "STYLE_ID", "SHELL_FRAME", "POPUP_MATCH", "POPUP_EXEMPT", "HOST_ATTR"
+		]);
+		return vm.runInNewContext("[" + literal + "]", constants, { timeout: 3000 }).join("\n");
+	} catch (error) {
+		console.error("probe-ui-cascade: wallpaper stylesheet evaluation failed: " + error.message);
+		return null;
+	}
 }
 
 const hubCss = extractHubCss();

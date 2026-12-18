@@ -1,5 +1,173 @@
 # 版本记录
 
+## 0.36.18
+
+两包对齐的两项，都不新增开关（21 / 31 / 6 / 7 的基线不变），只增检查断言。
+
+### 费用明细按钮恢复界面不透明度
+
+- 将“弹窗表面”与“弹窗触发按钮”拆开：`dialog`、`role=dialog`、`alertdialog`、`aria-modal`、`popover`、`data-shortcut-modal` 及子树继续豁免清底；`aria-haspopup="dialog"` 只用于识别触发按钮，不再让按钮本身逃过清底。
+- 被清底且可见的弹窗触发按钮由扫描写入 `data-easy-trigger` 与内联 `color-mix(... var(--easy-ui-a))` 染色；不套用卡片 `[data-easy-surface]` 的 12px 圆角，保留按钮自己的圆角、字号、边框与交互行为。
+- 弹窗内的触发按钮不染色；属性变化监听补上 `aria-haspopup`，关闭或 100% 时同时清除触发按钮的标记与内联背景。
+- 离线契约增至 1506 条。
+
+### P1 交互卡顿热修：表面染色分片
+
+- 运行态 CPU Profile 定位到 `paintFrameComponents`：设置页打开一次约 114ms，滚动历史时超过 1 秒；原因是每个 DOM 变更都重新对全部后代读取计算样式和几何。
+- 未入选节点以 WeakSet 记忆，类名/隐藏状态变化仅失效对应子树，窗口缩放或重新启用才全量失效；计算样式只读一次并复用于透明度判断。
+- 扫描改为 `requestIdleCallback` 驱动的 4ms 时间片，从 `querySelectorAll` 快照继续游标；样式写入集中在本片末尾，避免读写交错。设置点击的该函数耗时降到约 0.6ms，滚动时约 56ms 且分散到空闲片。
+- 离线契约增至 1503 条。
+
+### P1 主线程与后台减载
+
+- 自定义思考观察器按需启用：无运行行时不挂 1 秒时钟、不装文档级观察器；有运行行才启动，时钟随行/可见性启停，自定义文案只观察当前运行行及其父级子节点变化。
+- 工作态由空闲 DOM 观察加 rAF 合并发现，生成中才用 1 秒兜底采样；隐藏时卸载观察器与定时器。
+- 宿主动画简写按样式表对象、禁用状态和规则数缓存，样式表替换或规则数变化即失效；个性化拖动不再每帧遍历全部规则。
+- 壁纸轮播在人工/失焦/隐藏/睡眠/冻结保持时冻结剩余时间并撤掉定时器，恢复按余额续时；`rotate=false` 与关闭对应暂停开关的语义保留。
+- 宿主壁纸目录、Wallpaper Engine、网页资源与缩略图改异步 I/O；列表 2 秒 TTL、single-flight、缩略图同键合并、队列 2+64 有界、清理 60 秒节流，媒体/目录注册表采用有界 LRU。
+- 离线契约增至 1501 条。
+
+### P0 稳态减载
+
+- 表面染色不再靠 1.2 秒全量扫描和思考轮询里的每秒浮层扫描；改由 DOM 变更、尺寸变化与可见性唤醒，最多 800ms 一次，隐藏或关闭时停表，卸载清定时器、观察器和监听器并释放染色。
+- 壁纸关闭时不加载运行块；启用或打开相关设置时才单飞加载。状态面板只在快照变化时发布，隐藏时停表；去掉每次配置写入的诊断日志和布局读取。
+- 壁纸画布：静态图只在加载、配置、尺寸或恢复时补画；视频优先按呈现帧回调并按 fps 限流，暂停、失焦、隐藏或页面冻结时取消上传；睡眠探测由永久 rAF 改为 4 秒低频心跳，唤醒后无条件释放睡眠保持。
+- 宿主 `/easy/system`：快捷方式目录与 PowerShell 改为异步读取，按目录及候选文件指纹缓存并合并并发请求；写操作串行、写后重新回读，删除仍取新鲜索引；自动最大化单飞，只在失败时补跑一次。
+- 离线契约增至 1491 条，新增 4 场景 65 项壁纸调度回归探针，并修复 `probe-tokens` 的常量求值桩。
+
+### 赛博朋克：选中会话的标题有了自己的配色
+
+清宵的 `selectedInk` 会把选中行的标题压成玉色；赛博的 `selectedGlow` 一直只改行的底色和左边线，标题字色不动，选中态只有两层标识。现在补上标题着色，并按这个包自己的语汇设计，而不是照搬玉色：
+
+- 字色 `var(--easy-yellow)`，与品牌黄一致；
+- 1px 红青分离（`-1px rgba(255,0,60,.35) / 1px rgba(0,240,255,.35)`），与 Logo 故障抖动、EXECUTE 提示同一套画法，但透明度是它们的三分之一——那两处只闪一瞬，这里要常驻可读；
+- 10px 黄色文字辉光，与 Logo 同族（那里是 14px）。
+
+规则复用 `selectedGlow` 开关：标题是「这一行被选中」的一部分，独立开关会允许只画半个状态。
+
+规则只认包本身，不挂配色条件。原先挂在 `body[data-ds-dark-theme]` 上，宿主处于浅色且用户解锁了墨色锁时，着色整个不出现——看起来就像这个开关失效。调色板是这个包自己的主张：它自带墨色锁，用户主动解锁配色就是选择接受角色的颜色，所以条件收紧成「包开启 + 开关打开」。代价写在明处：`#fce300` 落在白底约 1.2:1，浅色下这行标题会偏淡，这是有意取舍而不是疏漏。
+
+### 清宵：补齐 `prefers-reduced-motion`
+
+清宵此前 0 条 `@media`：用户开启系统「减弱动态效果」后，剑气横扫、Logo 呼吸、主按钮呼吸、剑气条、生成态 spinner 照旧循环。中心那条共享护栏只对带 `data-easy-motion` / `data-easy-overlay` 属性的节点生效，而这些效果画在伪元素和宿主元素上，属性挂不上——所以护栏必须包内自带。
+
+它没有照抄赛博的 `animation-duration: 0.001s` 一刀切，因为清宵有三处装饰的冻结态本身可见：
+
+| 动画 | 冻结后会留下 | 处置 |
+|---|---|---|
+| `qxSweep`（`#root::before`） | 窗口顶部一条常亮 2px 横线 | `display: none` |
+| `qxQi`（`[data-composer-seat]::before`） | 输入框上方常驻 108×2 光条 | `display: none` |
+| `qxBladeHover`（会话行 `:hover::after`） | hover 时一层渐变蒙版 | `display: none` |
+| `qxLogoBreath` / `qxBreath` / `qxToastIn` | 无，静态即正常外观 | `animation: none` |
+| `qxSpin`（生成态状态点） | 会读成「卡死」 | 保留旋转 |
+
+整块写在媒体查询里，系统未开启时连匹配都不参与，五处动画与改动前完全一致。
+
+### 清宵：选中行标题同样只认开关
+
+清宵的 `selectedInk` 一直把选中行标题压成玉色 `#c8ecdf`，但没有配色前提，浅色下同样偏淡。与赛博那条保持一致：条件为「包开启 + 开关打开」，不再读 `body[data-ds-dark-theme]`。两个包的选中行标题从此行为相同、断言也相同（每分支查包作用域、查开关门控、并**禁止**出现配色条件）。
+
+### 赛博朋克：切角与发送键提示——两个「写了但看不见」的开关
+
+这两项源码一直是对的，屏幕上却是原生样子。用户反馈后查出的共同点：规则命中了，但几何上不可能被看到。
+
+**切角**原来挂在每个 `button` 上。宿主的按钮是圆形／胶囊：发送键实测 `width:32px; height:32px; border-radius:999px`。7px 的切角三角落在圆外——圆心到三角最近点约 17.7px，大于半径 16px，`border-radius` 早已把那里裁掉了，`clip-path` 没有像素可切。一般判据：切角要大于约 `0.586r` 才露得出来，r=16 时需要 9.4px 以上。
+
+现在这一个开关管全界面的切角，尺寸由单个 `--cp-cut: 7px` 派生（`--cp-cut-sm/-lg/-xl/-2xl`），改一个数就是改整套：
+
+| 面 | 尺寸 | 说明 |
+|---|---|---|
+| 按钮 | `--cp-cut` 7px | **先改成 `border-radius: 2px !important` 再切**——圆按钮没有角，这是让它看得见的前提；按下时下沉 1px（原插件的按压反馈，移植时丢了） |
+| 目标栏 / dock | 7px | — |
+| 通知与 Toast | 8px | — |
+| 确认弹窗 `[role='alertdialog']` | 8px | 只切 alertdialog，避免与设置面板重复切 |
+| 代码块 `pre` | 9px | — |
+| 设置面板 | 10px | 只切面板本身 |
+
+设置台内部（分组卡片、开关轨道、滑杆）仍然不切：那里的控件尺寸小，7px 会削掉大半个面。按钮规则因此保留 `:not([data-shortcut-modal='settings'] button)` 例外。
+
+**发送键提示**原来挂在按钮 `::after` 的 `bottom: calc(100% + 8px)`，而这里正是宿主自带 tooltip 落下的位置（`side: top`、`delayMs: 500`）：浮标淡入约 120ms 后就被「发送」的 tooltip 盖住，用户看到的一直是宿主提示。现在挪到按钮**左侧**（`right: 48px; top: 50%`），并用 `:has(button[class*='_primary']:hover)` 把触发收窄到「悬停那颗按钮」——否则应用里所有 `_row`（设置行、任务行、日程行）都会弹浮标。
+
+### 赛博朋克：删掉八项开关
+
+按用户要求分两批整体移除：**全局切角（`chamfer`）、统计条（`statsHud`）、夜之城 TIP（`tips`）、NC 时钟与数据流（`clock`）、标签页图标（`favicon`）、CRT 扫描线（`scan`）、状态标语（`chip`）、Relic 干扰（`relic`）**。开关从 31 项降到 **23 项**，额外增强组从 9 项降到 2 项（焦点环、发送键提示）。
+
+删的不只是开关，连同它们的一切：
+
+- CSS：切角六条规则（五个矩形面 + 按钮方形化与按压下沉）与 `--cp-cut` 系列变量、统计条三条、HUD 两条、扫描线一条、chip 五条与 `cpChipIn` 关键帧、relic 两条与 `cpRelic` 关键帧；
+- 脚本：TIP 的 8 条文案与 6 秒轮换定时器、HUD 节点的创建/定位/两个 interval/resize 与 click 监听、favicon 的 SVG 与还原逻辑（`CP_FAVICON`）、`flashChip` 与 1.7 秒计时器、relic 的闪烁链与两条 timeout；
+- 中心：`STRUCTURAL_IDS` 里的 `easy-cp-hud` 与 `easy-cp-chip` 去重项；
+- 断言：切角、HUD、chip、relic、扫描线的旧断言一律翻成「必须不存在」，并同时盯住**中心侧**不再提名这些 id——只查包源码的断言会漏掉中心残留。
+
+`reduced-motion` 块里原本隐藏 chip 与 relic 的那一行随之删除，只留下「宿主状态点除外」的一刀切规则。保留的 `focusRing`、`executeHint`、`hazard`、`headingGlow` 等未受影响。
+
+### 清宵：回补焦点环与出剑提示（改写，非照抄）
+
+赛博朋克保留下来的两项，按清宵自己的语汇重写后回补。两项在清宵 v0.5.1 都被删过，且理由都还成立，所以是**改形态**而不是复刻：
+
+**玉色焦点环（`focusRing`，新开关，默认开）** —— 当年删除的理由是「与宿主焦点环叠成两层，看起来像 bug」。这次是**替换**而不是叠加：`:focus-visible` 上写 `outline: none !important`，改用 1px 青玉细线加 4px 玉晕。`[aria-invalid]` 的控件留给宿主——红色的错误环是信息，不是装饰。
+
+**出剑提示（`qiHint`，新开关，默认关）** —— 当年删除的理由是「看懂一次后再无信息量」。所以它默认关闭，且做成两件事共用同一个伪元素：按钮左侧浮出宋体「出剑 ⏎」小牌，牌面里有一道青金剑光自左掠向右侧（复用剑气条与剑光的渐变）。剑光是牌面内部的一层背景，**不新增任何节点**，因此不会与宿主 tooltip 抢位置，也不会和按钮上方那个槽位冲突。触发用 `:has(button[class*='_primary']:hover)` 收窄，否则应用里所有 `_row`（设置行、任务行、日程行）都会闪。
+
+两处都进了 reduced-motion 的 `animation: none` 列表。清宵开关 21 → **23**，分组数不变（底座层 5、对话区 8）。
+
+新增 25 条断言（1434 → 1459），全部按结构切分规则块判断，并逐条做了变异验证：
+
+- 清宵：媒体块唯一、每个分支都带包作用域、三处伪元素走 `display:none`（不是 `animation:none`）、三处元素走 `animation:none`、块内不碰 spinner、块外五条 `animation:` 仍在；选中行标题规则的每个分支都带包作用域 + `selectedInk` 门控 + **不得**带配色条件，颜色取自 token 且无硬编码色值；
+- 赛博：标题规则存在、作用域 + `selectedGlow` 门控 + **不得**带配色条件、颜色取自 token 且带 `!important`、无硬编码色值、红青分离与黄光数值、规则顺序在行规则之后；切角覆盖五个矩形面、按钮必须先方形化再切、按钮切角必须排除设置台、每条切角都必须从 `--cp-cut` 派生、按压下沉存在；浮标必须挂在含主按钮的 `_row` 上、**不得**用 `bottom: 100%` 定位、只在按钮自身 hover 时 `opacity: 1`；
+- 前提：中心与壁纸 chunk 都不定义 `#root::before`。
+
+### DSH 设置页外围遮罩：真正上色的两处，与把它染回来的那一处
+
+往返了两次才找到根因。第二次诊断显示 `parent`（`AnXs9G_overlay`）的计算背景仍是 `color(srgb … / 0.15)`，`backdrop-filter` 为 `none`——滤镜不是主因，那层 15% 底色来自**本插件自己的** `paintLooseSurfaces()`：它把整屏固定定位、初始透明、又含文字的 `AnXs9G_overlay` 当成了「浮在 body 下的松面板」，调用 `markSurface()` 写入了内联 `background-color: color-mix(… var(--easy-ui-a, 15%), transparent) !important`。内联 `!important` 压过了样式表里的 `!important`，所以上一版清底色的规则看似生效、实际赢不了。
+
+另外宿主在 `overlay` 里还有一个**兄弟节点**遮罩 `AnXs9G_mask`（`aria-hidden="true"`），它自带 `background: var(--dsw-alias-bg-mask-1)`（暗色主题下 `#00000080`）；只清 overlay、不碰它，仍会留下一块暗色。它的 `backdrop-filter: var(--dsw-mask-blur)` 解析为 `none`，没有模糊需要关。
+
+两处一起修：
+
+1. `paintLooseSurfaces()` 的 `consider()` 先跳过弹窗宿主——元素本身匹配或包含弹窗即不再被 `markSurface` 染色。
+2. 遮罩 CSS 规则扩成两个分支：`div:has(> [data-shortcut-modal='settings'])`（overlay 自身）与 `div:has(> [data-shortcut-modal='settings']) > [aria-hidden='true']`（其遮罩子节点）。两者只清 `background-color` 与 `background-image`。面板本体保留宿主底色。
+
+整理一轮（同一版内）：此前误以为模糊是原因而加的 `-webkit-backdrop-filter` / `backdrop-filter` 两行声明已删，过长的说明注释压成一段准确记录；弹窗选择器收成 hub 级常量 `POPUP_HOST_MATCH`（七项，补回了此前 JS 侧漏掉的 `[aria-haspopup='dialog']`），由它生成 `POPUP_HOST_EXEMPT` 供 frame 清空规则使用，同时供 `consider()` 跳过判断，hub 内不再有两份手写清单。壁纸 chunk 独立加载，`POPUP_MATCH` 保留副本并加注释要求与 hub 同步。
+
+断言数保持 1472：原来检查 `backdrop-filter` 的断言改为「遮罩规则只许清背景」，其余断言扩展为核对共享常量、七项选择器、`POPUP_HOST_EXEMPT` 被 CSS 行引用、旧局部变量 `popupHost` 不再存在。变异 M64–M67 全部被拦：去掉 JS 跳过、只判直接匹配不判后代、删掉遮罩子分支、把子分支放宽成 `> *`。清理相关断言也经变异验证：M68 去掉 `[aria-haspopup='dialog']` 一项、M69 断掉 CSS 行对 `POPUP_HOST_EXEMPT` 的复用、M70b 把 `backdrop-filter` 声明塞回遮罩块，均被拦；M71 把子树豁免收窄为仅节点，被既有两条清单断言拦下。
+
+## 0.36.17
+
+修一个几何缺陷：赛博朋克包下反复切换左侧栏会话后，整个界面会向左移出屏幕一点，而且不会自己回来。
+
+### 根因
+
+右栏那两个角标是 16px 的绝对定位盒子，锚在 `_rightbarCol` 的 `left: 10px`。右栏关闭时它的轨道宽度是 0，两个盒子就向外伸出应用外框右缘 28px。外框是 `overflow: hidden`，但 `scrollWidth` 大于 `clientWidth` 时 Chromium 仍然允许程序化滚动——这 28px 余量就是「整个外壳能往左滑、滑了不回位」的机制。
+
+实测（2460×1350 CSS 视口、125% DPI、`zoomSide` 130、右栏关闭）：
+
+```
+frame.scrollWidth - frame.clientWidth = 28
+frame.scrollLeft = 28  →  _sidebarCol.getBoundingClientRect().left = -28
+之后点击会话、等 900ms 再测：scrollLeft 仍是 28，侧栏仍在 -28
+```
+
+把插件的两张样式表移除后，同一帧的溢出立刻变成 0，确认来源是插件 CSS 而不是宿主。再按规则块二分，81 个块里只有 `_rightbarCol::before` 这一块单独就能复现 28px。
+
+### 改动
+
+`lib/client.cyberpunk.js`：两个角标规则改为只在外框不带 `data-rightbar-collapsed` 时绘制。
+
+```css
+body[data-easy-pack="cyberpunk"]:not(.easy-off-hazard) [class*='_frame']:not([data-rightbar-collapsed]) [class*='_rightbarCol']::before { … }
+body[data-easy-pack="cyberpunk"]:not(.easy-off-hazard) [class*='_frame']:not([data-rightbar-collapsed]) [class*='_rightbarCol']::after { … }
+```
+
+`data-rightbar-collapsed` 是宿主自己在 `AppFrame.tsx` 里按 `cols.rightbar === 0` 打的标记，不是新增的状态。右栏打开时角标照常绘制，外观不变。
+
+### 验证
+
+- 隔离 profile + 无头 Chromium 走 CDP 实测：修复后 `frameOver = 0`，强制写 `scrollLeft = 28` 后读回仍是 0，侧栏恒为 `left: 0`；连续 6 次切换会话无位移。
+- 右栏打开（360px）时 `::before` / `::after` 的 `content` 仍为 `""`，角标正常。
+- `scripts/check.mjs` 1434 条断言，0 失败（新增 3 条守卫）。
+- `scripts/mutate-03617.mjs` 5/5 CAUGHT：任一角标去掉 gate、gate 取反、gate 写错标记、直接删掉角标，都会被断言拦住。
+
 ## 0.36.16
 
 按「残留审查」的汇报做清理，不改运行时行为。

@@ -24,8 +24,8 @@ const MUTATIONS = [
 	{
 		name: "the host label is left visible under the custom copy",
 		file: HUB,
-		from: "\"body[data-easy-think-copy=\\\"on\\\"] [data-chat-running] [class*=\\\"runningText\\\"] > * {\",\n\t\t\t\t\"  display: none !important;\",\n\t\t\t\t\"}",
-		to: "\"body[data-easy-think-copy=\\\"on\\\"] [data-chat-running] [class*=\\\"runningText\\\"] > * {\",\n\t\t\t\t\"  display: initial !important;\",\n\t\t\t\t\"}",
+		from: "\"body[data-easy-think-copy=\\\"on\\\"] [data-chat-running] [class*=\\\"runningText\\\"] {\",\n\t\t\t\t\"  visibility: hidden;\",",
+		to: "\"body[data-easy-think-copy=\\\"on\\\"] [data-chat-running] [class*=\\\"runningText\\\"] {\",\n\t\t\t\t\"  visibility: visible;\",",
 	},
 
 	{
@@ -74,15 +74,15 @@ const MUTATIONS = [
 		to: "\"body[data-easy-think-copy=\\\"off\\\"] [data-chat-running] [class*=\\\"runningText\\\"][data-easy-copy-ready] {\",\n\t\t\t\t\"  visibility: visible;\","
 	},
 	{
-		name: "the observer is pinned to one row again",
+		name: "the observer is pinned back to the whole document",
 		file: HUB,
-		from: "const target = document.body !== null && document.body !== undefined\n\t\t\t\t\t? document.body\n\t\t\t\t\t: document.documentElement;",
-		to: "const target = document.querySelector(\"[data-chat-running]\");"
+		from: "\t\t\t\tobserver.observe(row, {\n\t\t\t\t\tsubtree: true,\n\t\t\t\t\tcharacterData: true,",
+		to: "\t\t\t\tobserver.observe(document.body, {\n\t\t\t\t\tsubtree: true,\n\t\t\t\t\tcharacterData: true,"
 	},
 	{
 		name: "the observer is not throttled",
 		file: HUB,
-		from: "\t\t\t\t\tif (typeof requestAnimationFrame === \"function\") {\n\t\t\t\t\t\tqueued = requestAnimationFrame(flush);\n\t\t\t\t\t} else {\n\t\t\t\t\t\tqueued = setTimeout(flush, 0);\n\t\t\t\t\t}",
+		from: "\t\t\t\t\tif (typeof requestAnimationFrame === \"function\") {\n\t\t\t\t\t\tqueuedIsTimeout = false;\n\t\t\t\t\t\tqueued = requestAnimationFrame(flush);\n\t\t\t\t\t} else {\n\t\t\t\t\t\tqueuedIsTimeout = true;\n\t\t\t\t\t\tqueued = setTimeout(flush, 0);\n\t\t\t\t\t}",
 		to: "\t\t\t\t\tflush();"
 	},
 	{

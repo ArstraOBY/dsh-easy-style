@@ -9,10 +9,46 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import vm from "node:vm";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 const HUB = readFileSync(join(ROOT, "lib", "client.js"), "utf8");
 const PY = "C:\\Users\\neko9\\.dsh\\dsh-runtimes\\dsh-primary-runtime\\dependencies\\python\\python.exe";
+
+function sourceConstants(src, names) {
+	const found = names.map((name) => {
+		const match = new RegExp("\\bconst\\s+" + name + "\\s*=").exec(src);
+		if (match === null) throw new Error("missing declaration for " + name);
+		return { name, at: match.index };
+	}).sort((a, b) => a.at - b.at);
+	const blocks = found.map(({ name, at }) => {
+		let depth = 0;
+		let quote = "";
+		for (let i = at; i < src.length; i += 1) {
+			const ch = src[i];
+			const next = src[i + 1];
+			if (quote !== "") {
+				if (ch === "\\") i += 1;
+				else if (ch === quote) quote = "";
+				continue;
+			}
+			if (ch === "'" || ch === '"' || ch === "`") { quote = ch; continue; }
+			if (ch === "/" && next === "/") { i = src.indexOf("\n", i) - 1; continue; }
+			if (ch === "/" && next === "*") {
+				const end = src.indexOf("*/", i + 2);
+				if (end === -1) throw new Error("unterminated comment in " + name);
+				i = end + 1;
+				continue;
+			}
+			if ("([{".includes(ch)) depth += 1;
+			else if (")]}".includes(ch)) depth -= 1;
+			else if (ch === ";" && depth === 0) return src.slice(at, i + 1);
+		}
+		throw new Error("unterminated declaration for " + name);
+	});
+	const code = "(() => {\n" + blocks.join("\n") + "\nreturn {" + names.join(", ") + "};\n})()";
+	return vm.runInNewContext(code, Object.create(null), { timeout: 1000 });
+}
 
 const browsers = [
 	"C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
@@ -40,21 +76,14 @@ function hubSheet() {
 	}
 	if (end === -1) return null;
 	const literal = HUB.slice(bodyStart + 1, end);
-	const sandbox = Object.create(null);
-	sandbox.packCardCss = () => "";
-	// The stylesheet now references PLATE_ID; supply it the way the hub does.
-	sandbox.PLATE_ID = "easy-plate-layer";
 	try {
-		// 界面不透明度 (0.25.0) builds its selector from SHELL_FRAME_SELECTOR; an
-		// undefined reference here makes the whole sheet unextractable.
-		return Function("packCardCss", "PLATE_ID", "PERSONAL_EXEMPT", "SHELL_FRAME_SELECTOR", "return [" + literal + "]")(sandbox.packCardCss, sandbox.PLATE_ID, "pre, code, kbd, samp, textarea, [contenteditable], [class*='monaco']", "[class*='_frame']:has(> [class*='_sidebarCol'])")
+		const constants = sourceConstants(HUB, [
+			"PLATE_ID", "PERSONAL_EXEMPT", "SHELL_FRAME_SELECTOR", "POPUP_HOST_MATCH", "POPUP_SURFACE_MATCH", "POPUP_HOST_EXEMPT"
+		]);
+		return vm.runInNewContext("[" + literal + "]", constants, { timeout: 1000 })
 			.join("\n").replace(/\}\s*,/g, "}");
 	} catch (error) {
-		let tail = "";
-		try {
-			tail = String(error && error.message);
-		} catch (e) { /* ignore */ }
-		console.log("  (sheet extraction failed: " + tail.slice(0, 120) + ")");
+		console.error("probe-cardart: stylesheet extraction failed: " + error.message);
 		return null;
 	}
 }

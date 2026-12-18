@@ -100,20 +100,20 @@ const MUTATIONS = [
 	{
 		name: "the warm-up is never called",
 		file: HUB,
-		from: "\t\t\twarmUp();\n\t\t\tboot();",
-		to: "\t\t\tboot();"
+		from: "\t\t\t\twarmUp();\n\t\t\t\tboot();",
+		to: "\t\t\t\tboot();"
 	},
 	{
 		name: "the warm-up runs after boot",
 		file: HUB,
-		from: "\t\t\twarmUp();\n\t\t\tboot();",
-		to: "\t\t\tboot();\n\t\t\twarmUp();"
+		from: "\t\t\t\twarmUp();\n\t\t\t\tboot();",
+		to: "\t\t\t\tboot();\n\t\t\t\twarmUp();"
 	},
 	{
 		name: "the warm-up ignores the enabled switch",
 		file: HUB,
-		from: "if (base.enabled !== true) return;",
-		to: "if (false) return;"
+		from: "if (warmed || disposed || !wallEnabled()) return;",
+		to: "if (warmed || disposed) return;"
 	},
 	{
 		name: "the warm-up skips the Wallpaper Engine source",

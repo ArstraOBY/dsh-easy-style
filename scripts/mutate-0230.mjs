@@ -27,8 +27,8 @@ const MUTATIONS = [
 	},
 	{
 		name: "the folder scan goes back to one fixed name",
-		from: "\t\treturn readdirSync(STARTUP_DIR).filter(looksLikeDshName);",
-		to: "\t\treturn existsSync(shortcutPath()) ? [SHORTCUT_NAME] : [];"
+		from: "\t\tconst names = (await readdirAsync(STARTUP_DIR)).filter(looksLikeDshName).sort((a, b) => a.localeCompare(b));",
+		to: "\t\tconst names = existsSync(shortcutPath()) ? [SHORTCUT_NAME] : [];"
 	},
 	{
 		name: "a name that is not even a .lnk counts as an entry",
@@ -52,7 +52,7 @@ const MUTATIONS = [
 	},
 	{
 		name: "the created shortcut is never read back",
-		from: "\tconst index = readShortcutIndex();\n\tconst created = index === null",
+		from: "\tconst index = await readShortcutIndex();\n\tconst created = index === null",
 		to: "\tconst index = null;\n\tconst created = index === null"
 	},
 	{
@@ -62,13 +62,13 @@ const MUTATIONS = [
 	},
 	{
 		name: "the snapshot stops shipping the folder",
-		from: "\t\tshortcuts: ownedShortcutNames(),",
-		to: "\t\tshortcuts: [],"
+		from: "\t\tshortcuts,\n",
+		to: "\t\tshortcuts: [],\n"
 	},
 	{
 		name: "the switch counts a decoy name as an entry",
-		from: "\treturn ownedShortcutNames().length > 0;",
-		to: "\treturn dshShortcutNames().length > 0;"
+		from: "\treturn (await ownedShortcutNames()).length > 0;",
+		to: "\treturn (await dshShortcutNames()).length > 0;"
 	},
 	{
 		name: "a leftover that was never a candidate is reported as a failure",
@@ -77,7 +77,7 @@ const MUTATIONS = [
 	},
 	{
 		name: "boot no longer repairs a stale entry",
-		from: "\tif (isWin && state.managed === true && state.autoStart === false && shortcutExists()) {",
+		from: "\tif (isWin && state.managed === true && state.autoStart === false) {",
 		to: "\tif (false) {"
 	},
 	{

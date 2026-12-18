@@ -23,8 +23,8 @@ const MUTATIONS = [
 	},
 	{
 		name: "the diagnostic never runs",
-		from: '\t\t\twriteThinkDiag("applyThink");\n\t\t}',
-		to: "\t\t}"
+		from: '\t\t\twriteThinkDiag("applyThink");\n\t\t\tif (THINK_WAKE !== null) THINK_WAKE();\n\t\t}',
+		to: "\t\t\tif (THINK_WAKE !== null) THINK_WAKE();\n\t\t}"
 	},
 	{
 		name: "the diagnostic stops writing to storage",

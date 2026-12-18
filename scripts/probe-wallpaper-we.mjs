@@ -53,7 +53,7 @@ const { findWallpaperEngine, scanWeProjects, __test__ } = await import("../lib/w
 const hostMod = await import("../lib/wallpaper.js");
 
 // ── 1. discovery ────────────────────────────────────────────────
-const found = findWallpaperEngine();
+const found = await findWallpaperEngine();
 assert("WE discovery reports whether an install exists", typeof found.ok === "boolean");
 
 if (found.ok) {
@@ -70,7 +70,7 @@ if (found.ok) {
 // ── 2. the scanner ──────────────────────────────────────────────
 const minted = [];
 const dirs = [];
-const scanned = scanWeProjects({
+const scanned = await scanWeProjects({
 	mint: (path, mime, size) => { const t = "m" + minted.length; minted.push({ path, mime, size }); return t; },
 	mintDir: (dir) => { const t = "d" + dirs.length; dirs.push(dir); return t; },
 	limit: 400
@@ -169,23 +169,36 @@ assert("the host registers the wallpaper prefix", handler !== null);
 
 function call(method, url) {
 	const chunks = [];
-	const res = {
-		statusCode: 0,
-		headers: {},
-		setHeader(k, v) { this.headers[k.toLowerCase()] = v; },
-		end(body) { if (body !== undefined) chunks.push(Buffer.from(body)); },
-		destroy() {},
-		write(chunk) { chunks.push(Buffer.from(chunk)); },
-		on() {}, once() {}, emit() {},
-		pipeFrom() {}
-	};
-	const req = { method, url, headers: {} };
-	handler(req, res);
-	return { res, body: Buffer.concat(chunks) };
+	return new Promise((resolve) => {
+		let done = false;
+		const finish = () => {
+			if (done) return;
+			done = true;
+			resolve({ res, body: Buffer.concat(chunks) });
+		};
+		const res = {
+			statusCode: 0,
+			headers: {},
+			headersSent: false,
+			writableEnded: false,
+			setHeader(k, v) { this.headers[k.toLowerCase()] = v; },
+			end(body) {
+				if (body !== undefined) chunks.push(Buffer.from(body));
+				this.writableEnded = true;
+				finish();
+			},
+			destroy() { this.writableEnded = true; finish(); },
+			write(chunk) { chunks.push(Buffer.from(chunk)); return true; },
+			on() {}, once() {}, emit() {},
+			pipeFrom() {}
+		};
+		const req = { method, url, headers: {} };
+		handler(req, res);
+	});
 }
 
 if (handler !== null) {
-	const we = call("GET", "/easy/wallpaper/we");
+	const we = await call("GET", "/easy/wallpaper/we");
 	let payload = null;
 	try { payload = JSON.parse(we.body.toString("utf8")); } catch (error) { payload = null; }
 	assert("the WE route answers JSON", payload !== null);
@@ -209,7 +222,7 @@ if (handler !== null) {
 		assert("a real web entry exposes a 24-hex folder token",
 			/^[0-9a-f]{24}$/.test(token), token);
 
-		const good = call("GET", "/easy/wallpaper/web/" + token + "/" + realWeb.webFile);
+		const good = await call("GET", "/easy/wallpaper/web/" + token + "/" + realWeb.webFile);
 		assert("the web route serves the project's entry file",
 			good.res.statusCode === 200,
 			"status " + good.res.statusCode);
@@ -220,14 +233,14 @@ if (handler !== null) {
 		// The URL parser collapses a literal `..`, so this one is stopped
 		// before serveWeb ever sees it. Still worth asserting: the route must
 		// not answer 200 for it.
-		const up = call("GET", "/easy/wallpaper/web/" + token + "/../../../windows/win.ini");
+		const up = await call("GET", "/easy/wallpaper/web/" + token + "/../../../windows/win.ini");
 		assert("the web route refuses a parent-directory walk",
 			up.res.statusCode === 403 || up.res.statusCode === 404,
 			"status " + up.res.statusCode);
 
 		// The encoded form survives URL parsing and lands in serveWeb, which is
 		// where the resolve() guard has to catch it.
-		const encoded = call("GET", "/easy/wallpaper/web/" + token + "/..%2f..%2f..%2fwindows%2fwin.ini");
+		const encoded = await call("GET", "/easy/wallpaper/web/" + token + "/..%2f..%2f..%2fwindows%2fwin.ini");
 		assert("the web route refuses an encoded parent-directory walk",
 			encoded.res.statusCode === 403 || encoded.res.statusCode === 404,
 			"status " + encoded.res.statusCode);
@@ -236,12 +249,12 @@ if (handler !== null) {
 		// The URL parser collapses the `..` here, so the token itself becomes
 		// malformed and the route answers 400 — any refusal is correct, only
 		// 200 would be a leak.
-		const exe = call("GET", "/easy/wallpaper/web/" + token + "/../wallpaper64.exe");
+		const exe = await call("GET", "/easy/wallpaper/web/" + token + "/../wallpaper64.exe");
 		assert("the web route refuses a path outside the folder",
 			exe.res.statusCode !== 200,
 			"status " + exe.res.statusCode);
 
-		const badToken = call("GET", "/easy/wallpaper/web/notatoken/index.html");
+		const badToken = await call("GET", "/easy/wallpaper/web/notatoken/index.html");
 		assert("the web route validates its folder token", badToken.res.statusCode === 400,
 			"status " + badToken.res.statusCode);
 	} else {

@@ -28,8 +28,8 @@ const MUTATIONS = [
 	},
 	{
 		name: "the plain cap is deleted along with the growing one",
-		from: '"body:not([data-easy-think=\\\"on\\\"]) [data-chat-running] [class*=\\\"runningContent\\\"] {",',
-		to: '"[data-chat-running] [class*=\\\"runningContent\\\"] {",'
+		from: '"body[data-easy-think-copy=\\"on\\"] [data-chat-running] [class*=\\"runningContent\\"] {",',
+		to: '"[data-chat-running] [class*=\\"runningContent\\"] {",'
 	}
 ];
 

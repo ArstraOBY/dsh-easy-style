@@ -58,8 +58,8 @@ const MUTATIONS = [
 	{
 		name: "a 100% interface never drops the tint rule",
 		file: "lib/client.js",
-		from: "\t\t\tif (value < 100) host.setAttribute(\"data-easy-ui\", \"on\");\n\t\t\telse host.removeAttribute(\"data-easy-ui\");",
-		to: "\t\t\thost.setAttribute(\"data-easy-ui\", \"on\");",
+		from: "if (value < 100) {\n\t\t\t\thost.setAttribute(\"data-easy-ui\", \"on\");\n\t\t\t\tif (!SURFACE_SCAN.active) startSurfaceSweep();\n\t\t\t} else {\n\t\t\t\thost.removeAttribute(\"data-easy-ui\");\n\t\t\t\tstopSurfaceSweep(true);\n\t\t\t}",
+		to: "host.setAttribute(\"data-easy-ui\", \"on\");\n\t\t\tif (!SURFACE_SCAN.active) startSurfaceSweep();",
 		scripts: ["scripts/check.mjs"]
 	},
 	{

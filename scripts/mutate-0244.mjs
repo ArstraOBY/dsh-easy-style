@@ -82,13 +82,6 @@ const MUTATIONS = [
 		from: "\t\t\t\tsweepDuplicates();\n",
 		to: "",
 		scripts: ["scripts/check.mjs"]
-	},
-	{
-		name: "the cyberpunk HUD stops adopting its predecessor",
-		file: "lib/client.cyberpunk.js",
-		from: "\t\t\tconst existingHud = document.getElementById(\"easy-cp-hud\");\n",
-		to: "\t\t\tconst existingHud = null;\n",
-		scripts: ["scripts/check.mjs"]
 	}
 ];
 
