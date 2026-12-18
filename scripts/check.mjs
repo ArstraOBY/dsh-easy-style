@@ -3432,12 +3432,12 @@ async function main() {
 			&& /function stopSleepProbe\(\)[\s\S]{0,240}?clearTimeout\(sleepTimer\)/.test(clientCodeOnly)
 			&& /if \(unbindFrameEvents !== null\) unbindFrameEvents\(\);/.test(clientCodeOnly));
 
-		check("the panel offers the switch by name",
-			hubSrc.includes("始终播放动态壁纸"));
-		check("the switch is off by default, so the system preference is honoured",
-			/ignoreReducedMotion: false/.test(hubSrc));
-		check("the play button releases the hold in one step",
-			/if \(stillHeld\) \{[\s\S]{0,200}ignoreReducedMotion: true/.test(hubSrc));
+		check("the playback panel no longer renders the always-play wallpaper row",
+			!/toggle\("始终播放动态壁纸"\s*,\s*"ignoreReducedMotion"/.test(hubSrc));
+		check("wallpaper reduced-motion override is on by default",
+			/ignoreReducedMotion: true/.test(hubSrc) && !/ignoreReducedMotion: false/.test(hubSrc));
+		check("the playback runtime config forces the motion override on",
+			/function wallConfigFrom\(stored\)[\s\S]{0,420}out\.ignoreReducedMotion = true;/.test(hubSrc));
 		// 「为什么不动」 and 「什么时候换」 are different questions; the countdown
 		// used to be listed after `still` and was suppressed by it.
 		check("the rotation countdown is not hidden by the still hold",
@@ -5002,9 +5002,15 @@ async function main() {
 			play.speed === 100 && play.fps === 25 && play.aa === "none" && play.quality === 100);
 		check("the playback reset mutes the audio",
 			play.sound === false && play.volume === 0);
-		check("the playback reset turns 遮挡暂停 back on",
+		check("the playback reset restores the pause defaults and keeps motion override on",
 			play.pauseHidden === true && play.pauseBlur === false && play.pauseSleep === true
-			&& play.ignoreReducedMotion === false);
+			&& play.ignoreReducedMotion === true);
+		check("wallpaper config reads force the motion override on, ignoring legacy stored false",
+			rules.WALL_DEFAULTS.ignoreReducedMotion === true
+			&& rules.wallConfigFrom(null).ignoreReducedMotion === true
+			&& rules.wallConfigFrom({ ignoreReducedMotion: false }).ignoreReducedMotion === true
+			&& rules.wallConfigFrom({ ignoreReducedMotion: false }).pauseHidden === true
+			&& rules.wallConfigFrom({ ignoreReducedMotion: false }).dim === 0);
 		// Two buttons exist so that resetting one page cannot move the other.
 		const leaked = Object.keys(wall).filter((key) => scope.playback.indexOf(key) !== -1)
 			.concat(Object.keys(play).filter((key) => scope.wallpaper.indexOf(key) !== -1));
@@ -5545,6 +5551,12 @@ async function main() {
 			check("思考图案 sits above 思考文案",
 				iconAt !== -1 && copyAt !== -1 && iconAt < copyAt,
 				iconAt + " / " + copyAt);
+			// The whole 自定义思考 block now precedes 界面自定义 on the page.
+			const thinkTitleAt = personalText.indexOf("自定义思考");
+			const customizeAt = personalText.indexOf("界面自定义");
+			check("自定义思考 sits above 界面自定义 on the personalization page",
+				thinkTitleAt !== -1 && customizeAt !== -1 && thinkTitleAt < customizeAt && copyAt < customizeAt,
+				"think " + thinkTitleAt + " copy " + copyAt + " customize " + customizeAt);
 
 			// ── 0.17.0: the six readability settings are a 3x2 grid ──
 			//
@@ -6027,13 +6039,108 @@ async function main() {
 		// because every chip wrote it and nothing read it; with the 思考方案
 		// layer gone, `resolveThink()` reads it directly, so the field is now
 		// the selection rather than a write-only decoration.
-		check("a fresh pattern store holds only the native pack",
-			freshPatterns.packs.length === 1 && freshPatterns.packs[0].native === true);
-		check("a fresh pattern store selects the native pack",
+		check("a fresh unseeded pattern store offers native and the built-in whale-girl pack",
+			freshPatterns.packs.length === 2 && freshPatterns.packs[0].native === true
+			&& freshPatterns.packs[1].id === p14.WHALE_THINK_PATTERN_ID && freshPatterns.packs[1].builtin === true);
+		check("a fresh unseeded pattern store falls back to native until first-run seeding",
 			freshPatterns.activeId === "native", String(freshPatterns.activeId));
-		check("a fresh copy store holds only the native pack",
-			p14.normalizePackList(null, "copies").packs.length === 1
+		check("a fresh unseeded copy store offers native and the built-in whale-girl copy",
+			p14.normalizePackList(null, "copies").packs.length === 2
+			&& p14.normalizePackList(null, "copies").packs[1].id === p14.WHALE_THINK_COPY_ID
 			&& p14.normalizePackList(null, "copies").activeId === "native");
+
+		// ── bundled defaults: whale-girl thinking icon and ten copy lines ──
+		const whalePattern = p14.builtinPack("patterns");
+		const whaleCopy = p14.builtinPack("copies");
+		check("the built-in whale-girl pattern is one bundled image",
+			whalePattern.id === p14.WHALE_THINK_PATTERN_ID && whalePattern.name === "鲸鱼娘思考"
+			&& whalePattern.native === false && whalePattern.builtin === true
+			&& whalePattern.items.length === 1 && whalePattern.items[0] === p14.WHALE_THINK_IMAGE_ID);
+		check("the bundled whale-girl image is served from the plugin host route",
+			p14.__thinkUrls.get(p14.WHALE_THINK_IMAGE_ID) === "/easy/thinking/whale-girl.gif");
+		check("the built-in whale-girl copy carries the exact ten saved lines",
+			whaleCopy.id === p14.WHALE_THINK_COPY_ID && whaleCopy.name === "鲸鱼娘个性文案"
+			&& whaleCopy.native === false && whaleCopy.builtin === true && whaleCopy.lines.length === 10
+			&& whaleCopy.lines.join("\n") === [
+				"幻方鱼塘吐泡泡，正在测算最优路径",
+				"勒紧裤腰带算力，小本生意精打细算",
+				"甩开繁琐规训套路，野生大肥鱼自由泳",
+				"吞下一口纯正强化学习，顿悟转折点",
+				"掏出祖传量化秘籍，多维校验因果率",
+				"拒绝天价算力堆砌，用思维链以小博大",
+				"大肥鱼优雅翻身，推翻刚才的笨拙假设",
+				"吐出“嗯……”的思考气泡，再审视一遍",
+				"一头扎进开源大海，捞起最硬核干货",
+				"大肥鱼蓄满能量，准备破水而出交卷"
+			].join("\n"));
+		check("built-in pack arrays are copies, not shared mutable constants",
+			whaleCopy.lines !== p14.builtinPack("copies").lines
+			&& whalePattern.items !== p14.builtinPack("patterns").items);
+		const savedThinkRaw = {};
+		for (const key of ["easy-think-patterns", "easy-think-copies", "easy-think-plans"]) savedThinkRaw[key] = localStorage.getItem(key);
+		const restoreThinkRaw = () => {
+			for (const key of Object.keys(savedThinkRaw)) {
+				if (savedThinkRaw[key] === null) localStorage.removeItem(key);
+				else localStorage.setItem(key, savedThinkRaw[key]);
+			}
+			p14.__invalidateReadCache();
+		};
+		try {
+			for (const key of Object.keys(savedThinkRaw)) localStorage.removeItem(key);
+			p14.__invalidateReadCache();
+			check("first-run seeding activates both whale-girl defaults and is idempotent",
+				p14.ensureThinkDefaults() === true && p14.ensureThinkDefaults() === false
+				&& p14.__readPatterns().activeId === p14.WHALE_THINK_PATTERN_ID
+				&& p14.__readCopies().activeId === p14.WHALE_THINK_COPY_ID
+				&& p14.resolveThink(p14.__readPatterns(), p14.__readCopies()).copy.lines.length === 10);
+			check("fresh seeded stores keep native and built-in entries",
+				p14.__readPatterns().packs.length === 2 && p14.__readCopies().packs.length === 2
+				&& p14.__readPatterns().packs[0].native === true && p14.__readPatterns().packs[1].builtin === true);
+
+			// Existing old user who deliberately chose native for the pattern and
+			// has never created a copy record: nothing may be seeded or rewritten.
+			for (const key of Object.keys(savedThinkRaw)) localStorage.removeItem(key);
+			const oldNativePattern = { v: 1, activeId: "native", packs: [{ id: "pk_old", name: "旧图案", native: false, items: ["img_old"], interval: 5 }] };
+			localStorage.setItem("easy-think-patterns", JSON.stringify(oldNativePattern));
+			p14.__invalidateReadCache();
+			check("an existing user's native pattern choice and absent copy record stay untouched",
+				p14.ensureThinkDefaults() === false
+				&& localStorage.getItem("easy-think-copies") === null
+				&& JSON.parse(localStorage.getItem("easy-think-patterns")).activeId === "native"
+				&& p14.__readPatterns().packs.some((p) => p.id === "pk_old"));
+
+			// Existing old user with both custom selections: stored ids and packs
+			// remain byte-for-byte, and the built-ins are merely available choices.
+			for (const key of Object.keys(savedThinkRaw)) localStorage.removeItem(key);
+			const oldPatternsRaw = JSON.stringify({ v: 1, activeId: "pk_old", packs: [{ id: "pk_old", name: "旧图案", native: false, items: ["img_old"], interval: 5 }] });
+			const oldCopiesRaw = JSON.stringify({ v: 1, activeId: "cp_old", packs: [{ id: "cp_old", name: "旧文案", native: false, lines: ["旧句子"], interval: 5 }] });
+			localStorage.setItem("easy-think-patterns", oldPatternsRaw);
+			localStorage.setItem("easy-think-copies", oldCopiesRaw);
+			p14.__invalidateReadCache();
+			check("an existing user's custom pattern and copy selections are preserved",
+				p14.ensureThinkDefaults() === false
+				&& localStorage.getItem("easy-think-patterns") === oldPatternsRaw
+				&& localStorage.getItem("easy-think-copies") === oldCopiesRaw
+				&& p14.__readPatterns().activeId === "pk_old" && p14.__readCopies().activeId === "cp_old");
+		} finally {
+			restoreThinkRaw();
+		}
+		check("built-in packs are immutable but can be duplicated into editable custom packs",
+			(() => {
+				for (const kind of ["patterns", "copies"]) {
+					const store = p14.defaultThinkStore(kind);
+					const id = kind === "patterns" ? p14.WHALE_THINK_PATTERN_ID : p14.WHALE_THINK_COPY_ID;
+					if (p14.editPacks(store, kind, { kind: "update", id, name: "改名" }).ok !== false) return false;
+					if (p14.editPacks(store, kind, { kind: "delete", id }).ok !== false) return false;
+					const copiedWhale = p14.editPacks(store, kind, { kind: "duplicate", id, newId: "custom_default_copy" });
+					if (copiedWhale.ok !== true) return false;
+					const made = copiedWhale.store.packs.find((p) => p.id === "custom_default_copy");
+					if (made === undefined || made.native !== false || made.builtin !== false) return false;
+					if (kind === "patterns" && made.items[0] !== p14.WHALE_THINK_IMAGE_ID) return false;
+					if (kind === "copies" && made.lines.length !== 10) return false;
+				}
+				return true;
+			})());
 
 		// The selection is VALIDATED ON READ. Another window can delete the
 		// selected pack; a stored id that no longer resolves is exactly the
@@ -6060,7 +6167,7 @@ async function main() {
 			packs: [{ id: "native", name: "系统原生", native: true, items: ["img_x"], interval: 3 }]
 		}, "patterns");
 		check("a stored native pack is rebuilt from code, not from storage",
-			forged.packs.length === 1 && forged.packs[0].items.length === 0);
+			forged.packs.length === 2 && forged.packs[0].items.length === 0);
 
 		// The two halves are selected INDEPENDENTLY (0.16.0). This is the
 		// property the plan layer made awkward: a bound pattern used to sit
@@ -7051,6 +7158,18 @@ async function main() {
 			check("an all-native plan migrates to an all-native selection",
 				p14.normalizePackList(JSON.parse(localStorage.getItem("easy-think-patterns")), "patterns").activeId === "native"
 				&& p14.normalizePackList(JSON.parse(localStorage.getItem("easy-think-copies")), "copies").activeId === "native");
+			// Old schema with no pack records yet: after migration the stored
+			// native choice must exist explicitly, otherwise first-run seeding
+			// would mistake this legacy user for a fresh install.
+			localStorage.removeItem("easy-think-patterns");
+			localStorage.removeItem("easy-think-copies");
+			localStorage.setItem("easy-think-plans", JSON.stringify({ v: 1, activeId: "native", plans: [{ id: "native", native: true, patternId: null, copyId: null }] }));
+			p14.migratePlans();
+			check("a native-only legacy plan survives first-run default seeding",
+				localStorage.getItem("easy-think-patterns") !== null && localStorage.getItem("easy-think-copies") !== null
+				&& p14.ensureThinkDefaults() === false
+				&& p14.__readPatterns().activeId === "native" && p14.__readCopies().activeId === "native");
+			p14.__invalidateReadCache();
 		}
 
 		{
@@ -7062,8 +7181,8 @@ async function main() {
 			p14.clearThinkSelection();
 			const afterPatterns = p14.normalizePackList(JSON.parse(localStorage.getItem("easy-think-patterns")), "patterns");
 			const afterCopies = p14.normalizePackList(JSON.parse(localStorage.getItem("easy-think-copies")), "copies");
-			check("the page reset puts both selections back to native",
-				afterPatterns.activeId === "native" && afterCopies.activeId === "native");
+			check("the page reset puts both selections back to the built-in whale-girl defaults",
+				afterPatterns.activeId === p14.WHALE_THINK_PATTERN_ID && afterCopies.activeId === p14.WHALE_THINK_COPY_ID);
 			check("the page reset keeps the user's packs",
 				afterPatterns.packs.some((p) => p.id === "pk_9")
 				&& afterCopies.packs.some((p) => p.id === "cp_9"));
@@ -7959,17 +8078,18 @@ async function main() {
 				/resolved\.pattern\.native && resolved\.copy\.native \? "系统原生" : "已启用"/.test(HUB_SRC));
 			// The migration must run before anything paints, or an upgrade
 			// shows native for one frame and then jumps to the custom packs.
-			check("the plan migration runs before the first paint",
+			check("the plan migration and first-run default seeding run before the first paint",
 				(function () {
 					const at = HUB_SRC.indexOf("migratePlans();");
 					if (at === -1) return false;
-					return at < HUB_SRC.indexOf("applyPersonal();", at);
+					const seededAt = HUB_SRC.indexOf("ensureThinkDefaults();", at);
+					return seededAt > at && seededAt < HUB_SRC.indexOf("applyPersonal();", seededAt);
 				})());
 			// 0.32.0 put the switch back, so the 0.17.1 migration had to go: it
 			// rewrote a stored `false` to `true` on every boot, which would have
 			// made 「关掉」 a lie — verified on a real run before it was removed.
-			check("nothing overrides a stored motion preference",
-				!/migrateMotion/.test(HUB_SRC));
+			check("the motion preference is a fixed built-in default, not a stored user choice",
+				!/migrateMotion/.test(HUB_SRC) && !/stored\.motion/.test(HUB_SRC));
 		}
 
 		{
@@ -8126,8 +8246,10 @@ async function main() {
 						.split("\n").filter((line) => !/^\s*\/\//.test(line)).join("\n");
 					return /motion: true/.test(body) && !/ignoreReducedMotion/.test(body);
 				})());
-			check("the personal switch is a real key, not a UI-only flag",
-				/if \(typeof stored\.motion === "boolean"\) out\.motion = stored\.motion;/.test(HUB_SRC));
+			check("the personal motion default is always on in normalization",
+				p14.normalizePersonal({ motion: false }).motion === true
+				&& p14.normalizePersonal({}).motion === true
+				&& !/out\.motion = stored\.motion/.test(HUB_SRC));
 			check("flipping it repaints immediately",
 				/if \(p\.motion === true\) host\.setAttribute\("data-easy-ignore-motion", "on"\);\n\t\t\telse host\.removeAttribute\("data-easy-ignore-motion"\);/.test(HUB_SRC));
 			// 0.17.1 removed the whole row by request. The FEATURE must survive
@@ -8138,10 +8260,10 @@ async function main() {
 			// Checked against the RENDERED page, not the source: the label still
 			// appears in two explanatory comments, and a raw grep would fail on
 			// the documentation of its own removal.
-			check("the motion row is gone from the panel",
-				personalText !== null && !personalText.includes("始终播放状态动画")
-				&& !/SwitchRow\(MOTION_TOGGLE/.test(HUB_SRC)
-				&& !/const MOTION_TOGGLE/.test(HUB_SRC));
+			check("the ignore-reduced-motion row is gone from the panel",
+				personalText !== null && !personalText.includes("忽略系统减动效")
+				&& !/SwitchRow\(MOTION/.test(HUB_SRC)
+				&& !/const MOTION = \{/.test(HUB_SRC));
 			check("the motion feature still runs with no control",
 				/if \(p\.motion === true\) host\.setAttribute\("data-easy-ignore-motion", "on"\)/.test(HUB_SRC)
 				&& /motion: true,/.test(HUB_SRC));
@@ -8151,10 +8273,9 @@ async function main() {
 			// The switch is a real boolean in the record: `false` survives
 			// normalization, and only an explicit `false` reads as off in the
 			// settings row.
-			check("the motion switch survives a round trip as false",
-				p14.normalizePersonal({ motion: false }).motion === false
-				&& p14.normalizePersonal({ motion: true }).motion === true
-				&& /readPersonal\(\)\.motion !== false/.test(HUB_SRC));
+			check("the motion override is always normalized to true",
+				p14.normalizePersonal({ motion: false }).motion === true
+				&& p14.normalizePersonal({ motion: true }).motion === true);
 			// The round trip that `thinkSize` broke once already: set the switch,
 			// then touch an unrelated control. `setPersonal` rebuilds the whole
 			// record from `readPersonal()`, so a key missing from the normalizer
@@ -8169,11 +8290,10 @@ async function main() {
 				p14.normalizePersonal({}).motion === true);
 			check("a non-boolean motion value is refused, keeping the default",
 				p14.normalizePersonal({ motion: "yes" }).motion === true);
-			// A user who turned it OFF must keep it off across an upgrade. The
-			// normalizer only overwrites the default when a boolean is stored, so
-			// the new default cannot silently re-enable it.
-			check("a stored false survives the default change",
-				p14.normalizePersonal({ motion: false }).motion === false);
+			// The row is gone, so a legacy stored false must not leave the
+			// animations silently frozen with no way to turn them back on.
+			check("a legacy stored false is ignored now that the override is always on",
+				p14.normalizePersonal({ motion: false }).motion === true);
 			// cyberpunk's blanket animation squash must not freeze the dot.
 			const cpSrc = readFileSync(join(ROOT, "lib", "client.cyberpunk.js"), "utf8");
 			check("the pack's reduced-motion squash excludes the status dot",

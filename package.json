@@ -1,6 +1,6 @@
 {
   "name": "dsh-easy-style",
-  "version": "0.36.18",
+  "version": "0.36.19",
   "description": "Two style packs, dynamic wallpapers, zoom, readability controls, and Windows desktop conveniences for the DeepSeek Harness Web UI.",
   "type": "module",
   "main": "lib/index.js",
@@ -72,7 +72,7 @@
     "check:static": "node scripts/check.mjs",
     "check:probe": "node scripts/probe-system-host.mjs && node scripts/probe-tokens.mjs && node scripts/probe-zoom.mjs && node scripts/probe-scheme.mjs && node scripts/probe-cards.mjs && node scripts/probe-cardart.mjs && node scripts/probe-sweep.mjs && node scripts/probe-cyberpunk.mjs && node scripts/probe-plate.mjs && node scripts/probe-remount.mjs && node scripts/probe-ui-layout.mjs && node scripts/probe-ui-cascade.mjs && node scripts/probe-wallpaper-host.mjs && node scripts/probe-wallpaper-client.mjs && node scripts/probe-wallpaper-we.mjs && node scripts/probe-wallpaper-chunk.mjs && node scripts/probe-field.mjs && node scripts/probe-wallpaper-caption.mjs && node scripts/probe-rotation-live.mjs && node scripts/probe-wallpaper-p0.mjs",
     "check:live": "node scripts/probe-live.mjs",
-    "check:mutate": "node scripts/mutate-0150.mjs && node scripts/mutate-0151.mjs && node scripts/mutate-0152.mjs && node scripts/mutate-0153.mjs && node scripts/mutate-0154.mjs && node scripts/mutate-0155.mjs && node scripts/mutate-0156.mjs && node scripts/mutate-0157.mjs && node scripts/mutate-0158.mjs && node scripts/mutate-0159.mjs && node scripts/mutate-01510.mjs && node scripts/mutate-01511.mjs && node scripts/mutate-01512.mjs && node scripts/mutate-0230.mjs && node scripts/mutate-0240.mjs && node scripts/mutate-0241.mjs && node scripts/mutate-0242.mjs && node scripts/mutate-0243.mjs && node scripts/mutate-0244.mjs && node scripts/mutate-0250.mjs && node scripts/mutate-0251.mjs && node scripts/mutate-0252.mjs && node scripts/mutate-03617.mjs && node scripts/mutate-p0.mjs && node scripts/mutate-p1.mjs",
+    "check:mutate": "node scripts/mutate-0150.mjs && node scripts/mutate-0151.mjs && node scripts/mutate-0152.mjs && node scripts/mutate-0153.mjs && node scripts/mutate-0154.mjs && node scripts/mutate-0155.mjs && node scripts/mutate-0156.mjs && node scripts/mutate-0157.mjs && node scripts/mutate-0158.mjs && node scripts/mutate-0159.mjs && node scripts/mutate-01510.mjs && node scripts/mutate-01511.mjs && node scripts/mutate-01512.mjs && node scripts/mutate-0230.mjs && node scripts/mutate-0240.mjs && node scripts/mutate-0241.mjs && node scripts/mutate-0242.mjs && node scripts/mutate-0243.mjs && node scripts/mutate-0244.mjs && node scripts/mutate-0250.mjs && node scripts/mutate-0251.mjs && node scripts/mutate-0252.mjs && node scripts/mutate-03617.mjs && node scripts/mutate-p0.mjs && node scripts/mutate-p1.mjs && node scripts/mutate-think-defaults.mjs",
     "check:cjk": "node scripts/cjk-inventory.mjs",
     "check:wallpaper": "node scripts/probe-wallpaper-host.mjs && node scripts/probe-wallpaper-client.mjs && node scripts/probe-wallpaper-thumb.mjs && node scripts/probe-wallpaper-e2e.mjs && node scripts/probe-wallpaper-we.mjs && node scripts/probe-wallpaper-chunk.mjs && node scripts/probe-wallpaper-caption.mjs && node scripts/probe-rotation-live.mjs && node scripts/probe-motion-live.mjs",
     "check:live-motion": "node scripts/probe-motion-live.mjs",
