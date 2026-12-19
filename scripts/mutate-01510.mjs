@@ -47,9 +47,9 @@ const MUTATIONS = [
 		to: "\t\t\tvoid THINK_PLANS_KEY;"
 	},
 	{
-		name: "the migration runs after the first paint instead of before",
-		from: "migratePlans();\n\t\t\t\t// 0.17.1: the motion row is gone, so a stored `false` would be\n\t\t\t\t// unreachable. Rewrite it before anything reads the record.\n\t\t\t\tapplyPersonal();",
-		to: "applyPersonal();\n\t\t\t\t// 0.17.1: the motion row is gone, so a stored `false` would be\n\t\t\t\t// unreachable. Rewrite it before anything reads the record.\n\t\t\t\tmigratePlans();"
+		name: "first-run defaults run after applyPersonal instead of before",
+		from: "ensureThinkDefaults();\n\t\t\t\tapplyPersonal();",
+		to: "applyPersonal();\n\t\t\t\tensureThinkDefaults();"
 	},
 	{
 		name: "a pack write goes back to the render snapshot",

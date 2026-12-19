@@ -21,10 +21,10 @@ const MUTATIONS = [
 		scripts: ["scripts/check.mjs"]
 	},
 	{
-		name: "the loop helper forgets the rotation switch",
+		name: "the loop helper ignores whether a successor is alive",
 		file: "lib/client.wallpaper.js",
-		from: 'return !(advanceMode() === "onEnd" && cfg !== null && cfg.rotate === true);',
-		to: 'return advanceMode() !== "onEnd";',
+		from: 'return aliveIn(rotationList()).length <= 1;',
+		to: 'return false;',
 		scripts: ["scripts/check.mjs"]
 	},
 	{
@@ -35,10 +35,10 @@ const MUTATIONS = [
 		scripts: ["scripts/check.mjs"]
 	},
 	{
-		name: "an ended video with no successor is left on its last frame",
+		name: "an ended sole video calls next instead of replaying itself",
 		file: "lib/client.wallpaper.js",
-		from: 'if (cfg.rotate === true) { next(); return; }',
-		to: 'if (cfg.rotate !== true) return;',
+		from: 'if (cfg.rotate === true && aliveIn(rotationList()).length > 1) { next(); return; }',
+		to: 'if (cfg.rotate === true) { next(); return; }',
 		scripts: ["scripts/check.mjs"]
 	},
 	{

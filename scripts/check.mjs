@@ -1255,7 +1255,7 @@ async function main() {
 		// backgrounds on `data-easy-control` nodes.
 		"--easy-chat-gap", "--easy-ui-a", "--easy-ui-frac",
 		"--easy-ctl-ink-a", "--easy-ctl-accent-fg", "--easy-ctl-neutral-fg", "--easy-ctl-danger-fg", "--easy-ctl-fill", "--easy-ctl-line", "--easy-ctl-glow", "--easy-ctl-thumb",
-		"--easy-ctl-approval-a", "--easy-ctl-approval-card-a", "--easy-ctl-approval-fg"
+		"--easy-ctl-approval-card-a", "--easy-ctl-warn-fg", "--easy-ctl-warning-fill-a", "--easy-ctl-approval-warm-a"
 	]);
 	const referenced = new Set(Array.from(hubCss.matchAll(/var\((--easy-[\w-]+)/g)).map((m) => m[1]));
 
@@ -5164,16 +5164,25 @@ async function main() {
 					&& HUB_SRC.includes("const ACTION_NEUTRAL_PATTERN = /secondary|outline|toolbar|pill|registrytoggle|addbutton|addmore|footaction|move-btn|benefit-btn|solid/;")
 					&& /if \(ACTION_GHOST_PATTERN\.test\(cls\)\) return "ghost";/.test(HUB_SRC)
 					&& /return "ghost";\n\t\t\}/.test(HUB_SRC));
-			check("actions are classified on plugin pages or approval cards, after switches/triggers",
+			check("actions are classified on plugin pages or confirm dialogs, after switches/triggers",
 				(function () {
 					const frameBody = sliceBetween("function paintFrameComponents(frame)", "function paintViewArea(frame)");
 					const pluginAt = frameBody.indexOf('pluginPage: typeof frame.querySelector === "function" && frame.querySelector("[data-composer-input]") === null');
-					const actionAt = frameBody.indexOf("const action = (work.pluginPage === true || inApproval) && exempt");
+					const actionAt = frameBody.indexOf("const action = (work.pluginPage === true || inConfirmDialog) && exempt");
 					const genericAt = frameBody.indexOf("const cs = getComputedStyle(el);");
 					return pluginAt !== -1 && actionAt !== -1 && genericAt !== -1 && actionAt < genericAt
-						&& frameBody.indexOf('const inApproval = typeof el.closest === "function" && el.closest("[data-approval-key]") !== null;', actionAt - 260) !== -1
+						&& frameBody.includes('const inConfirmDialog = typeof el.closest === "function"')
+						&& frameBody.includes('el.closest("[data-approval-key], [data-question-key], [data-plan-review-key]") !== null;')
 						&& /if \(action !== "ghost"\) candidates\.push\(\{ el, action \}\);/.test(frameBody)
 						&& /candidates\.push\(\{ el, control: true \}\)[\s\S]*?const action = \(work\.pluginPage/.test(frameBody);
+				})());
+			check("warning confirmations are scoped to question/plan/approval request roots only",
+				(function () {
+					const classifier = sliceBetween("function actionControlKind(el)", "function surfaceYields(el)");
+					return /if \(ACTION_ACCENT_PATTERN\.test\(cls\) && typeof el\.closest === "function"\) \{/.test(classifier)
+						&& classifier.includes('if (el.closest("[data-approval-key]") !== null) return "approval-allow";')
+						&& classifier.includes('if (el.closest("[data-question-key], [data-plan-review-key]") !== null) return "warning-primary";')
+						&& !classifier.includes("data-risk") && !classifier.includes("data-modal") && !classifier.includes("RiskConfirmation");
 				})());
 			check("fields reuse the neutral tint and markActionControl writes through CONTROL_ATTR",
 				markActionBody.includes('el.setAttribute(CONTROL_ATTR, kind)')
@@ -5182,18 +5191,19 @@ async function main() {
 					&& /if \(fieldLike\)[\s\S]*?return "field";/.test(sliceBetween("function actionControlKind(el)", "function surfaceYields(el)"))
 					&& HUB_SRC.includes('return "field";')
 					&& /if \(candidate\.action\) markActionControl\(candidate\.el, candidate\.action\);/.test(sliceBetween("function paintFrameComponents(frame)", "function paintViewArea(frame)")));
-			// ── approval confirm tier (方案 A) ──────────────────────────
-			// The host ApprovalCard takes over the composer. Its primary allow button
-			// gets a dedicated effective fill (uiAlpha x 3.3 -> 50% at default) and
-			// 8px halo; its card/strip regain translucent semantic surfaces without
-			// touching host radius. Reject stays on the ordinary neutral action rule.
+			// ── warning-orange confirmations (scheme B) & approval tier ──
+			// Conversation question submit/next, plan approve and approval allow use
+			// warning-orange text from explicit request roots. Other dialog primaries
+			// stay on action-accent. Approval keeps its 8px halo + card/strip surfaces.
 			const approvalRules = [];
+			let warningRule;
 			{
 				const re = /([^{}]+)\{([^{}]*)\}/g;
 				let match;
 				while ((match = re.exec(hubCss)) !== null) {
 					const selector = match[1].replace(/\s+/g, " ").trim();
 					if (/\[data-easy-control="approval-(?:allow|card|strip)"\]/.test(selector)) approvalRules.push({ selector, body: match[2].replace(/\s+/g, " ").trim() });
+					if (selector === 'body[data-easy-ui="on"] [data-easy-control="warning-primary"]') warningRule = { selector, body: match[2].replace(/\s+/g, " ").trim() };
 				}
 			}
 			const allowRule = approvalRules.find((rule) => rule.selector === 'body[data-easy-ui="on"] [data-easy-control="approval-allow"]');
@@ -5205,28 +5215,44 @@ async function main() {
 			check("approval layer defines allow/card/strip rules with dedicated tokens",
 				allowRule !== undefined && cardRule !== undefined && stripRule !== undefined,
 				approvalRules.map((rule) => rule.selector).join(" | "));
-			check("approval allow uses the effective confirm tier, 8px halo and approval foreground",
-				allowRule !== undefined
-					&& allowRule.body.includes("var(--easy-ctl-approval-a, 50%)")
-					&& allowRule.body.includes("color: var(--easy-ctl-approval-fg, var(--dsw-alias-label-primary, #f2f4f8)) !important;")
-					&& /0 0 8px color-mix\(in srgb, var\(--dsw-alias-brand-primary, #4d8dff\) var\(--easy-ctl-ink-a, 0%\)/.test(allowRule.body)
-					&& HUB_SRC.includes("const CONTROL_APPROVAL_GAIN = 3.3;")
+			check("warning-primary uses scheme-B orange text, capped brand fill and 5px halo",
+				warningRule !== undefined
+					&& warningRule.body.includes("var(--easy-ctl-warning-fill-a, 15%)")
+					&& warningRule.body.includes("color: var(--easy-ctl-warn-fg, var(--dsw-alias-state-warn-primary, #fbbf24)) !important;")
+					&& /0 0 5px color-mix\(in srgb, var\(--dsw-alias-brand-primary, #4d8dff\) var\(--easy-ctl-ink-a, 0%\)/.test(warningRule.body)
+					&& warningRule.body.indexOf("border-radius") === -1);
+			check("theme-aware signal-orange tokens cap fills while keeping card gain and slider ink",
+				HUB_SRC.includes('const CONTROL_WARN_FG_DARK = "#ff9c55";')
+					&& HUB_SRC.includes('const CONTROL_WARN_FG_LIGHT = "#9a3412";')
+					&& HUB_SRC.includes("const CONTROL_WARNING_FILL_MAX = 17;")
+					&& HUB_SRC.includes("const CONTROL_APPROVAL_WARM_DARK_GAIN = 1.07;")
+					&& HUB_SRC.includes("const CONTROL_APPROVAL_WARM_LIGHT_GAIN = 0.67;")
+					&& HUB_SRC.includes("const CONTROL_APPROVAL_WARM_MAX = 24;")
 					&& HUB_SRC.includes("const CONTROL_APPROVAL_CARD_GAIN = 4.8;")
-					&& /const approvalA = Math\.min\(100, Math\.round\(value \* CONTROL_APPROVAL_GAIN\)\);/.test(applyBodyForApproval)
-					&& /const approvalCardA = Math\.min\(100, Math\.round\(value \* CONTROL_APPROVAL_CARD_GAIN\)\);/.test(applyBodyForApproval)
-					&& applyBodyForApproval.includes('host.style.setProperty("--easy-ctl-approval-fg", approvalA >= accentFrom ? fgInverse : fgPrimary);'));
+					&& applyBodyForApproval.includes('host.style.setProperty("--easy-ctl-warn-fg", darkTheme ? CONTROL_WARN_FG_DARK : CONTROL_WARN_FG_LIGHT);')
+					&& /host\.style\.setProperty\("--easy-ctl-warning-fill-a", Math\.min\(CONTROL_WARNING_FILL_MAX, Math\.round\(value\)\) \+ "%"\);/.test(applyBodyForApproval)
+					&& /const approvalWarmGain = darkTheme \? CONTROL_APPROVAL_WARM_DARK_GAIN : CONTROL_APPROVAL_WARM_LIGHT_GAIN;/.test(applyBodyForApproval)
+					&& /host\.style\.setProperty\("--easy-ctl-approval-warm-a", Math\.min\(CONTROL_APPROVAL_WARM_MAX, Math\.round\(value \* approvalWarmGain\)\) \+ "%"\);/.test(applyBodyForApproval)
+					&& /const approvalCardA = Math\.min\(100, Math\.round\(value \* CONTROL_APPROVAL_CARD_GAIN\)\);/.test(applyBodyForApproval));
+			check("approval allow uses warning orange, warm-tint fill, 8px halo with no legacy A tokens",
+				allowRule !== undefined
+					&& allowRule.body.includes("var(--easy-ctl-warn-fg, var(--dsw-alias-state-warn-primary, #fbbf24)) var(--easy-ctl-approval-warm-a, 16%)")
+					&& allowRule.body.includes("color: var(--easy-ctl-warn-fg, var(--dsw-alias-state-warn-primary, #fbbf24)) !important;")
+					&& /0 0 8px color-mix\(in srgb, var\(--easy-ctl-warn-fg, var\(--dsw-alias-state-warn-primary, #fbbf24\)\) var\(--easy-ctl-ink-a, 0%\)/.test(allowRule.body)
+					&& allowRule.body.indexOf("--easy-ctl-approval-a") === -1
+					&& allowRule.body.indexOf("--easy-ctl-approval-fg") === -1);
 			check("approval card/strip restore translucent semantic surfaces with host radius untouched",
 				cardRule !== undefined && stripRule !== undefined
 					&& cardRule.body.includes("var(--dsw-specific-input-major, var(--dsw-alias-bg-layer-2, #1f2023)) var(--easy-ctl-approval-card-a, 72%)")
 					&& cardRule.body.includes("backdrop-filter: blur(8px);")
 					&& stripRule.body.includes("var(--dsw-alias-state-warn-primary, #fbbf24) calc(var(--easy-ctl-ink-a, 0%) * 0.34)")
 					&& cardRule.body.indexOf("border-radius") === -1 && stripRule.body.indexOf("border-radius") === -1);
-			check("approval buttons/surfaces are identified structurally by data-approval-key",
+			check("approval surfaces/buttons are identified structurally by data-approval-key",
 				approvalSurfaceForApproval.includes('el.matches("[data-approval-key] > :first-child")')
 					&& approvalSurfaceForApproval.includes("return \"approval-card\";")
 					&& approvalSurfaceForApproval.includes('el.matches("[data-approval-key] > :first-child > :first-child")')
 					&& approvalSurfaceForApproval.includes("return \"approval-strip\";")
-					&& classifierForApproval.includes('el.closest("[data-approval-key]") !== null && ACTION_ACCENT_PATTERN.test(cls)) return "approval-allow";'));
+					&& classifierForApproval.includes('if (el.closest("[data-approval-key]") !== null) return "approval-allow";'));
 			check("approval surfaces/buttons bypass generic surface marking and are classified before style reads",
 				(function () {
 					const frameBody = sliceBetween("function paintFrameComponents(frame)", "function paintViewArea(frame)");

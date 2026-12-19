@@ -32,10 +32,10 @@ const MUTATIONS = [
 		to: "out.activeId = wanted === \"\" ? native.id : wanted;"
 	},
 	{
-		name: "the fresh store no longer selects native",
+		name: "fresh defaults silently select native instead of the built-in whale-girl pack",
 		file: HUB,
-		from: "const out = { v: 1, activeId: native.id, packs: [native] };",
-		to: "const out = { v: 1, packs: [native] };"
+		from: "activeId: kind === \"patterns\" ? WHALE_THINK_PATTERN_ID : WHALE_THINK_COPY_ID,",
+		to: "activeId: \"native\","
 	},
 	{
 		name: "pickPack writes nothing instead of the choice",

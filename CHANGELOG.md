@@ -1,5 +1,22 @@
 # 版本记录
 
+## 0.36.24
+
+### 对话确认按钮 · 警示橙字（方案 B · 信号橙）
+
+- **范围**：只处理对话接管类确认按钮：`QuestionComposer` 的主按钮（文案按流程为「提交」/「提交中…」/「下一题」，共享同一 primary Button，根节点 `[data-question-key]`）、`PlanReviewPanel` 的「同意执行」（根节点 `[data-plan-review-key]`）、`ApprovalCard` 的「允许」（根节点 `[data-approval-key]`，CUA 应用授权复用同一审批卡片插槽）。其他弹窗暂不改：`RiskConfirmation`、`BuildApproval`、`TeamDisableConfirmation`、插件管理、连接器、退出登录、桌面通道解锁等弹窗的主按钮仍保持原 `action-accent` 或宿主原生样式；`QuestionComposer` 的「跳过」与 `PlanReviewPanel` 的「要求修改」保持中性次级样式。
+- **识别与门控**：`actionControlKind()` 对 `ACTION_ACCENT_PATTERN` 命中且位于 `[data-approval-key]` 的按钮返回 `approval-allow`；位于 `[data-question-key], [data-plan-review-key]` 的返回 `warning-primary`。扫描器门控改为 `work.pluginPage === true || inConfirmDialog`，`inConfirmDialog` 同时检查三个稳定请求根节点；因此无论 composer input 是否已卸载，三处按钮都能被命中，而弹窗外的普通主按钮在有 composer input 时保持不动。
+- **方案 B 字色**：新增主题感知警示橙 `CONTROL_WARN_FG_DARK = "#ff9c55"`（深色）与 `CONTROL_WARN_FG_LIGHT = "#9a3412"`（浅色），由 `applyUiAlpha()` 写入 `--easy-ctl-warn-fg`。`warning-primary` 使用 `color: var(--easy-ctl-warn-fg)`，保留现有 15% 品牌填充、1px keyline 与 **5px** 品牌光晕；`approval-allow` 改为同一橙字 + **8px** 橙色光晕。
+- **填充上限与可读性**：为让橙字在所有滑块值下都保持 ≥4.5:1，`warning-primary` 的填充 alpha 取 `min(17%, round(uiAlpha))`（`--easy-ctl-warning-fill-a`）；`approval-allow` 改为同色系暖橙半透明底（深色 `round(uiAlpha×1.07)`、浅色 `round(uiAlpha×0.67)`，上限 `24%`，`--easy-ctl-approval-warm-a`），15% 时为深色 16% / 浅色 10%。`--easy-ctl-ink-a` 的描边/光晕仍随原始滑块升到 96%，不新增 timer/observer/listener，不新增通用 `--easy-ctl-boost`。审批卡/警告条继续沿用 72% 半透底、宿主圆角与 14.28% 警告条；旧方案 A 的 `--easy-ctl-approval-a` / `--easy-ctl-approval-fg` 与 `CONTROL_APPROVAL_GAIN` 已移除。
+- **探针**：新增 `scripts/probe-warning-orange.mjs`（真实 bundle + 宿主请求根节点），验证 Question「提交」与隐藏的「下一题」同为主按钮、Plan「同意执行」、中性次级、其他弹窗主按钮在默认与 composer input 存在两种情况下保持 `action-accent`/不标记、0/15/20/30/60/100 的填充上限与橙字保持、100% 原生恢复。`scripts/probe-approval.mjs` 同步改为 B 方案：15% 深/浅填充、16%/10%、20/30/35 暖橙 alpha 递增与 24% 上限、卡/条/拒绝/100% 原生恢复。
+- **验证**：`check.mjs` 1568→1571 条断言，0 失败；`probe-warning-orange.mjs` 与 `probe-approval.mjs` 均通过，`probe-controls.mjs` 回归通过。新增/改写断言覆盖范围、字色常量、填充上限、旧 A token 移除与 8px/5px 光晕；变异 M400–M410 全部 CAUGHT（M407/M410 在 warning 规则块内唯一定位）。隔离夹具截图为真实 bundle + 真实主题 token 渲染，非真机。
+
+### 多语言 README · npm 打包同步
+
+- `README.md` 加入语言切换栏，新增 `README.en.md`、`README.ja.md`、`README.ko.md`、`README.ru.md`、`README.ar.md`；六个版本统一使用版权署名 `© 2025-2026 @ArstraOBY`。
+- `package.json` 的 `files` 白名单加入五份译文，使 npm 发布包与 GitHub 仓库同时包含六种语言 README。
+- 同步更新 `scripts/mutate-0150.mjs`、`scripts/mutate-01510.mjs` 与 `scripts/mutate-0242.mjs` 中已过期的变异锚点，覆盖新用户内置鲸鱼娘默认项、首次启动默认种子先于 `applyPersonal()`，以及单视频无后继时维持循环/重播的当前契约。
+
 ## 0.36.23
 
 修赛博朋克包发送按钮的呼吸光圈看不清的问题。清宵包一直正常，两包的功能项是同一件东西（`primaryBreath` / `primaryPulse`），差别在实现机制。

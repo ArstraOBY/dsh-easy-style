@@ -1,3 +1,7 @@
+<p align="center">
+  <b>简体中文</b> · <a href="README.en.md">English</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <a href="README.ru.md">Русский</a> · <a href="README.ar.md">العربية</a>
+</p>
+
 # 简单风格 · dsh-easy-style
 
 为 **DeepSeek Harness Web UI** 提供一套可切换的风格框架：两套完整的风格包、动态壁纸与播放控制、全局与分栏缩放、可读性增强，以及 Windows 桌面版的自启动与窗口最大化工具。
@@ -24,10 +28,10 @@
 
 推荐在 DSH Desktop 的插件入口安装：打开 **插件 → 插件市场（Plugin Market）**，搜索「简单风格」或 `dsh-easy-style`，点击安装并启用。安装后在 **设置 → 简单风格** 中使用。
 
-当前版本为 `0.36.23`，对应 npm 包 `dsh-easy-style`。若通过 DSH CLI 安装，请在与桌面端相同的 profile 下执行，并带上确切版本以避免新版本索引延迟：
+当前版本为 `0.36.24`，对应 npm 包 `dsh-easy-style`。若通过 DSH CLI 安装，请在与桌面端相同的 profile 下执行，并带上确切版本以避免新版本索引延迟：
 
 ```sh
-dsh plugin add dsh-easy-style@0.36.23
+dsh plugin add dsh-easy-style@0.36.24
 ```
 
 插件 id 为 `ui-easy-style`，风格包入口位于 **设置 → 简单风格**。更新后刷新或重启 DSH 即可生效。
@@ -59,4 +63,4 @@ dsh plugin add dsh-easy-style@0.36.23
 
 ## 许可证
 
-MIT © 2025-2026 neko9
+MIT © 2025-2026 @ArstraOBY

@@ -272,6 +272,14 @@ Relic 干扰、标签页图标），并把焦点环与发送键提示分别并�
 - **探针矩阵**：`scripts/probe-controls.mjs` 真实深/浅；主验证序列 dark `15,0,30,40,45,60,85,100` + light `15,55,60,90` + dark15 chat门控。断言覆盖各档填充/墨层/thumb、阈值前后 `getComputedStyle().color`、禁用 opacity、幽灵无标记/无 surface、实时 `aria-checked/:checked/aria-pressed/class active` 迁移；`--shot` 出深色 15% 截图、`--shot-light` 出浅色 15% 截图。探针输出 `CONTROL PROBE OK`。
 - **契约**：1555→1556（替换并扩展前景阈值断言）。旧 `applyUiAlpha` 检查切片 900→1800 字节。变异 M200–M204 全红；此轮仅调文字前景与夹具/契约，未改填充透明度、墨层、几何或新增控件类型。真机重载验收、hover/focus 交互态人工验收仍待用户执行。
 
+### 0.36.24：对话确认按钮警示橙字（方案 B · 信号橙）
+
+- **用户拍板**：用户选方案 B（信号橙），并明确“其他弹窗暂时不改”。范围只含三处：`QuestionComposer` 主按钮（`[data-question-key]`，同一按钮文案随流程为提交/提交中/下一题）、`PlanReviewPanel`「同意执行」（`[data-plan-review-key]`）、`ApprovalCard`「允许」（`[data-approval-key]`；CUA 应用授权走同一 `conversation.approval.card` 插槽）。`RiskConfirmation`、`BuildApproval`、`TeamDisableConfirmation`、插件管理/连接器/退出/桌面通道确认等不改；「跳过」「要求修改」「拒绝」保持中性。
+- **代码**：`actionControlKind()` 区分 `approval-allow` 与 `warning-primary`；扫描门控 `inConfirmDialog = closest("[data-approval-key], [data-question-key], [data-plan-review-key]")`，与 `work.pluginPage === true` 并联，输入框存在与否均可命中；普通弹窗 primary 不匹配这些根节点，仍按原 `action-accent`/无标记。新增 `CONTROL_WARN_FG_DARK="#ff9c55"`、`CONTROL_WARN_FG_LIGHT="#9a3412"`、`CONTROL_WARNING_FILL_MAX=17`、`CONTROL_APPROVAL_WARM_DARK_GAIN=1.07`、`CONTROL_APPROVAL_WARM_LIGHT_GAIN=0.67`、`CONTROL_APPROVAL_WARM_MAX=24`，保留 `CONTROL_APPROVAL_CARD_GAIN=4.8`；移除 `CONTROL_APPROVAL_GAIN=3.3`。
+- **运行态 token**：`applyUiAlpha()` 写 `--easy-ctl-warn-fg`（深/浅橙）、`--easy-ctl-warning-fill-a = min(17%, round(value))%`、`--easy-ctl-approval-warm-a = min(24%, round(value×gain))%`，15% 时 warningFillA=15%、warmA 深16%/浅10%；`--easy-ctl-ink-a` 仍按原值升到96%。`runtimeVars` 增补三变量并移除旧 `--easy-ctl-approval-a`/`--easy-ctl-approval-fg`。
+- **CSS**：`[data-easy-control="warning-primary"]` 用品牌 15%级别填充（按 warningFillA 上限） + keyline + 5px 品牌光晕 + 橙色字；`[data-easy-control="approval-allow"]` 用 `--easy-ctl-warn-fg` 色 16%（默认）暖底 + 橙色 keyline/8px 光晕 + 橙字；`approval-card`/`approval-strip` 规则不变；不写圆角、不新增选择器常量、不新增定时器。历史 0.36.23 文档保留旧方案 A 记录，不代表当前代码。
+- **探针与断言**：新增 `scripts/probe-warning-orange.mjs`：D15/L15 校验三按钮均 warning-primary、橙字/填充/5px 光晕，次级中性，其他弹窗 primary=action-accent；DWithComposer 证明三处仍命中而 other 弹窗 primary control=null；0/20/30/60/100 校验 fill cap17、ink96、橙字始终保留、100% 标记清除并恢复原生。更新 `probe-approval.mjs`：15% 深 allow fill#ff9c55@16% / 浅 fill#9a3412@10%，20/30/35 warmA=24/24、13/20/23，全部橙字；check.mjs 1568→1571（3 条新增/改写：范围根节点、token/上限、warning-primary 规则、approval B 规则、旧 A 变量移除等归并）。变异 M400–M410 全部 CAUGHT：橙字常量改值、warning 返回 action-accent、approval allow 误归 warning、三个上限/gain 改值、warning 5px→8px、approval 填充误用旧 `--easy-ctl-approval-a`、删 inConfirmDialog 门控、warning 字色误用 accent-fg；M407/M410 因原锚点跨规则重复，改为在 warning 规则块内唯一替换后验证。运行态输出为隔离夹具证据，真机重载/实际弹窗仍待用户验收。
+
 ### 0.36.23：审批面板「允许」确认档（方案 A）
 
 - **宿主契约**：`dsh-client-ui-approval/src/client/ApprovalCard.tsx` 根节点 `[data-approval-key]`，单子节点为卡片，卡片第一个子节点为警告条；allow 是 primitives `Button variant="primary"`，reject 是 `variant="outline"`。`index.ts` 把 `ApprovalPanel` 注册到 `conversation.composer`（priority 1，pendingInteraction 时接管），原 composer input 被替换；既有 P1-1 action 层在无 composer input 时会按 `pluginPage` 给 allow `action-accent` 15%，这就是用户看到的现状。
@@ -861,7 +869,7 @@ pre, code, kbd, samp, textarea, [contenteditable], [class*='monaco']
 npm run check
 ```
 
-**1. 离线契约检查**（1568 条断言，不需要浏览器）：加载真实的三个 chunk，在 DOM stub 上
+**1. 离线契约检查**（1571 条断言，不需要浏览器）：加载真实的三个 chunk，在 DOM stub 上
 断言样式包导出契约、分组与开关完整性、`api.guard` 的每一个逗号分支、token 契约的双向一致、
 卸载对称性、README 与代码的计数一致、五种重置作用域恰好覆盖每个键一次、
 以及**中心规则里不含任何风格色值**。
@@ -930,7 +938,7 @@ npm run check:cjk -- --write   # 确认无误后写入快照
 
 ### README 自己也被守着一部分
 
-`1568 条断言` 这个数字是断言的一部分：改测试数量必须同步开发文档，否则套件红。
+`1571 条断言` 这个数字是断言的一部分：改测试数量必须同步开发文档，否则套件红。
 这条规则的理由很实在——版本记录里写的每个数都被人读过，写错一次就要重新解释一遍。
 
 但**文字内容本身没有护栏**。这一页曾经被一次 `Set-Content` 重写成 GBK 乱码：把 UTF-8 文件

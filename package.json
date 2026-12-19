@@ -1,6 +1,6 @@
 {
   "name": "dsh-easy-style",
-  "version": "0.36.23",
+  "version": "0.36.24",
   "description": "Two style packs, dynamic wallpapers, zoom, readability controls, and Windows desktop conveniences for the DeepSeek Harness Web UI.",
   "type": "module",
   "main": "lib/index.js",
@@ -18,6 +18,11 @@
     "assets",
     "icon.svg",
     "README.md",
+    "README.en.md",
+    "README.ja.md",
+    "README.ko.md",
+    "README.ru.md",
+    "README.ar.md",
     "LICENSE",
     "cordis.patch.yml"
   ],

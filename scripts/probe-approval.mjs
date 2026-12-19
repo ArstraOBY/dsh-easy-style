@@ -117,7 +117,7 @@ const driver = (uiAlpha, theme, withComposer) => `
   const bodyStyle=document.body.style;
   document.title="RESULT:"+JSON.stringify({
    uiAttr:document.body.getAttribute("data-easy-ui"),
-   vars:{uiA:bodyStyle.getPropertyValue("--easy-ui-a"),inkA:bodyStyle.getPropertyValue("--easy-ctl-ink-a"),approvalA:bodyStyle.getPropertyValue("--easy-ctl-approval-a"),cardA:bodyStyle.getPropertyValue("--easy-ctl-approval-card-a")},
+   vars:{uiA:bodyStyle.getPropertyValue("--easy-ui-a"),inkA:bodyStyle.getPropertyValue("--easy-ctl-ink-a"),warnFg:bodyStyle.getPropertyValue("--easy-ctl-warn-fg"),warningFillA:bodyStyle.getPropertyValue("--easy-ctl-warning-fill-a"),warmA:bodyStyle.getPropertyValue("--easy-ctl-approval-warm-a"),cardA:bodyStyle.getPropertyValue("--easy-ctl-approval-card-a")},
    allow:read("approval-allow"),reject:read("approval-reject"),card:read("approval-card"),strip:read("approval-strip"),chatPlain:read("chat-plain-primary"),errors:errs.slice(0,3)
   });
  }catch(e){document.title="ERR:"+String(e&&e.stack||e);}},1000);
@@ -162,6 +162,7 @@ if (process.argv.includes("--shot-dark") || process.argv.includes("--shot-light"
 const alphaOf = (css) => { if (!css || css === "transparent") return 0; const open = css.indexOf("("), close = css.lastIndexOf(")"); if (open < 0) return 1; const body = css.slice(open + 1, close); if (css.startsWith("color(")) { const slash = body.lastIndexOf("/"); return slash < 0 ? 1 : Number(body.slice(slash + 1).trim()); } const parts = body.split(","); return parts.length >= 4 ? Number(parts[3].trim()) : 1; };
 const channels = (css) => { if (css.startsWith("color(")) { const open = css.indexOf("("), slash = css.lastIndexOf("/"); let body = css.slice(open + 1, slash).trim(); if (body.startsWith("srgb ")) body = body.slice(5).trim(); return body.split(/\s+/).map(Number); } return css.slice(css.indexOf("(") + 1, css.lastIndexOf(")")).split(",").slice(0, 3).map((x) => Number(x) / 255); };
 const colorIs = (css, rgb, alpha) => Math.abs(alphaOf(css) - alpha) < 0.02 && channels(css).every((c, i) => Math.abs(c - rgb[i] / 255) < 0.02);
+const DARK_ORANGE = [255, 156, 85], LIGHT_ORANGE = [154, 52, 18];
 const DARK_BRAND = [249, 250, 251], DARK_NEUTRAL = [207, 211, 214], DARK_CARD = [31, 32, 35], DARK_WARN = [251, 191, 36];
 const LIGHT_BRAND = [15, 17, 21], LIGHT_NEUTRAL = [97, 102, 107], LIGHT_CARD = [255, 255, 255], LIGHT_WARN = [180, 83, 9];
 const fails = [];
@@ -169,10 +170,13 @@ const need = (ok, msg) => { if (!ok) fails.push(msg); };
 
 const D15 = render(15, "dark");
 const L15 = render(15, "light");
-for (const [name, r, brand, neutral, cardBg, warn] of [["dark", D15, DARK_BRAND, DARK_NEUTRAL, DARK_CARD, DARK_WARN], ["light", L15, LIGHT_BRAND, LIGHT_NEUTRAL, LIGHT_CARD, LIGHT_WARN]]) {
-	need(r.vars.uiA === "15%" && r.vars.inkA === "42%" && r.vars.approvalA === "50%" && r.vars.cardA === "72%" && r.uiAttr === "on", name + " 15% vars: " + JSON.stringify(r.vars));
+for (const [name, r, orange, neutral, cardBg, warn] of [["dark", D15, DARK_ORANGE, DARK_NEUTRAL, DARK_CARD, DARK_WARN], ["light", L15, LIGHT_ORANGE, LIGHT_NEUTRAL, LIGHT_CARD, LIGHT_WARN]]) {
+	const warmA = name === "dark" ? 0.16 : 0.10;
+	need(r.vars.uiA === "15%" && r.vars.inkA === "42%" && r.vars.warningFillA === "15%" && Math.abs(parseFloat(r.vars.warmA) / 100 - warmA) < 0.005 && r.vars.cardA === "72%" && r.uiAttr === "on", name + " 15% vars: " + JSON.stringify(r.vars));
+	need(r.vars.warnFg.toLowerCase() === (name === "dark" ? "#ff9c55" : "#9a3412"), name + ": wrong warnFg var " + r.vars.warnFg);
 	need(r.allow.control === "approval-allow" && r.allow.surface === null && r.allow.inlineBg === "var(--easy-ctl-fill)", name + ": allow is not the approval control (" + r.allow.control + ")");
-	need(colorIs(r.allow.bg, brand, 0.5), name + ": allow fill is not brand at 50% (" + r.allow.bg + ")");
+	need(colorIs(r.allow.bg, orange, warmA), name + ": allow fill is not orange tint at " + warmA + " (" + r.allow.bg + ")");
+	need(r.allow.color === (name === "dark" ? "rgb(255, 156, 85)" : "rgb(154, 52, 18)"), name + ": allow text is not theme orange (" + r.allow.color + ")");
 	need(/inset/.test(r.allow.shadow) && /8px/.test(r.allow.shadow), name + ": allow lacks keyline/8px halo (" + r.allow.shadow + ")");
 	need(r.allow.radius === "10px", name + ": allow radius changed (" + r.allow.radius + ")");
 	need(r.reject.control === "action" && r.reject.surface === null && colorIs(r.reject.bg, neutral, 0.15) && /inset/.test(r.reject.shadow) && !/8px/.test(r.reject.shadow), name + ": reject is not the neutral secondary action (" + JSON.stringify(r.reject) + ")");
@@ -180,24 +184,25 @@ for (const [name, r, brand, neutral, cardBg, warn] of [["dark", D15, DARK_BRAND,
 	need(r.card.radius === "18px" && r.card.backdrop === "blur(8px)", name + ": card lost host radius or glass filter (" + r.card.radius + " / " + r.card.backdrop + ")");
 	need(r.strip.control === "approval-strip" && colorIs(r.strip.bg, warn, 0.1428), name + ": warning strip is not warn-primary at ink-derived alpha (" + r.strip.bg + ")");
 }
-need(D15.allow.color === "rgb(15, 17, 21)" && L15.allow.color === "rgb(15, 17, 21)", "15% allow foreground mismatch: " + D15.allow.color + " / " + L15.allow.color);
 const DWithComposer = render(15, "dark", { withComposer: true });
 need(DWithComposer.allow.control === "approval-allow" && DWithComposer.reject.control === "action" && DWithComposer.card.control === "approval-card" && DWithComposer.chatPlain.control === null, "approval classification must survive a composer input and leave outside chat buttons untouched (" + JSON.stringify({ allow: DWithComposer.allow.control, chat: DWithComposer.chatPlain.control }) + ")");
 
 const D0 = render(0, "dark");
-need(D0.vars.approvalA === "0%" && D0.vars.cardA === "0%" && alphaOf(D0.allow.bg) === 0 && alphaOf(D0.reject.bg) === 0 && alphaOf(D0.card.bg) === 0 && alphaOf(D0.strip.bg) === 0, "0% must fade approval button/card/strip to zero (" + JSON.stringify(D0.vars) + ")");
+need(D0.vars.warningFillA === "0%" && D0.vars.warmA === "0%" && D0.vars.cardA === "0%" && alphaOf(D0.allow.bg) === 0 && alphaOf(D0.reject.bg) === 0 && alphaOf(D0.card.bg) === 0 && alphaOf(D0.strip.bg) === 0, "0% must fade confirm button/card/strip to zero (" + JSON.stringify(D0.vars) + ")");
 const D20 = render(20, "dark");
-need(D20.vars.approvalA === "66%" && D20.vars.cardA === "96%" && colorIs(D20.allow.bg, DARK_BRAND, 0.66) && D20.allow.color === "rgb(15, 17, 21)", "dark 20% approval vars/fill/fg mismatch (" + JSON.stringify(D20.vars) + " / " + D20.allow.color + ")");
+need(D20.vars.warningFillA === "17%" && D20.vars.warmA === "21%" && D20.vars.cardA === "96%" && colorIs(D20.allow.bg, DARK_ORANGE, 0.21) && D20.allow.color === "rgb(255, 156, 85)", "dark 20% approval vars/fill/fg mismatch (" + JSON.stringify(D20.vars) + " / " + D20.allow.color + ")");
 const L20 = render(20, "light");
-need(colorIs(L20.allow.bg, LIGHT_BRAND, 0.66) && L20.allow.color === "rgb(255, 255, 255)", "light 20% approval should be inverse white text on brand 66% (" + L20.allow.color + ")");
+need(L20.vars.warningFillA === "17%" && L20.vars.warmA === "13%" && L20.vars.cardA === "96%" && colorIs(L20.allow.bg, LIGHT_ORANGE, 0.13) && L20.allow.color === "rgb(154, 52, 18)", "light 20% approval mismatch (" + JSON.stringify(L20.vars) + " / " + L20.allow.bg + " / " + L20.allow.color + ")");
 const D30 = render(30, "dark");
-need(D30.vars.approvalA === "99%" && D30.vars.cardA === "100%" && D30.vars.inkA === "84%" && colorIs(D30.allow.bg, DARK_BRAND, 0.99) && D30.allow.color === "rgb(15, 17, 21)", "dark 30% approval clamp mismatch (" + JSON.stringify(D30.vars) + ")");
+need(D30.vars.warningFillA === "17%" && D30.vars.warmA === "24%" && D30.vars.cardA === "100%" && D30.vars.inkA === "84%" && colorIs(D30.allow.bg, DARK_ORANGE, 0.24) && D30.allow.color === "rgb(255, 156, 85)", "dark 30% warm fill cap mismatch (" + JSON.stringify(D30.vars) + " / " + D30.allow.bg + ")");
 const L30 = render(30, "light");
-need(L30.vars.approvalA === "99%" && colorIs(L30.allow.bg, LIGHT_BRAND, 0.99) && L30.allow.color === "rgb(255, 255, 255)" && colorIs(L30.card.bg, LIGHT_CARD, 1), "light 30% approval mismatch (" + L30.allow.bg + " / " + L30.allow.color + ")");
+need(L30.vars.warningFillA === "17%" && L30.vars.warmA === "20%" && L30.vars.inkA === "84%" && colorIs(L30.allow.bg, LIGHT_ORANGE, 0.20) && L30.allow.color === "rgb(154, 52, 18)" && colorIs(L30.card.bg, LIGHT_CARD, 1), "light 30% warm fill mismatch (" + JSON.stringify(L30.vars) + " / " + L30.allow.bg + ")");
 const D35 = render(35, "dark");
-need(D35.vars.approvalA === "100%" && D35.vars.cardA === "100%" && D35.vars.inkA === "96%", "dark 35% approval/card alpha should clamp to 100% and ink to 96% (" + JSON.stringify(D35.vars) + ")");
+need(D35.vars.warningFillA === "17%" && D35.vars.warmA === "24%" && D35.vars.cardA === "100%" && D35.vars.inkA === "96%", "dark 35% warning/warm caps and ink clamp mismatch (" + JSON.stringify(D35.vars) + ")");
+const L35 = render(35, "light");
+need(L35.vars.warningFillA === "17%" && L35.vars.warmA === "23%" && L35.vars.cardA === "100%" && colorIs(L35.allow.bg, LIGHT_ORANGE, 0.23), "light 35% warm fill should be 23%, card 100% (" + JSON.stringify(L35.vars) + " / " + L35.allow.bg + ")");
 const D100 = render(100, "dark");
-need(D100.uiAttr === null && D100.vars.approvalA === "100%" && D100.vars.cardA === "100%", "100% vars/gate mismatch (" + D100.uiAttr + " " + JSON.stringify(D100.vars) + ")");
+need(D100.uiAttr === null, "100% gate should remove data-easy-ui (" + D100.uiAttr + ")");
 for (const id of ["allow", "reject", "card", "strip"]) need(D100[id].control === null && D100[id].surface === null && D100[id].inlineBg === "", "100% left a marker/inline paint on " + id);
 need(alphaOf(D100.allow.bg) === 1 && colorIs(D100.allow.bg, DARK_BRAND, 1) && D100.allow.color === "rgb(15, 17, 21)", "100% did not restore native opaque allow button (" + D100.allow.bg + " / " + D100.allow.color + ")");
 need(alphaOf(D100.card.bg) === 1 && D100.card.radius === "18px" && D100.card.backdrop === "none", "100% did not restore native card surface (" + D100.card.bg + " / " + D100.card.backdrop + ")");
@@ -206,6 +211,6 @@ console.log("approval probe results:");
 console.log("  dark 15%: vars=" + JSON.stringify(D15.vars) + " | allow bg=" + D15.allow.bg + " fg=" + D15.allow.color);
 console.log("             reject bg=" + D15.reject.bg + " | card=" + D15.card.bg + " radius=" + D15.card.radius + " | strip=" + D15.strip.bg);
 console.log("  light 15%: allow bg=" + L15.allow.bg + " fg=" + L15.allow.color + " | card=" + L15.card.bg + " | strip=" + L15.strip.bg);
-console.log("  dark 20%: approvalA=" + D20.vars.approvalA + " fg=" + D20.allow.color + " | light 20% fg=" + L20.allow.color + " | dark 30% approvalA=" + D30.vars.approvalA + " cardA=" + D30.vars.cardA);
+console.log("  caps: dark 20/30 warmA=" + D20.vars.warmA + "/" + D30.vars.warmA + " light 20/30/35 warmA=" + L20.vars.warmA + "/" + L30.vars.warmA + "/" + L35.vars.warmA + " warningFillA=" + D20.vars.warningFillA);
 if (fails.length > 0) { console.error("FAIL\n  - " + fails.join("\n  - ")); process.exit(1); }
-console.log("APPROVAL PROBE OK: 15% -> approval fill 50% + 8px halo, dark/light; reject neutral; card 72% + host radius, strip warn; composer-absent and composer-present; 0/20/30/35/100 gates; 100% native restored.");
+console.log("APPROVAL PROBE OK: 15% -> warning-orange text + warm fill (dark 16% / light 10%) + 8px halo; fills cap at 24% and warm text stays orange; reject neutral; card 72% + host radius, strip warn; composer absent/present; 0/20/30/35/100 gates; 100% native restored.");
