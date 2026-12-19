@@ -325,7 +325,7 @@ wp.configure({ ...base });
 		"column hairlines must be dropped, or they read as opaque edges");
 	const video = layer.children.find((c) => c.tagName === "VIDEO");
 	need(video !== undefined, "no video element");
-	need(video.src === "/easy/wallpaper/media/tok-v", "video src: " + video.src);
+	need(video.src.startsWith("/easy/wallpaper/media/tok-v?wall="), "video src: " + video.src);
 	// Cold start: no gesture yet, so it must be muted no matter what the config says.
 	need(video.muted === true, "video must start muted (autoplay policy)");
 }
@@ -1052,10 +1052,21 @@ wp.destroy();
 	const second = layerAfter.children.find((c) => c.tagName === "VIDEO");
 	need(second !== undefined, "no video after the remount");
 	need(second !== first, "the remount reused the failed element instead of rebuilding it");
-	need(second.src === "/easy/wallpaper/media/tok-cold",
+	need(second.src.startsWith("/easy/wallpaper/media/tok-cold?wall="),
 		"the remounted element points at the wrong source: " + second.src);
+	need(second.src !== first.src,
+		"the retry reused the failed URL, so a cached bad response could be replayed");
 	need(second.paused === false, "the remounted element was not started");
 	need(wp19.missing() === 0, "the token stayed marked missing after a successful remount");
+
+	// A late error from the detached node must not poison the token its healthy
+	// replacement now owns. Without the node identity guard + unbind this
+	// added the token back to deadTokens and launched another rescan teardown.
+	first.fire("error");
+	need(reported === 1 && wp19.missing() === 0 && second.paused === false,
+		"a stale error from the dropped element poisoned the remounted video");
+	need(((first._listeners || {}).error || []).length === 0,
+		"the dropped element's error listener was not unbound");
 
 	// A healthy entry must NOT be remounted: that would restart the video and
 	// re-request the whole file.
@@ -1069,6 +1080,73 @@ wp.destroy();
 	need(wp19.retry() === false, "retry() ran while the wallpaper was off");
 
 	wp19.destroy();
+}
+
+// ── 20. a sole video keeps looping and replays even when rotate was left on ──
+// With no successor, "播完就换" plus rotate=true used to set loop=false; next()
+// then resolved to the same token and show() returned early, freezing forever.
+{
+	const d20 = freshDoc();
+	const wp20 = createWallpaper({ doc: d20, win, endpoint: "/easy/wallpaper" });
+	const one = [{ token: "only-video", kind: "video", name: "only.mp4" }];
+	wp20.configure({ ...base, entries: one, rotation: one, current: "only-video", rotate: true, advance: "onEnd", interval: 60 });
+	const layer20 = d20.getElementById("easy-wallpaper");
+	const sole = layer20.children.find((c) => c.tagName === "VIDEO");
+	need(sole !== undefined, "the sole video did not mount");
+	need(sole.loop === true, "a sole video with no successor had loop disabled");
+	sole.currentTime = 17;
+	sole.paused = true;
+	const playsBefore = sole._plays;
+	sole.fire("ended");
+	need(sole.paused === false && sole._plays === playsBefore + 1 && sole.currentTime === 0,
+		"a sole video that ended was not replayed when no successor existed");
+
+	const pair = [{ token: "a-video", kind: "video", name: "a.mp4" }, { token: "b-video", kind: "video", name: "b.mp4" }];
+	wp20.configure({ ...base, entries: pair, rotation: pair, current: "a-video", rotate: true, advance: "onEnd", interval: 60 });
+	const firstOfPair = layer20.children.find((c) => c.tagName === "VIDEO" && String(c.src).includes("a-video"));
+	need(firstOfPair !== undefined && firstOfPair.loop === false,
+		"a two-video onEnd rotation must still wait for the first video to finish");
+	wp20.destroy();
+}
+
+// ── 21. cold-start playback retries once the decoder is ready ──
+// The first play() call can be aborted while a freshly mounted video is still
+// attaching its source. Readiness events only refreshed the Canvas loop, so
+// the native element stayed paused on its low-resolution poster: magnified,
+// blurry and motionless after restart.
+{
+	const d21 = freshDoc();
+	const wp21 = createWallpaper({ doc: d21, win, endpoint: "/easy/wallpaper" });
+	const one = [{ token: "cold-native", kind: "video", name: "cold.mp4", poster: "poster-token" }];
+	wp21.configure({ ...base, entries: one, rotation: one, current: "cold-native", rotate: false, advance: "time" });
+	const layer21 = d21.getElementById("easy-wallpaper");
+	const video21 = layer21.children.find((c) => c.tagName === "VIDEO");
+	need(video21 !== undefined, "cold native video did not mount");
+	let calls = 0;
+	video21.play = function () {
+		calls += 1;
+		if (calls === 1) { this.paused = true; return Promise.reject(new Error("AbortError")); }
+		this.paused = false;
+		return Promise.resolve();
+	};
+	video21.paused = true;
+	video21.poster = "poster-token";
+	video21.fire("canplay");
+	for (let i = 0; i < 6; i += 1) await Promise.resolve();
+	need(calls === 2 && video21.paused === false,
+		"a rejected cold-start play() was not retried on readiness (calls " + calls + ", paused " + video21.paused + ")");
+	video21.fire("playing");
+	need(video21.poster === "" && video21.getAttribute("poster") === null,
+		"the low-resolution poster stayed armed after real video frames started");
+
+	// A deliberate manual pause must not be undone by another readiness event.
+	wp21.setPaused(true);
+	const beforeHeld = calls;
+	video21.fire("canplay");
+	for (let i = 0; i < 3; i += 1) await Promise.resolve();
+	need(calls === beforeHeld && video21.paused === true,
+		"readiness retry overrode the user's manual pause");
+	wp21.destroy();
 }
 
 if (fails.length > 0) {

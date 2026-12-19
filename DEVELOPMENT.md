@@ -804,6 +804,7 @@ pre, code, kbd, samp, textarea, [contenteditable], [class*='monaco']
 | 壁纸的全部设置 | `localStorage["easy-wallpaper"]` |
 | 文件夹扫描缓存 | `localStorage["easy-wallpaper-list"]` |
 | Wallpaper Engine 扫描缓存 | `localStorage["easy-wallpaper-we"]` |
+| 已从壁纸库移除的条目 | `localStorage["easy-wallpaper-hidden"]` |
 | 轮播列表 | `localStorage["easy-wallpaper-rotations"]` |
 | 可读性增强 + 图案尺寸 | `localStorage["easy-personal"]` |
 | 图案包 / 文案包（含各自的选择） | `localStorage["easy-think-patterns" / "-copies"]` |
@@ -823,7 +824,7 @@ pre, code, kbd, samp, textarea, [contenteditable], [class*='monaco']
 npm run check
 ```
 
-**1. 离线契约检查**（1518 条断言，不需要浏览器）：加载真实的三个 chunk，在 DOM stub 上
+**1. 离线契约检查**（1534 条断言，不需要浏览器）：加载真实的三个 chunk，在 DOM stub 上
 断言样式包导出契约、分组与开关完整性、`api.guard` 的每一个逗号分支、token 契约的双向一致、
 卸载对称性、README 与代码的计数一致、五种重置作用域恰好覆盖每个键一次、
 以及**中心规则里不含任何风格色值**。
@@ -892,7 +893,7 @@ npm run check:cjk -- --write   # 确认无误后写入快照
 
 ### README 自己也被守着一部分
 
-`1518 条断言` 这个数字是断言的一部分：改测试数量必须同步开发文档，否则套件红。
+`1534 条断言` 这个数字是断言的一部分：改测试数量必须同步开发文档，否则套件红。
 这条规则的理由很实在——版本记录里写的每个数都被人读过，写错一次就要重新解释一遍。
 
 但**文字内容本身没有护栏**。这一页曾经被一次 `Set-Content` 重写成 GBK 乱码：把 UTF-8 文件
@@ -945,6 +946,16 @@ npm run check:cjk -- --write   # 确认无误后写入快照
   断言：`the generation is bumped before the early return`、`mounting replaces the pack it finds`、`a mount that lost its generation never lands`、`a mount overtaken after mount() undoes its effects`。
 - **P3 泄漏收口**（`lib/client.js`、`lib/client.cyberpunk.js`）：`STRUCTURAL_IDS` 与 `sweepDuplicates()`（在 `apply` 注入样式后、任何绘制前调用）、`_disposeEffects` 末尾的 `listeners.clear()`、赛博朋克 HUD 按 id 复用。
   断言：`a torn-down pack stops receiving broadcasts`、`a reload dedupes the structural layers it inherits`、`the cyberpunk HUD is adopted by id`。
+### 壁纸重启：单个视频的播放恢复
+
+- `wantsLoop()` 与 `bindEnded()` 以 `aliveIn(rotationList()).length` 判断是否真有后继：只有一个可播放条目时，即使 `rotate=true` 且 `advance="onEnd"` 也保持循环，遇到提前 `ended` 就显式 `replay()`，避免 `next()` 解析到同一 token 后 `show()` 提前返回、视频停在末帧。
+- 原生视频的 `loadedmetadata/loadeddata/canplay/seeked` 事件在解码器就绪后通过 `resumeIfPaused()` 补一次启动；它仍尊重 `hidden/blur/sleep/manual/still` 暂停保持。首次或恢复调用的 `play()` 被拒绝时，每个挂载实例仅允许一次微任务重试（`WeakSet` 限额），永久拒绝不会自旋。
+- `playing` 事件确认真实视频帧接管画面后移除低分辨率 `poster`，之后卡顿不会回落到被全屏放大的预览图。
+- 媒体错误处理器绑定节点身份；`clearMedia()` / `show()` 换载前调用 `unbindMediaError()`。这样旧节点迟到的 `error` 不会给同 token 的新节点记黑名单并触发二次 teardown。
+- 真实桌面诊断显示 `pipeline=native` 但 `error=4 / networkState=3 / readyState=0 / videoSize=0x0`，同时宿主路由对同一 token 的 Range 请求能正常返回 H.264 字节。原因是 token 跨重启稳定，而启动早期命中过的临时错误响应会按稳定 URL 被浏览器缓存，后续 retry 重建元素仍请求同一 URL。视频 URL 现在附加每次运行唯一的 `wall=session-mount` 查询参数；宿主按 pathname 路由，重试必得新 URL，不再重放坏缓存。
+- 修复后真实桌面重启确认：同一 Wallpaper Engine 视频达到 `readyState=4 / networkState=1 / error=null / paused=false / videoSize=3840x2160`，播放时间持续前进且海报已清除。调查用的临时诊断计时器随后移除；运行时只保留一次性删除旧 `easy-wall-diag` 键的清理语句。
+- `probe-wallpaper-client.mjs` 第 20、21 节与第 19 节的迟到错误检查覆盖以上路径。
+
 - 运行时行为由 `scripts/probe-remount.mjs` 守住：真实 Edge 无头环境中「迟到的安装」与「两次重叠重载」后只允许存在一层底板，收尾后为零。它随 `npm run check` 一起跑，成功输出 `REMOUNT RUNTIME OK`。
 - `scripts/mutate-0244.mjs` 的 11 条变异与 P1/P2/P3 一一对应；只有 11/11 全被拦下，才算这三项修复真的被守住。
 

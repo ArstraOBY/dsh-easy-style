@@ -3438,6 +3438,21 @@ async function main() {
 			/ignoreReducedMotion: true/.test(hubSrc) && !/ignoreReducedMotion: false/.test(hubSrc));
 		check("the playback runtime config forces the motion override on",
 			/function wallConfigFrom\(stored\)[\s\S]{0,420}out\.ignoreReducedMotion = true;/.test(hubSrc));
+		check("a sole video keeps looping when no successor exists",
+			/function wantsLoop\(\)[\s\S]{0,420}return aliveIn\(rotationList\(\)\)\.length <= 1;/.test(clientSrc)
+			&& /if \(cfg\.rotate === true && aliveIn\(rotationList\(\)\)\.length > 1\) \{ next\(\); return; \}/.test(clientSrc));
+		check("native video playback retries are event-driven and bounded",
+			/const nativePlaybackRetried = new WeakSet\(\);/.test(clientSrc)
+			&& /for \(const type of \["loadedmetadata", "loadeddata", "canplay", "seeked"\]\) on\(type, ready\);/.test(clientSrc)
+			&& /if \(node\.paused === true && node\.ended !== true\) resumeIfPaused\(\);/.test(clientSrc)
+			&& /attempt\.catch\(\(\) => \{[\s\S]{0,180}if \(nativePlaybackRetried\.has\(node\)\) return;/.test(clientSrc)
+			&& /const mediaSession = Date\.now\(\)\.toString\(36\)/.test(clientSrc)
+			&& /video\.src = mediaUrl\(entry\.token\) \+ "\?wall=" \+ mediaSession \+ "-" \+ mediaLoadSeq;/.test(clientSrc));
+		check("video posters are dropped after real frames and stale error listeners detached",
+			/on\("playing", \(\) => \{[\s\S]{0,420}node\.removeAttribute\("poster"\)[\s\S]{0,120}node\.poster = ""/.test(clientSrc)
+			&& /if \(node !== media\) return;/.test(clientSrc)
+			&& /function unbindMediaError\(\)/.test(clientSrc)
+			&& /unbindMediaError\(\);\n\t\tif \(unbindFrameEvents !== null\) unbindFrameEvents\(\);/.test(clientSrc));
 		// 「为什么不动」 and 「什么时候换」 are different questions; the countdown
 		// used to be listed after `still` and was suppressed by it.
 		check("the rotation countdown is not hidden by the still hold",
@@ -3487,6 +3502,58 @@ async function main() {
 			HUB_SRC.includes("连不上宿主端"));
 		check("the wallpaper config has its own storage key",
 			HUB_SRC.includes('"easy-wallpaper"') && HUB_SRC.includes('"easy-wallpaper-list"'));
+	}
+
+	// ── 0.36.20: remove one tile from 壁纸库 ──
+	//
+	// The removal is a library operation, never a disk operation. Tokens are
+	// path-derived, so they are the stable identity; the scan caches stay intact
+	// and the filter runs in both the panel and `configOf()`.
+	{
+		const removeAt = HUB_SRC.indexOf("const removeWallEntry = (entry) => {");
+		const removeBody = removeAt === -1 ? "" : HUB_SRC.slice(removeAt, removeAt + 3200);
+		check("wallpaper removals have their own storage key",
+			HUB_SRC.includes('const WALL_HIDDEN_KEY = "easy-wallpaper-hidden";'));
+		check("removed wallpaper entries are normalized and filtered by token",
+			/function normalizeWallHidden\(stored\)/.test(HUB_SRC)
+				&& /function readWallHidden\(\)/.test(HUB_SRC)
+				&& /function writeWallHidden\(next\)/.test(HUB_SRC)
+				&& /function filterWallHidden\(entries, hidden\)/.test(HUB_SRC)
+				&& /removed\.has\(entry\.token\)/.test(HUB_SRC));
+		check("the runtime filters removed entries before resolving rotations",
+			/const hidden = readWallHidden\(\);[\s\S]{0,900}const entries = filterWallHidden\(folder\.concat\(weList\), hidden\);/.test(HUB_SRC)
+				&& /resolveRotation\(readRotations\(\), entries\)/.test(HUB_SRC));
+		check("the grid wraps each tile so the remove button is not nested in a button",
+			/className: "easy-wall-cell", key: entry\.token/.test(HUB_SRC)
+				&& /className: "easy-wall-remove"/.test(HUB_SRC)
+				&& /"aria-label": "从壁纸库移除 " \+ entry\.name/.test(HUB_SRC));
+		check("the remove icon is a small translucent circle with an X",
+			/\.easy-wall-remove \{[^}]*width: 20px; height: 20px;[^}]*border-radius: 50%/.test(hubCss)
+				&& /\.easy-wall-remove::before, \.easy-wall-remove::after/.test(hubCss)
+				&& /transform: rotate\(45deg\)/.test(hubCss)
+				&& /transform: rotate\(-45deg\)/.test(hubCss)
+				&& /background: rgba\(0,0,0,0\.48\)/.test(hubCss));
+		check("removing the current wallpaper stops playback and clears both identities",
+			removeBody.includes("const wasCurrent = cfg.current === entry.token || cfg.currentName === key;")
+				&& removeBody.includes('persist({ current: "", currentName: "", stopped: true, paused: false })')
+				&& removeBody.includes('note += " 当前播放已停止。"'));
+		check("removing a wallpaper prunes picked rotation lists and falls back to all",
+			removeBody.includes('list.mode !== "picked"')
+				&& removeBody.includes("const items = list.items.filter((item) => item !== key);")
+				&& removeBody.includes("if (items.length === 0) {")
+				&& removeBody.includes("activeId = ROT_ALL"));
+		check("the library offers a restore control for removed wallpaper",
+			/hiddenCount > 0[\s\S]{0,400}"恢复已移除"/.test(HUB_SRC));
+		check("all-removed state points at restore instead of asking for a folder",
+			/hiddenCount > 0[\s\S]{0,180}"壁纸库中的壁纸已全部被移除，点「恢复已移除」找回。"/.test(HUB_SRC));
+		check("library counts use the visible lists",
+			/visibleListEntries\.length \+ " 个文件"/.test(HUB_SRC)
+				&& /WE " \+ visibleWeEntries\.length/.test(HUB_SRC));
+		check("clearing a source clears only its own removed entries",
+			/writeWallHidden\(\{ \.\.\.readWallHidden\(\), folder: \[\] \}\)/.test(HUB_SRC)
+				&& /writeWallHidden\(\{ \.\.\.readWallHidden\(\), we: \[\] \}\)/.test(HUB_SRC));
+		check("full reset clears removed wallpaper entries",
+			/removeKey\(WALL_HIDDEN_KEY\)/.test(HUB_SRC));
 	}
 
 	// ── three fixed defects ──
@@ -3600,13 +3667,14 @@ async function main() {
 		// frame after one pass — the runtime now decides through one helper, and
 		// every place that sets `loop` has to go through it.
 		check("the loop is switched off only when a successor is standing by",
-			/function wantsLoop\(\) \{\s*\n\s*return !\(advanceMode\(\) === "onEnd" && cfg !== null && cfg\.rotate === true\);\s*\n\s*\}/.test(wcSrc2)
+			/function wantsLoop\(\) \{[\s\S]{0,420}return aliveIn\(rotationList\(\)\)\.length <= 1;[\s\S]{0,80}?\}/.test(wcSrc2)
+			&& /function aliveIn\(list\)[\s\S]{0,180}return live\.length > 0 \? live : \[\];/.test(wcSrc2)
 			&& !/media\.loop = cfg\.advance !== "onEnd";/.test(wcSrc2));
 		check("a rotation switch reaches the element that is already playing",
 			/previous\.advance !== cfg\.advance \|\| previous\.rotate !== cfg\.rotate/.test(wcSrc2)
 			&& /media\.loop = wantsLoop\(\);\n\t+\t+\t+bindEnded\(media\);/.test(wcSrc2));
 		check("an ended video replays when nothing will replace it",
-			/if \(cfg\.rotate === true\) \{ next\(\); return; \}[\s\S]{0,400}?replay\(video\);/.test(wcSrc2)
+			/if \(cfg\.rotate === true && aliveIn\(rotationList\(\)\)\.length > 1\) \{ next\(\); return; \}[\s\S]{0,400}?replay\(video\);/.test(wcSrc2)
 			&& /function replay\(video\) \{[\s\S]{0,400}?video\.play\(\)/.test(wcSrc2));
 		check("the panel calls a non-rotating 播完就换 a loop",
 			/cfg\.rotate === true \? "播完就换" : "单张循环"/.test(HUB_SRC));
@@ -5204,7 +5272,7 @@ async function main() {
 		// The three deletions ARE 6.C. Without them this button is merely "all
 		// four page buttons at once", which is a different, weaker promise — and
 		// the one 0.12.0 had already established.
-		for (const key of ["WALL_LIST_KEY", "WALL_WE_KEY", "WALL_ROT_KEY"]) {
+		for (const key of ["WALL_LIST_KEY", "WALL_WE_KEY", "WALL_HIDDEN_KEY", "WALL_ROT_KEY"]) {
 			check("全部重置 deletes " + key, new RegExp("removeKey\\(" + key + "\\)").test(body));
 		}
 		// The tab strip's own memory is UI state, not a setting: resetting it would
