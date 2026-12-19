@@ -244,6 +244,43 @@ Relic 干扰、标签页图标），并把焦点环与发送键提示分别并�
 
 弹窗选择器只留一份：hub 级 `POPUP_HOST_MATCH`（`dialog`、`[role='dialog']`、`[role='alertdialog']`、`[aria-modal='true']`、`[aria-haspopup='dialog']`、`[popover]`、`[data-shortcut-modal]`），由它生成 `POPUP_HOST_EXEMPT` 给 frame 清空规则的 `:not(...)`，也是 `consider()` 的跳过清单。壁纸 chunk 因独立加载保留 `POPUP_MATCH` 副本，注释标明需与 hub 同步。早先误加的 `backdrop-filter` 声明已移除，注释同步改成实测结论。
 
+### 0.36.21：P0 控件层（插件页开关可见度）
+
+- **测量先行**：方案阶段猜测开关会被 `markSurface` 重染并加 12px 圆角；夹具基线证明并非如此。三类开关轨道 36–38×20–22，低于表面扫描器 `r.height < 24` 门槛；全框清底后轨道与子节点 thumb 为 `rgba(0,0,0,0)`，只有 WorkBuddy 的 `::after` 滑块保留白色。不要用「元素存在」代替 `getComputedStyle` 基线。
+- **识别**：`CONTROL_SWITCH_MATCH = "[role='switch'], input[type='checkbox'] + span[class*='track']"`。前者覆盖宿主 primitives 的 `button[role=switch]`，后者覆盖 WorkBuddy/Trae 的 `span.sw-track` 与 Wallpaper Engine 的 `span.we-picker__switch-track`。`CONTROL_EXEMPT_MATCH` 排除弹窗与 `lc-`；`paintFrameComponents` 的控件分支在任何 `getComputedStyle`/几何读取之前完成入队，分片末尾写标记。
+- **写入**：`markControlSwitch(el)` 给轨道写 `data-easy-control="switch"` 与内联 `background-color: var(--easy-ctl-fill) !important`；直接子元素写 `switch-thumb` 与 `var(--easy-ctl-thumb) !important`。伪元素 thumb 由 CSS `[data-easy-control="switch"]::after { background-color: var(--easy-ctl-thumb) !important }` 处理。`markSurface` 拒绝开关；`releaseSurfaces` 清控件标记和内联；`surfaceRecordsRelevant` 忽略控件自身的 style 变更，避免观察器自触发。`surfaces` 的 12px 圆角与 `surfaceTint` 不再碰控件。
+- **令牌**：`--easy-ctl-fill` 底色 alpha 直接用 `--easy-ui-a`（关：`label-secondary`；开：`brand-primary`），状态由 `[aria-checked="true"]` 和 `input:checked + [data-easy-control="switch"]` 切换。`--easy-ctl-line/glow` 与开态 `--easy-ctl-thumb` 取 `--easy-ctl-ink-a`，由 `applyUiAlpha()` 写为 `min(96, round(uiAlpha × 2.8))%`（15→42、30→84、0→0）；未引入 boost 系数。方案 A：关态 `--easy-ctl-thumb` 为深墨 `#08101c`，alpha = `min(100%, ink × 1.9)`（15%→79.8%，30%→100%，0%→0），开态在 checked 规则覆写回 `label-primary` 42%；轨道填充不变。已注册进运行时变量白名单以便 token 卫生断言通过。
+- **验证**：`node scripts/probe-controls.mjs`（可加 `--shot out.png` 出 15% 截图）测量 15/0/30/100、圆角、开/关色差、thumb alpha、发光、禁用 opacity、实时状态切换；`check.mjs` 1547 条全绿，M80–M94 逐条变红（M91 用整行引号锚点重跑为 M91c）。P1 的通用按钮/分段/筛选胶囊/表单控件尚未实现，不得在文档中写成已覆盖。
+
+### 0.36.21：P1-1 控件层（插件页按钮 / 状态控件 / 字段）
+
+- **作用域**：`paintFrameComponents` 新建 work 时记录 `pluginPage = frame.querySelector("[data-composer-input]") === null`；只有 `work.pluginPage === true` 才调用 `actionControlKind(el)`。聊天页（存在 `[data-composer-input]`）不标记任何 action/field；弹窗和 `lc-` 由 `CONTROL_EXEMPT_MATCH` 排除，开关先于 action、触发器（`aria-haspopup=dialog`）保持既有 `markTriggerSurface` 路径。全部在 `getComputedStyle` 之前判定并入队，时间片末尾统一写入。
+- **分类器 `actionControlKind`**：
+  - 字段：`input`（排除 button/submit/reset/checkbox/radio/range/color/file/hidden/image）/ `select` / `textarea` → `field`；被排除的 input 返回 `ghost`，防止落入通用表面。
+  - 显式状态：`[aria-pressed]`、`[role=tab][aria-selected]`、`[role=radio|checkbox][aria-checked]` → `action-state`（true/false 都标记，由 CSS 状态选择器决定外观，支持运行中切换）。
+  - 词缀：ghost/icon/text/link/bare/details/guide/versionSummary/close/copy → `ghost`；`danger|destructive` → `action-danger`；`primary|accent|cta` → `action-accent`；`secondary|outline|toolbar|pill|registryToggle|addButton|addMore|footAction|move-btn|benefit-btn|solid` → `action`；其余按钮一律 `ghost`。`ghost` 不写标记/内联且 `continue`，不进入通用表面判断。
+- **为什么必须显式排除 ghost**：实测裸 `.dsm-btn`（`border:1px solid transparent`）被清底后透明但 `borderTopWidth=1`，通用 `markSurface` 把它当选卡，染 bg-base 15% 并加 12px 圆角，违背「幽灵按钮保持裸」；现在 ghost 保持 `rgba(0,0,0,0)`、`shadow:none`、无 `data-easy-surface`。
+- **写入与样式**：`markActionControl(el, kind)` 写 `data-easy-control=kind` 与内联 `background-color: var(--easy-ctl-fill) !important`。中性 action/field：label-secondary `var(--easy-ui-a)` + 墨层 42% 内描边；accent：brand `var(--easy-ui-a)` + 品牌描边 + 5px 柔光；danger：`var(--easy-danger)`（沿用 tokens 骨架，不写角色色字面量）+ 同色描边；`action-state` 基态透明、active 由 `aria-pressed=true`/`aria-selected=true`/`aria-checked=true` 切到 accent；action 额外识别 `aria-expanded=true`、类 `active/_active/-active`、`data-state=active|on`。无 `--easy-ctl-boost`、无硬编码填充 alpha、无圆角声明。
+- **运行态探针**：`scripts/probe-controls.mjs` 扩为 12 个 action/field 夹具 + 5 次配置渲染（15 action、15 聊天门控、0、30、100）。实测 15%：primary/accent bg `brand/0.15`+5px halo；neutral/outline/pill-off/field `label-secondary/0.15`+hairline；danger `rgb(229,72,77)/0.15`；ghost/裸 `.dsm-btn` 透明无表面标记；`act-pill-on`、`act-press-on` 强调态；toggle `aria-pressed` 与 pill active 类交换后颜色即时迁移；chat 门控下所有 action 标记为 null。0% 全透明；30% primary `0.30`；100% 标记清理、primary/field 恢复宿主不透明原色。
+- **离线与变异**：`check.mjs` 1547 → 1555（8 条）。变异 M100–M108 全部打红：幽灵回退通用表面、字段掉出分类、danger 写死15%、删 aria-pressed 分支、去掉 pluginPage 门控、ghost 被入队、写固定 kind、取消未选中透明、删 5px 柔光。未验证真实插件页整页视觉，待重载；未覆盖所有第三方插件自定义按钮/状态组件，后续依截图补词缀。
+
+### 0.36.21：P2 主题矩阵与控件文字对比度
+
+- **真实主题核对**：从宿主 `dsh-client-ui-theme/lib/client.js` 读出默认 alias：深色 `brand-primary=#f9fafb`、`label-primary=#f9fafb`、`label-secondary=#cfd3d6`、`label-primary-foreground=#0f1115`、`bg-layer-3=#353638`、`error=#f25a5a`；浅色对应 `#0f1115/#0f1115/#61666b/#ffffff/#ffffff/#ec1313`。此前 P0/P1 夹具用示意蓝 `#5686fe` + 固定白前景，不能代表真实 DSH 单色强调色，P2 的 `FIXTURE_CSS`/`LIGHT_THEME_CSS` 已改为真实 token，并在探针 driver 中给深色页面加 `data-ds-dark-theme`。
+- **发现的真实缺陷**：把主按钮实色填充改成 15% 半透后，原反相文字（深色主题的深字、浅色主题的白字）落在半透填充上对比不足；WorkBuddy outline 的 `label-secondary` 文字在浅色 20% 起低于 4.5:1。`applyUiAlpha()` 现在同时写 `--easy-ctl-accent-fg / --easy-ctl-neutral-fg / --easy-ctl-danger-fg`，按 `data-ds-dark-theme` 与滑块阈值选择 `label-primary` 或 `label-primary-foreground`：accent 深45/浅60，neutral 深55/浅90，danger 深85/浅不切（阈值101）。CSS 三类规则分别 `color: var(--easy-ctl-*-fg, var(--dsw-alias-label-primary,#f2f4f8)) !important`；accent 激活规则因在 neutral 之后且同属性，激活态自动用 accent-fg，失活回落 neutral-fg。
+- **对比度依据**（sRGB 线性混色、纯色底估算）：accent 深色 15→11.3、40→4.7、45 反相4.5、95→16.3；浅色 15→13.7、55→4.5、60 反相4.9；neutral 深色 15→12.4/50→4.5/55 反相4.6；浅色 15→15.4/85→4.6/90 反相4.6；danger 深色 15→14.6/80→4.4/85 反相4.5（此端最低4.4），浅色 15→14.7/95→4.3。以上为理论文字对比度，未做截图 OCR 或真机壁纸底测试。
+- **探针矩阵**：`scripts/probe-controls.mjs` 真实深/浅；主验证序列 dark `15,0,30,40,45,60,85,100` + light `15,55,60,90` + dark15 chat门控。断言覆盖各档填充/墨层/thumb、阈值前后 `getComputedStyle().color`、禁用 opacity、幽灵无标记/无 surface、实时 `aria-checked/:checked/aria-pressed/class active` 迁移；`--shot` 出深色 15% 截图、`--shot-light` 出浅色 15% 截图。探针输出 `CONTROL PROBE OK`。
+- **契约**：1555→1556（替换并扩展前景阈值断言）。旧 `applyUiAlpha` 检查切片 900→1800 字节。变异 M200–M204 全红；此轮仅调文字前景与夹具/契约，未改填充透明度、墨层、几何或新增控件类型。真机重载验收、hover/focus 交互态人工验收仍待用户执行。
+
+### 0.36.23：审批面板「允许」确认档（方案 A）
+
+- **宿主契约**：`dsh-client-ui-approval/src/client/ApprovalCard.tsx` 根节点 `[data-approval-key]`，单子节点为卡片，卡片第一个子节点为警告条；allow 是 primitives `Button variant="primary"`，reject 是 `variant="outline"`。`index.ts` 把 `ApprovalPanel` 注册到 `conversation.composer`（priority 1，pendingInteraction 时接管），原 composer input 被替换；既有 P1-1 action 层在无 composer input 时会按 `pluginPage` 给 allow `action-accent` 15%，这就是用户看到的现状。
+- **识别**：`approvalSurfaceKind(el)` 仅用结构选择器 `[data-approval-key] > :first-child`（`approval-card`）与 `> :first-child > :first-child`（`approval-strip`）；`actionControlKind` 中 `el.closest("[data-approval-key]") !== null && ACTION_ACCENT_PATTERN.test(cls)` → `approval-allow`。扫描顺序：switch → approvalSurface → action（门控 `work.pluginPage === true || inApproval`）→ trigger → 通用表面。`markSurface` 加 `approvalSurfaceKind(el) !== null` 守卫；写入复用 `markActionControl`（同一 `CONTROL_ATTR`，释放循环自动清理）。
+- **运行时 token**：`CONTROL_APPROVAL_GAIN = 3.3`、`CONTROL_APPROVAL_CARD_GAIN = 4.8`；`applyUiAlpha()` 写 `--easy-ctl-approval-a`、`--easy-ctl-approval-card-a`、`--easy-ctl-approval-fg`。approval-fg 以**有效** `approvalA` 对比 accent 阈值（深45/浅60），所以 15%→approvalA 50：dark inverse / light primary；20%→66：dark inverse / light inverse；30%→99；35%→100；0%→0。card alpha：15→72、20→96、25→100；100% 时 gate off 不使用。运行时变量白名单已加入三个新 token。
+- **CSS**：allow `brand-primary var(--easy-ctl-approval-a)` 填充 + brand ink42 keyline + 8px brand halo；color `var(--easy-ctl-approval-fg, var(--dsw-alias-label-primary))`。card fill `--dsw-specific-input-major var(--easy-ctl-approval-card-a,72%)` + `backdrop-filter: blur(8px)`（含 -webkit 前缀），无 radius 声明；strip fill `state-warn-primary calc(var(--easy-ctl-ink-a,0%) * 0.34)`（15→42×0.34=14.28%），无 radius。reject 仍由普通 action 规则（label-secondary 15%+hairline）处理。无通用 `--easy-ctl-boost`。
+- **探针** `scripts/probe-approval.mjs`：真实 bundle + 宿主标记 DOM 深/浅 token。主渲染 dark15、light15、dark15+composer、dark0/20/30/35/100、light20/30。断言 computed background/color/shadow/radius/backdropFilter/control/surface/inlineBg、变量读数、composer 场景下卡外普通 primary 不被标记。输出 `APPROVAL PROBE OK`。`--shot-dark/--shot-light` 出最终 raw 截图（`D:\My AI\DSH_Arstra\easy-style-approval-final-*.png`），与方案 A 预览一致。
+- **离线与变异**：check.mjs 1562→1568（6 条：三规则、有效档 token/8px/fg、卡/条 token 且无 radius、结构识别、扫描顺序与 markSurface 守卫、无 boost/无 radius）。旧 applyUiAlpha 切片 1800→2600 字节。变异 M300–M307 全红：allow 退回 `--easy-ui-a`、返回 `action-accent`、gain 改 2.3、approval-fg 错用原始 value、删 markSurface 守卫、删 inApproval 门控、卡规则加 radius12、strip 系数改0.5。真机重载/实际审批弹窗验收仍待用户；未改发布状态与版本号（本地仍 0.36.23）。
+
 ### 相比旧版清宵精简了什么
 
 | 处理 | 项 | 原因 |
@@ -824,7 +861,7 @@ pre, code, kbd, samp, textarea, [contenteditable], [class*='monaco']
 npm run check
 ```
 
-**1. 离线契约检查**（1534 条断言，不需要浏览器）：加载真实的三个 chunk，在 DOM stub 上
+**1. 离线契约检查**（1568 条断言，不需要浏览器）：加载真实的三个 chunk，在 DOM stub 上
 断言样式包导出契约、分组与开关完整性、`api.guard` 的每一个逗号分支、token 契约的双向一致、
 卸载对称性、README 与代码的计数一致、五种重置作用域恰好覆盖每个键一次、
 以及**中心规则里不含任何风格色值**。
@@ -893,7 +930,7 @@ npm run check:cjk -- --write   # 确认无误后写入快照
 
 ### README 自己也被守着一部分
 
-`1534 条断言` 这个数字是断言的一部分：改测试数量必须同步开发文档，否则套件红。
+`1568 条断言` 这个数字是断言的一部分：改测试数量必须同步开发文档，否则套件红。
 这条规则的理由很实在——版本记录里写的每个数都被人读过，写错一次就要重新解释一遍。
 
 但**文字内容本身没有护栏**。这一页曾经被一次 `Set-Content` 重写成 GBK 乱码：把 UTF-8 文件

@@ -1,5 +1,90 @@
 # 版本记录
 
+## 0.36.23
+
+修赛博朋克包发送按钮的呼吸光圈看不清的问题。清宵包一直正常，两包的功能项是同一件东西（`primaryBreath` / `primaryPulse`），差别在实现机制。
+
+### 根因
+
+清宵用 `box-shadow`，赛博用 `filter: drop-shadow`。`drop-shadow` 的模糊从元素边缘就开始衰减，**没有「零模糊实心环」这一档**；`box-shadow` 的 `0 0 0 Npx`（spread）能画出一圈边界锐利的实心环。
+
+隔离实例 + 无头 Chromium 读真实 `_primary` 计算值确认两者都在跑动画，问题不在「没生效」而在「画出来没有边界」。
+
+像素证据（同一 32px 圆角按钮、同一近黑底，测按钮上缘外侧每像素相对背景的亮度提升）：
+
+| 距边缘 | 清宵 box-shadow | 赛博 drop-shadow |
+|---|---|---|
+| 0–2px | 41–45 | 27–31 |
+| 3px | **12.0**（台阶） | 24.7 |
+| 8px | 4.0 | 15.3 |
+| 16px | 0.0 | 4.0 |
+
+清宵在 3px 处从 41 骤降到 12，那道台阶就是肉眼读到的「一圈光边」；赛博从 31 平滑衰减到 1，全程无台阶，且 3px 以内比清宵暗约 30%。所以观感是「一团糊」，不是「一圈光」。
+
+顺带排除一项：赛博包已无 `chamfer` / `clip-path` 规则（0.36.18 移除），不存在 `clip-path` 裁掉阴影的问题。
+
+### 改动
+
+`lib/client.cyberpunk.js` 的 `cpPulse` 换成 `box-shadow` 双层，保留夜之城配色：
+
+```css
+@keyframes cpPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(252,227,0,0), 0 0 0 rgba(0,240,255,0); }
+  50% { box-shadow: 0 0 0 3px rgba(252,227,0,0.18), 0 0 18px rgba(0,240,255,0.28); }
+}
+```
+
+内圈黄色实心环给出清晰边界，外圈青色柔光保留两包区分度（清宵是单色玉青，夜之城是内黄外青）。开关描述同步改为「内圈黄色实心环，外圈青色柔光」。
+
+### 验证
+
+- `scripts/check.mjs` 1562 条断言，0 失败（新增 6 条守卫：机制必须是 `box-shadow`、必须有零模糊 spread 台阶、外圈必须是青色、主按钮规则自身不得再用 drop-shadow）。
+- `scripts/mutate-03622.mjs` 5/5 CAUGHT：改回 drop-shadow、去掉 spread 台阶、外圈改黄、主按钮规则加 drop-shadow、删掉 keyframes，全部被拦。
+- CJK 清单新增 1 字（柔），已按流程核对出处后写回。
+
+### 审批面板「允许」按钮：方案 A · 审批确认档
+
+- **背景与核对**：宿主 `dsh-client-ui-approval` 的 `ApprovalCard` 用 `data-approval-key` 标记根节点，「允许」是 primitives `Button variant="primary"`，「拒绝」是 `variant="outline"`；审批面板注册在 `conversation.composer` 槽位并接管输入区，原 `[data-composer-input]` 被卸载。因此 0.36.21 原有 P1-1 控件层实际已把「允许」染成普通 `action-accent` 15%，但用户在真实审批面板仍觉得不够醒目。本版按用户选定的方案 A 为审批主确认键建立独立层级，本地版本 0.36.23，尚未发布。
+- **识别（结构契约，不认哈希类名）**：新增 `approvalSurfaceKind(el)`：`[data-approval-key] > :first-child` → `approval-card`，其 `> :first-child` → `approval-strip`；`actionControlKind()` 对位于 `[data-approval-key]` 内的 `primary` 按钮返回 `approval-allow`，`outline` 的「拒绝」仍落普通中性 `action`。扫描器在 `getComputedStyle` 之前识别审批卡/警告条/按钮；动作分类门控扩展为 `work.pluginPage === true || inApproval`，因此即使 DOM 中仍有 composer input，审批控件也生效，而审批卡外的普通聊天按钮在非插件页保持不碰。`markSurface` 拒绝审批卡/警告条，避免通用卡片重染及 12px 圆角；释放仍走既有 `CONTROL_ATTR` 清理。
+- **方案 A 数值**：`applyUiAlpha()` 新增 `CONTROL_APPROVAL_GAIN = 3.3`、`CONTROL_APPROVAL_CARD_GAIN = 4.8`，发布 `--easy-ctl-approval-a = min(100%, round(uiAlpha × 3.3))%`（15%→50%、20%→66%、30%→99%、35%→100%、0%→0）、`--easy-ctl-approval-card-a`（15%→72%、20%→96%、25%起封顶100%）、`--easy-ctl-approval-fg`（按**有效** approvalA 比较 accent 阈值：深色 ≥45 用 `label-primary-foreground`、浅色 ≥60 用 `label-primary-foreground`，15% 时深色为反相深字、浅色仍主文字深字；20% 时浅色也切反相白字）。未新增通用 boost 开关。
+- **样式**：`[data-easy-control="approval-allow"]`：`brand-primary` 有效 50% 填充 + 1px 品牌 keyline + **8px** 品牌柔光，文字取 `--easy-ctl-approval-fg`，保留宿主圆角/高度/disabled/hover 规则；`approval-card`：`--dsw-specific-input-major` 72% 半透底 + `backdrop-filter: blur(8px)`，不写圆角（宿主 `--dsw-radius-xl` 18px 原样保留）；`approval-strip`：`state-warn-primary` 在 `calc(var(--easy-ctl-ink-a,0%) * 0.34)`（15%→42%×0.34≈14.28%）的半透警告底色，不写圆角。不新增任何 timer/observer/listener。
+- **运行态探针**：新增 `scripts/probe-approval.mjs`（真实 hub bundle + 真实宿主 ApprovalCard DOM + 真实深/浅 token）。15% 实测：深色 allow `brand #f9fafb / 0.50`、文字 `rgb(15,17,21)`、内描边 + 8px halo；浅色 allow `brand #0f1115 / 0.50`、文字 `rgb(15,17,21)`；深浅主题拒绝均 `action` 中性 15% + hairline；卡底 72% 半透、圆角 18px、blur 8px；条带 warn 0.1428 alpha。另验证：存在 `[data-composer-input]` 时 allow/reject/card 仍被命中而审批卡外普通 primary 按钮 `control=null`；0% allow/reject/card/strip alpha 全 0；20% dark/light 文字分别反相深字/白字；30% approvalA=99%、cardA=100%，light card 完全不透明；35% approvalA/cardA 均夹到 100%；100% 标记/内联清理，宿主原生不透明 allow、卡片 radius18/blur none、条带原色回归。`--shot-dark/--shot-light` 可重出两张 15% 截图。
+- **契约与变异**：1562 → 1568 条（新增 6 条覆盖规则/token/结构识别/扫描顺序/无 boost 无圆角）。变异 M300–M307 全部被对应断言拦下：allow 退回 `--easy-ui-a`、allow 改回 `action-accent`、gain 改错、approval-fg 误用原始滑块值、删 `markSurface` 审批守卫、删 `inApproval` 门控、卡规则加 12px 圆角、strip 系数改错。以上为隔离夹具/计算值，真实 DSH 审批弹窗仍待用户 disable→enable 后验收。
+
+## 0.36.21
+
+### P0 控件层：插件页开关恢复可见度，透明度仍跟随界面不透明度
+
+- **根因（隔离实测）**：宿主共享开关 `button[role="switch"]`、WorkBuddy/Trae 的 `label.sw > input + span.sw-track`、Wallpaper Engine 的 `input + span.we-picker__switch-track` 轨道高度只有 20–22px，低于表面扫描器的 24px 门槛；全框清底把轨道与 thumb 的 `background-color` 全部清成透明，却从未重染，于是开关只剩文字或白点（WorkBuddy 的 `::after` 伪元素侥幸幸存）。本版修正了方案阶段「被通用表面重染成同色并改圆角」的假设——实测基线是 `rgba(0,0,0,0)` 与原生 999px 圆角。
+- **控件层**：新增 `data-easy-control="switch"` / `switch-thumb` 标记。`paintFrameComponents` 在读取 `getComputedStyle` **之前**识别开关并入队；`markSurface` 拒绝控件；`releaseSurfaces` 同时移除控件标记与内联背景；表面观察器忽略控件自身的内联样式写入，避免自我触发。识别范围为 `[role="switch"]` 与 `input[type="checkbox"] + span[class*="track"]`，弹窗与 `lc-` 子树豁免。
+- **配色**：底色 alpha 严格取 `var(--easy-ui-a)`（15% 即 0.15，不新增 `--easy-ctl-boost`，也不写死透明度）。关态轨道用 `--dsw-alias-label-secondary`，开态用 `--dsw-alias-brand-primary`（`[aria-checked="true"]` 与 `:checked` 两条选择器）；轨道、thumb 由 CSS 变量随状态即时切换，不触发重扫。轮廓/发光与开态 thumb 使用同一滑块派生的 `--easy-ctl-ink-a = min(96%, round(uiAlpha × 2.8))`（15% → 42%），不改变填充透明度；控件不再被套 12px 卡片圆角。
+- **开/关圆点明暗翻转（用户选定方案 A）**：初版开/关 thumb 都是 42% 浅灰，状态只靠位置与蓝/灰轨道，区分不够。现在关态 thumb 改为深墨芯 `#08101c`，alpha 取同一墨层 × 1.9 并夹在 100%：15% 时 `42% × 1.9 = 79.8%`，30% 时 `84% × 1.9 → 100%`，0% 仍归零；开态 thumb 保持 `label-primary` 的 42% 浅点。轨道填充与描边/发光不变；关态深点、开态浅点形成显著明暗差异，全部三类开关一致（宿主 `aria-checked`、原生复选框 `:checked`、伪元素 thumb 都随状态切换）。
+- **运行态验证**：新增 `scripts/probe-controls.mjs`，在无头 Chromium 中用真实 hub bundle 驱动三类开关夹具。15%：8 个夹具开关全部 `data-easy-control="switch"`、无 `data-easy-surface`、圆角保持 999px；关态底色 `rgb(184,190,201)/0.15`，开态 `rgb(86,134,254)/0.15`；关态 thumb 为 `#08101c` 79.8%，开态 thumb 为 42% 浅点，开态多出 6px 品牌色外发光；WorkBuddy/Trae 的伪元素 thumb 与 Wallpaper Engine 的子节点 thumb 均被恢复。0% 填充与两种 thumb 都归零；30% 填充 0.30、墨层 0.84、关态 thumb 夹到 100%、开态 thumb 84%；100% 门控撤销、标记与内联全部清理、宿主不透明原色与原始 thumb 回归；切换 `aria-checked` / `:checked` 后底色与 thumb（深→浅）即时更新。
+- **离线契约**：1534 → 1547 条（新增 13 条，覆盖控件层三规则、填充/状态/墨层、关态深墨芯与开态浅点、thumb、几何、识别词表、扫描顺序、释放与观察器忽略）。变异 M80–M94 全部被对应断言拦下。此批仅开关专项（P0-2）；通用按钮/分段/筛选胶囊等留给 P1，截图仅作 15% 阶段预览。
+
+### P1-1 控件层：插件页按钮、状态控件与输入框
+
+- **范围**：只在插件页生效（`paintFrameComponents` 的工作项记录 `pluginPage = frame.querySelector("[data-composer-input]") === null`）；聊天页有输入台时不分类任何 action/field。弹窗与 `lc-` 子树继续豁免，识别发生在读取 `getComputedStyle` 之前、写入集中在同一时间片末尾，没有新增定时器、观察器或监听器。
+- **语义分类**：`button` / `[role=button]` / `role=tab|radio|checkbox` 与可编辑字段按标签、ARIA 与类名稳定词缀识别：`primary|accent|cta` → `action-accent`；`danger|destructive` → `action-danger`；`secondary|outline|toolbar|pill|registryToggle|addButton…` → `action`；`aria-pressed`、带 `aria-selected` 的 tab、带 `aria-checked` 的 radio/checkbox → `action-state`；文本类 `input` / `select` / `textarea` → `field`（按钮型 input、checkbox/radio/range/color/file/hidden 不染）。`ghost|icon|text|link|bare|details|guide|versionSummary|close|copy` 等幽灵/图标/文字按钮返回 `ghost`：不写标记、不写内联，并且**不再落入通用表面层**（此前 `.dsm-btn` 因 1px transparent border 被 `markSurface` 当成卡片，染上 bg-base 15% 并强加 12px 圆角；现在保持 `rgba(0,0,0,0)`、`box-shadow:none`）。
+- **样式**：沿用控件层同一 `--easy-ui-a` 与 `--easy-ctl-ink-a`（15% → 墨层 42%），无 boost、无写死透明度、无圆角覆写。
+  - 中性 `action` / `field`：`label-secondary` 15% 填充 + 1px 墨色内描边；
+  - 主按钮 `action-accent`：`brand-primary` 15% 填充 + 品牌色描边 + 5px 柔和光环；`aria-expanded=true`、激活类（`_active`/`-active`/`active`/`data-state=active|on`）同样切到强调态；
+  - 危险 `action-danger`：`var(--easy-danger)` 15% 填充 + 同色描边；
+  - 状态控件 `action-state`：未选中 `transparent`、`box-shadow:none`，命中 `aria-pressed=true` / `aria-selected=true` / `aria-checked=true` 时由纯 CSS 切到强调态，无重扫。
+- **隔离夹具实测**（真实 hub + 宿主 primitives Button、WorkBuddy `dsm-btn-*` 原始样式；P2 起改用 DSH 真实深/浅主题 token）：15% 下宿主 `_primary` 与 WorkBuddy `dsm-btn-primary` 均为 `brand-primary` 15% 填充 + 品牌描边/柔光，文字为当前主题 `label-primary`；`_outline`、`dsm-btn-outline`、未选中胶囊、输入框为 `label-secondary` 15% + 墨色 hairline；`dsm-btn-danger` 为 `--easy-danger` 15% + 同色描边；`_ghost` 与裸 `.dsm-btn` 保持透明无阴影且无 `data-easy-surface`；`_pill` 激活项与 `aria-pressed=true` 为品牌强调，未选中分段项透明；切换 `aria-pressed` 与胶囊 active 类后强调即时迁移。开启 `[data-composer-input]` 模拟对话页时所有 action/field 标记保持缺席。0% 全部控件 alpha 归零；30% 主按钮填充 0.30；100% 标记与内联清理、宿主不透明按钮/输入框原色回归。深色主题下 brand=`#f9fafb`、label-secondary=`#cfd3d6`、danger=`#f25a5a`；浅色主题下分别为 `#0f1115`、`#61666b`、`#ec1313`。
+- **离线契约**：1547 → 1555 条（新增 8 条覆盖 action 规则分支、填充/墨层、状态切换、幽灵排除、插件页门控、字段与写入）。变异 M100–M108 全部被对应断言拦下。此批只到 P1-1 的通用按钮/状态控件/字段，未新增功能开关；截图仍为隔离夹具，真实插件页视觉待用户重载验收。
+
+### P2 主题矩阵与文字对比度
+
+- **夹具改用真实 DSH 主题 token**：核对宿主 `dsh-client-ui-theme` 后确认，DSH 默认 `brand-primary` 是单色的（深色 `#f9fafb`、浅色 `#0f1115`），并非 P0/P1 截图里的示意蓝；`label-primary-foreground` 也会随主题翻转（深色 `#0f1115`、浅色 `#ffffff`）。P0/P1 的示意蓝夹具因此掩盖了真实主题下的文字对比度风险，P2 全部改为真实深/浅 token 并重测。
+- **修复（深/浅主题实测发现）**：主按钮原为实色反相（浅底深字或深底浅字），改成 15% 等半透填充后原前景色会在中高不透明度下与填充同极性；WorkBuddy outline 的 `label-secondary` 文字在浅色主题 20% 起也低于 4.5:1。现在 `applyUiAlpha()` 额外发布三个主题感知的文字 token（按 `body[data-ds-dark-theme]` 选择阈值）：
+  - `--easy-ctl-accent-fg`：深色滑块 ≥45%、浅色 ≥60% 时由 `label-primary` 切到宿主反相前景 `label-primary-foreground`；覆盖 accent 按钮与激活/选中状态。
+  - `--easy-ctl-neutral-fg`：深色 ≥55%、浅色 ≥90% 时切换；覆盖中性按钮、未选中胶囊、输入框文本。
+  - `--easy-ctl-danger-fg`：仅深色 ≥85% 时切到反相前景；浅色全程保留 `label-primary`。15% 时三类均沿用主题 `label-primary`，不改变已验收的 15% 观感（仅 WorkBuddy outline 的偏灰次要文字提升为同主题主文字色）。
+- **理论文字对比度**（按真实 token 在纯色页面底 `#151517` / `#ffffff` 上线性混色计算，不含壁纸；非像素实测）：15% 时深色 accent 11.3:1、neutral 12.4:1、danger 14.6:1；浅色 accent 13.7:1、neutral 15.4:1、danger 14.7:1。跨越切换阈值后 accent 全档最低 ≈4.5:1；neutral 深色 ≈4.5:1、浅色 ≈4.6:1；danger 深色最低 ≈4.4:1（80%）、浅色最低 ≈4.3:1（95% 极值）。危险色在高不透明端接近 AA 边界，属有意按宿主真实红/反相 token 取舍。
+- **P2 运行态矩阵**：`probe-controls.mjs` 现用真实深色与浅色 token 分别渲染。验证 0%（填充/墨层/两种 thumb 全归零）、15%（填充 alpha 0.15、墨层 42%、OFF thumb 深墨 79.8% vs ON 浅点 42%，深/浅主题均能区分）、30%（填充 0.30、墨层 84%、off thumb 夹到 100%、on thumb 0.84）、40/45（深色 accent 文字在 45% 翻转为深色反相，neutral/danger 仍浅色主文字）、55（浅色 accent 仍深主文字、neutral/danger 同）、60（深色 accent+neutral 反相、danger 仍浅主文字；浅色 accent 反白、neutral/danger 仍深主文字；填充 alpha 0.60、on thumb 0.96）、85（深色 danger 也翻反相）、90（浅色 neutral 翻白、danger 仍深主文字）、100%（标记/内联清理、宿主原按钮/输入框/开关原色恢复；宿主 OFF 轨道原生 `#ffffff29` 保持半透而非不透明）。聊天页门控、幽灵排除、实时状态切换均保持通过。
+- **契约与变异**：1555 → 1556 条（前景阈值断言替换原 P1 单色文字断言并扩展为三通道 + 5 个阈值常量 + 深色属性探测；两处旧 `applyUiAlpha` 切片由 900 字节扩到 1800 字节以覆盖新增代码）。变异 M200–M204 全部打红：accent/neutral 规则退回固定前景、交换高低前景、去掉深色主题探测、改错 danger 阈值。截图与探针均为隔离夹具/计算值，真机重载验收仍未完成。
+
 ## 0.36.20
 
 ### 壁纸库单张移除

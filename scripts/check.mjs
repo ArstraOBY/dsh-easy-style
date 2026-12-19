@@ -865,6 +865,31 @@ async function main() {
 		check("the chamfer family left no residue",
 			!/easy-off-chamfer/.test(cpSrc) && !/--cp-cut/.test(cpSrc));
 
+		// The send-button breath must be a box-shadow ring, not `filter:
+		// drop-shadow`. Measured on the host's real 32px button over the pack's
+		// near-black plate: drop-shadow has no zero-blur step, so its halo began
+		// fading at the first pixel outside the edge (lift 31 → 25 → 21 → 15, no
+		// break) and its 3px peak was ~30% dimmer than 清宵's. A `0 0 0 Npx`
+		// spread gives the hard inner boundary the eye reads as a rim — 清宵's
+		// lift drops 41 → 12 at 3px — which is why 清宵's ring is legible and
+		// cyberpunk's was not.
+		const cpPulseBlock = /@keyframes cpPulse \{([\s\S]*?)animation: cpPulse/.exec(cpSrc);
+		check("cyberpunk still defines the button pulse keyframes", cpPulseBlock !== null);
+		const cpPulse = cpPulseBlock === null ? "" : cpPulseBlock[1];
+		check("the button pulse animates a box-shadow ring, not a drop-shadow",
+			/box-shadow:/.test(cpPulse) && !/filter:\s*drop-shadow/.test(cpPulse));
+		check("the ring has a zero-blur spread step (the legible inner boundary)",
+			/box-shadow:\s*0 0 0 \d+px/.test(cpPulse));
+		check("the ring's outer halo is cyan, so the two packs stay distinguishable",
+			/0 0 18px rgba\(0,240,255/.test(cpPulse));
+		// The primary rule itself must not reintroduce the blur-only mechanism.
+		// Scoped to the rule body: an unscoped scan would also reach the working
+		// spinner's own drop-shadow further down the sheet.
+		const cpPrimaryRule = /g\("primaryPulse",[^)]*\) \+ " \{([\s\S]*?)\n\t*"\}"/.exec(cpSrc);
+		check("cyberpunk still styles the primary button", cpPrimaryRule !== null);
+		check("the primary rule carries no drop-shadow of its own",
+			cpPrimaryRule !== null && !/drop-shadow/.test(cpPrimaryRule[1]));
+
 		// The pack appends no script-created node any more: the chip, the HUD,
 		// the relic overlay and the boot intro are all gone (0.36.18). Judged on
 		// the setAttribute call, not on the marker's name, which the header
@@ -1224,7 +1249,13 @@ async function main() {
 		// writes the gap, `applyUiAlpha()` writes BOTH forms of the alpha (the
 		// percentage for `color-mix`, the fraction for the `rgba()` fallback that
 		// engines without `color-mix` keep). Nothing declares them in the sheet.
-		"--easy-chat-gap", "--easy-ui-a", "--easy-ui-frac"
+		// 0.36.21: controls. `--easy-ctl-ink-a` is written by `applyUiAlpha()` from
+		// the same slider; the four local tokens are declared per switch rule
+		// (state-aware fill / keyline / glow / thumb) and only read by the inline
+		// backgrounds on `data-easy-control` nodes.
+		"--easy-chat-gap", "--easy-ui-a", "--easy-ui-frac",
+		"--easy-ctl-ink-a", "--easy-ctl-accent-fg", "--easy-ctl-neutral-fg", "--easy-ctl-danger-fg", "--easy-ctl-fill", "--easy-ctl-line", "--easy-ctl-glow", "--easy-ctl-thumb",
+		"--easy-ctl-approval-a", "--easy-ctl-approval-card-a", "--easy-ctl-approval-fg"
 	]);
 	const referenced = new Set(Array.from(hubCss.matchAll(/var\((--easy-[\w-]+)/g)).map((m) => m[1]));
 
@@ -4956,6 +4987,259 @@ async function main() {
 					&& skipAt !== -1
 					&& skipAt < body.indexOf("markSurface(top)");
 			})());
+		// ── P0 control layer: switches (0.36.21) ─────────────────────────
+		// Measured baseline in the fixture: host/WorkBuddy/Wallpaper-Engine switch
+		// tracks are 36-38 × 20-22px, below the surface scanner's 24px height gate,
+		// so after the blanket clear they were never repainted: track alpha 0,
+		// thumb alpha 0 (only WorkBuddy's ::after dot survived). The control layer
+		// gives them a state-aware tint whose fill alpha is exactly `--easy-ui-a`,
+		// with a derived ink layer for keyline/thumb/glow.
+		{
+			const ruleMatches = [];
+			{
+				const re = /([^{}]+)\{([^{}]*)\}/g;
+				let match;
+				while ((match = re.exec(hubCss)) !== null) {
+					if (/data-easy-control/.test(match[1])) ruleMatches.push({ selector: match[1].replace(/\s+/g, " ").trim(), body: match[2] });
+				}
+			}
+			const baseRule = ruleMatches.find((rule) => rule.selector === 'body[data-easy-ui="on"] [data-easy-control="switch"]');
+			const checkedRule = ruleMatches.find((rule) => rule.selector.includes('[aria-checked="true"]') && rule.selector.includes("input[type='checkbox']:checked + [data-easy-control=\"switch\"]"));
+			const afterRule = ruleMatches.find((rule) => rule.selector === 'body[data-easy-ui="on"] [data-easy-control="switch"]::after');
+			const sliceBetween = (startNeedle, endNeedle) => {
+				const a = HUB_SRC.indexOf(startNeedle);
+				const b = a === -1 ? -1 : HUB_SRC.indexOf(endNeedle, a + startNeedle.length);
+				return a === -1 || b === -1 ? "" : HUB_SRC.slice(a, b);
+			};
+			const markControlBody = sliceBetween("function markControlSwitch(el)", "function markTriggerSurface(el)");
+			const markSurfaceBody = sliceBetween("function markSurface(el)", "function markControlSwitch(el)");
+			const releaseBody = sliceBetween("function releaseSurfaces()", "const SURFACE_SCAN =");
+			const frameBody = sliceBetween("function paintFrameComponents(frame)", "function paintViewArea(frame)");
+			const recordsBody = sliceBetween("function surfaceRecordsRelevant(records)", "function startSurfaceSweep()");
+			check("the control layer exists for switches with three state-aware rules",
+				baseRule !== undefined && checkedRule !== undefined && afterRule !== undefined,
+				ruleMatches.map((rule) => rule.selector.slice(0, 80)).join(" | "));
+			check("switch fill alpha is exactly the user's ui alpha",
+				baseRule !== undefined && checkedRule !== undefined
+					&& /--easy-ctl-fill:\s*color-mix\(in srgb, var\(--dsw-alias-label-secondary, #c7ccd6\) var\(--easy-ui-a, 15%\), transparent\)/.test(baseRule.body)
+					&& /--easy-ctl-fill:\s*color-mix\(in srgb, var\(--dsw-alias-brand-primary, #4d8dff\) var\(--easy-ui-a, 15%\), transparent\)/.test(checkedRule.body)
+					&& HUB_SRC.indexOf("--easy-ctl-boost") === -1 && hubCss.indexOf("--easy-ctl-boost") === -1,
+				"base=" + (baseRule === undefined ? "missing" : baseRule.body.replace(/\s+/g, " ").slice(0, 120)));
+			check("switch state switches colour source, not opacity",
+				baseRule !== undefined && checkedRule !== undefined
+					&& baseRule.body.indexOf("--dsw-alias-brand-primary") === -1
+					&& checkedRule.body.indexOf("--dsw-alias-label-secondary") === -1
+					&& checkedRule.body.indexOf("--dsw-alias-brand-primary") !== -1);
+			check("switch ink alpha is derived from the same slider",
+				HUB_SRC.includes("const CONTROL_INK_GAIN = 2.8;")
+					&& HUB_SRC.includes("const CONTROL_INK_MAX = 96;")
+					&& HUB_SRC.includes('host.style.setProperty("--easy-ctl-ink-a", Math.min(CONTROL_INK_MAX, Math.round(value * CONTROL_INK_GAIN)) + "%");')
+					&& baseRule !== undefined && checkedRule !== undefined
+					&& /--easy-ctl-line: color-mix\([^;]*var\(--easy-ctl-ink-a, 0%\)/.test(baseRule.body)
+					&& /--easy-ctl-thumb: color-mix\([^;]*var\(--easy-ctl-ink-a, 0%\)/.test(baseRule.body)
+					&& /--easy-ctl-line: color-mix\([^;]*var\(--easy-ctl-ink-a, 0%\)/.test(checkedRule.body)
+					&& /--easy-ctl-glow: color-mix\([^;]*var\(--easy-ctl-ink-a, 0%\)/.test(checkedRule.body));
+			// 方案 A：关态 thumb 是深墨芯（#08101c，墨层 alpha ×1.9 并夹在 100%），
+			// 开态 thumb 是 label-primary 的浅点（原始墨层 alpha）。状态由明暗翻转
+			// 区分，轨道填充 alpha 不变；缺了 checked 覆写开态也会变成深点。
+			check("switch off thumb is a deep ink core and on thumb is light",
+				baseRule !== undefined && checkedRule !== undefined
+					&& /--easy-ctl-thumb:\s*color-mix\(in srgb, #08101c min\(100%, calc\(var\(--easy-ctl-ink-a, 0%\) \* 1\.9\)\), transparent\)/.test(baseRule.body)
+					&& /--easy-ctl-thumb:\s*color-mix\(in srgb, var\(--dsw-alias-label-primary, #f4f6fa\) var\(--easy-ctl-ink-a, 0%\), transparent\)/.test(checkedRule.body)
+					&& checkedRule.body.indexOf("#08101c") === -1
+					&& !/--easy-ctl-thumb:[^;]*--dsw-alias-label-primary/.test(baseRule.body),
+				"base=" + (baseRule === undefined ? "missing" : baseRule.body.replace(/\s+/g, " ").slice(0, 260)) + " | checked=" + (checkedRule === undefined ? "missing" : checkedRule.body.replace(/\s+/g, " ").slice(0, 260)));
+			check("switch keyline and active glow are state dependent",
+				baseRule !== undefined && checkedRule !== undefined
+					&& /box-shadow:\s*inset 0 0 0 1px var\(--easy-ctl-line\)\s*!important/.test(baseRule.body)
+					&& /box-shadow:\s*inset 0 0 0 1px var\(--easy-ctl-line\), 0 0 6px var\(--easy-ctl-glow\)\s*!important/.test(checkedRule.body));
+			check("switch thumbs are restored on host spans and plugin pseudo elements",
+				markControlBody.includes('el.style.setProperty("background-color", "var(--easy-ctl-fill)", "important")')
+					&& markControlBody.includes('kid.style.setProperty("background-color", "var(--easy-ctl-thumb)", "important")')
+					&& afterRule !== undefined
+					&& /background-color:\s*var\(--easy-ctl-thumb\)\s*!important/.test(afterRule.body),
+				markControlBody.replace(/\s+/g, " ").slice(0, 160));
+			check("control rules never force a card radius or the dark surface tint",
+				baseRule !== undefined && checkedRule !== undefined && afterRule !== undefined
+					&& [baseRule, checkedRule, afterRule].every((rule) => rule.body.indexOf("border-radius") === -1 && rule.body.indexOf("--dsw-alias-bg-base") === -1));
+			check("switch shapes cover ARIA and native-checkbox controls, exempting popups and lc-",
+				HUB_SRC.includes('const CONTROL_SWITCH_MATCH = "[role=\'switch\'], input[type=\'checkbox\'] + span[class*=\'track\']";')
+					&& HUB_SRC.includes('const CONTROL_EXEMPT_MATCH = POPUP_SURFACE_MATCH + ", [class*=\'lc-\']";')
+					&& /input\[type='checkbox'\]:checked \+ \[data-easy-control="switch"\]/.test(checkedRule === undefined ? "" : checkedRule.selector));
+			check("markSurface refuses control switches",
+				markSurfaceBody.includes("el.getAttribute(CONTROL_ATTR) !== null")
+					&& markSurfaceBody.includes('el.matches(CONTROL_SWITCH_MATCH)'));
+			check("controls are classified before any computed-style read and marked at slice end",
+				(function () {
+					const controlAt = frameBody.indexOf("el.matches(CONTROL_SWITCH_MATCH)");
+					const csAt = frameBody.indexOf("const cs = getComputedStyle(el);");
+					return controlAt !== -1 && csAt !== -1 && controlAt < csAt
+						&& frameBody.includes('el.closest(CONTROL_EXEMPT_MATCH) === null')
+						&& frameBody.includes("candidates.push({ el, control: true })")
+						&& frameBody.includes("if (candidate.control) markControlSwitch(candidate.el)");
+				})());
+			check("releasing surfaces also releases the control layer",
+				releaseBody.includes('document.querySelectorAll("[" + CONTROL_ATTR + "]")')
+					&& releaseBody.includes("controls[i].removeAttribute(CONTROL_ATTR)")
+					&& releaseBody.includes('controls[i].style.removeProperty("background-color")'));
+			check("control marker writes do not re-trigger the surface observer",
+				recordsBody.includes("target.hasAttribute(SURFACE_ATTR) || target.hasAttribute(CONTROL_ATTR)"));
+		}
+		// ── P1-1: plugin-page actions, stateful controls and fields ───────
+		// The same clear rule wiped filled buttons and inputs. This layer marks
+		// only controls on plugin pages (no composer input), by semantic hints,
+		// and leaves ghost/text buttons completely bare (not even a generic
+		// surface card).
+		{
+			const sliceBetween = (startNeedle, endNeedle) => {
+				const a = HUB_SRC.indexOf(startNeedle);
+				const b = a === -1 ? -1 : HUB_SRC.indexOf(endNeedle, a + startNeedle.length);
+				return a === -1 || b === -1 ? "" : HUB_SRC.slice(a, b);
+			};
+			const actionRules = [];
+			{
+				const re = /([^{}]+)\{([^{}]*)\}/g;
+				let match;
+				while ((match = re.exec(hubCss)) !== null) {
+					const selector = match[1].replace(/\s+/g, " ").trim();
+					if (/data-easy-control="(?:action|field)/.test(selector)) actionRules.push({ selector, body: match[2].replace(/\s+/g, " ").trim() });
+				}
+			}
+			const neutralRule = actionRules.find((rule) => rule.selector.includes('[data-easy-control="action"]') && rule.selector.includes('[data-easy-control="field"]') && rule.body.includes("--easy-ctl-fill:"));
+			const accentRule = actionRules.find((rule) => rule.selector.includes('[data-easy-control="action-accent"]'));
+			const stateRule = actionRules.find((rule) => rule.selector === 'body[data-easy-ui="on"] [data-easy-control="action-state"]');
+			const dangerRule = actionRules.find((rule) => rule.selector === 'body[data-easy-ui="on"] [data-easy-control="action-danger"]');
+			const markActionBody = sliceBetween("function markActionControl(el, kind)", "function markTriggerSurface(el)");
+			check("action layer defines neutral/accent/stateful/danger/field rules",
+				neutralRule !== undefined && accentRule !== undefined && stateRule !== undefined && dangerRule !== undefined,
+				actionRules.map((rule) => rule.selector.slice(0, 80)).join(" | "));
+			check("action fills follow the ui slider and carry no boost token",
+				neutralRule !== undefined && accentRule !== undefined && dangerRule !== undefined
+					&& neutralRule.body.includes("--dsw-alias-label-secondary, #c7ccd6) var(--easy-ui-a, 15%)")
+					&& accentRule.body.includes("--dsw-alias-brand-primary, #4d8dff) var(--easy-ui-a, 15%)")
+					&& dangerRule.body.includes("--easy-danger) var(--easy-ui-a, 15%)")
+					&& HUB_SRC.indexOf("--easy-ctl-boost") === -1 && hubCss.indexOf("--easy-ctl-boost") === -1,
+				"neutral=" + (neutralRule === undefined ? "missing" : neutralRule.body.slice(0, 120)));
+			check("accent/danger action inks and glow derive from the ink layer",
+				accentRule !== undefined && dangerRule !== undefined
+					&& accentRule.body.includes("var(--dsw-alias-brand-primary, #4d8dff) var(--easy-ctl-ink-a, 0%)")
+					&& /0 0 5px color-mix\(in srgb, var\(--dsw-alias-brand-primary, #4d8dff\) var\(--easy-ctl-ink-a, 0%\)/.test(accentRule.body)
+					&& dangerRule.body.includes("var(--easy-danger) var(--easy-ctl-ink-a, 0%)")
+					&& /inset 0 0 0 1px var\(--easy-ctl-line\)/.test(dangerRule.body));
+			// P2: DSH's real default brand-primary is monochrome (near-white in dark,
+			// near-black in light). Once an accent/danger button is re-tinted to 15%,
+			// the original inverse foreground would sit dark-on-dark or light-on-light;
+			// the theme primary label is the readable foreground for both polarities.
+			check("control text switches by theme-aware slider thresholds across accent/neutral/danger",
+				accentRule !== undefined && dangerRule !== undefined && neutralRule !== undefined
+					&& neutralRule.body.includes("color: var(--easy-ctl-neutral-fg, var(--dsw-alias-label-primary, #f2f4f8)) !important;")
+					&& accentRule.body.includes("color: var(--easy-ctl-accent-fg, var(--dsw-alias-label-primary, #f2f4f8)) !important;")
+					&& dangerRule.body.includes("color: var(--easy-ctl-danger-fg, var(--dsw-alias-label-primary, #f2f4f8)) !important;")
+					&& HUB_SRC.includes("const CONTROL_ACCENT_FG_DARK_FROM = 45;")
+					&& HUB_SRC.includes("const CONTROL_ACCENT_FG_LIGHT_FROM = 60;")
+					&& HUB_SRC.includes("const CONTROL_NEUTRAL_FG_DARK_FROM = 55;")
+					&& HUB_SRC.includes("const CONTROL_NEUTRAL_FG_LIGHT_FROM = 90;")
+					&& HUB_SRC.includes("const CONTROL_DANGER_FG_DARK_FROM = 85;")
+					&& HUB_SRC.includes('host.hasAttribute("data-ds-dark-theme")')
+					&& /host\.style\.setProperty\("--easy-ctl-accent-fg", value >= accentFrom \? fgInverse : fgPrimary\)/.test(HUB_SRC)
+					&& /host\.style\.setProperty\("--easy-ctl-neutral-fg", value >= neutralFrom \? fgInverse : fgPrimary\)/.test(HUB_SRC)
+					&& /host\.style\.setProperty\("--easy-ctl-danger-fg", value >= dangerFrom \? fgInverse : fgPrimary\)/.test(HUB_SRC)
+					&& HUB_SRC.includes('const fgInverse = "var(--dsw-alias-label-primary-foreground, #0f1115)";')
+					&& HUB_SRC.includes('const fgPrimary = "var(--dsw-alias-label-primary, #f2f4f8)";'));
+			check("stateful controls start transparent and active states take the accent",
+				stateRule !== undefined && accentRule !== undefined
+					&& /--easy-ctl-fill:\s*transparent/.test(stateRule.body)
+					&& /box-shadow:\s*none\s*!important/.test(stateRule.body)
+					&& accentRule.selector.includes('[data-easy-control="action-state"][aria-pressed="true"]')
+					&& accentRule.selector.includes('[role="tab"][aria-selected="true"]')
+					&& accentRule.selector.includes('[role="radio"][aria-checked="true"]')
+					&& accentRule.selector.includes('[role="checkbox"][aria-checked="true"]'));
+			check("action rules never force a card radius",
+				actionRules.length >= 4 && actionRules.every((rule) => rule.body.indexOf("border-radius") === -1));
+			check("action classifier covers host/WorkBuddy variants and keeps ghosts bare",
+				HUB_SRC.includes('const ACTION_STATE_MATCH = "[aria-pressed], [role=\'tab\'][aria-selected], [role=\'radio\'][aria-checked], [role=\'checkbox\'][aria-checked]";')
+					&& HUB_SRC.includes("const ACTION_GHOST_PATTERN = /ghost|iconbutton|icon-button|_icon(?:$|[^a-z])|textbutton|text-button|linkbutton|link-button|bare|details|guide|versionsummary|close|copy/;")
+					&& HUB_SRC.includes("const ACTION_DANGER_PATTERN = /danger|destructive/;")
+					&& HUB_SRC.includes("const ACTION_ACCENT_PATTERN = /primary|accent|cta/;")
+					&& HUB_SRC.includes("const ACTION_NEUTRAL_PATTERN = /secondary|outline|toolbar|pill|registrytoggle|addbutton|addmore|footaction|move-btn|benefit-btn|solid/;")
+					&& /if \(ACTION_GHOST_PATTERN\.test\(cls\)\) return "ghost";/.test(HUB_SRC)
+					&& /return "ghost";\n\t\t\}/.test(HUB_SRC));
+			check("actions are classified on plugin pages or approval cards, after switches/triggers",
+				(function () {
+					const frameBody = sliceBetween("function paintFrameComponents(frame)", "function paintViewArea(frame)");
+					const pluginAt = frameBody.indexOf('pluginPage: typeof frame.querySelector === "function" && frame.querySelector("[data-composer-input]") === null');
+					const actionAt = frameBody.indexOf("const action = (work.pluginPage === true || inApproval) && exempt");
+					const genericAt = frameBody.indexOf("const cs = getComputedStyle(el);");
+					return pluginAt !== -1 && actionAt !== -1 && genericAt !== -1 && actionAt < genericAt
+						&& frameBody.indexOf('const inApproval = typeof el.closest === "function" && el.closest("[data-approval-key]") !== null;', actionAt - 260) !== -1
+						&& /if \(action !== "ghost"\) candidates\.push\(\{ el, action \}\);/.test(frameBody)
+						&& /candidates\.push\(\{ el, control: true \}\)[\s\S]*?const action = \(work\.pluginPage/.test(frameBody);
+				})());
+			check("fields reuse the neutral tint and markActionControl writes through CONTROL_ATTR",
+				markActionBody.includes('el.setAttribute(CONTROL_ATTR, kind)')
+					&& markActionBody.includes('el.style.setProperty("background-color", "var(--easy-ctl-fill)", "important")')
+					&& HUB_SRC.includes('const fieldLike = tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA";')
+					&& /if \(fieldLike\)[\s\S]*?return "field";/.test(sliceBetween("function actionControlKind(el)", "function surfaceYields(el)"))
+					&& HUB_SRC.includes('return "field";')
+					&& /if \(candidate\.action\) markActionControl\(candidate\.el, candidate\.action\);/.test(sliceBetween("function paintFrameComponents(frame)", "function paintViewArea(frame)")));
+			// ── approval confirm tier (方案 A) ──────────────────────────
+			// The host ApprovalCard takes over the composer. Its primary allow button
+			// gets a dedicated effective fill (uiAlpha x 3.3 -> 50% at default) and
+			// 8px halo; its card/strip regain translucent semantic surfaces without
+			// touching host radius. Reject stays on the ordinary neutral action rule.
+			const approvalRules = [];
+			{
+				const re = /([^{}]+)\{([^{}]*)\}/g;
+				let match;
+				while ((match = re.exec(hubCss)) !== null) {
+					const selector = match[1].replace(/\s+/g, " ").trim();
+					if (/\[data-easy-control="approval-(?:allow|card|strip)"\]/.test(selector)) approvalRules.push({ selector, body: match[2].replace(/\s+/g, " ").trim() });
+				}
+			}
+			const allowRule = approvalRules.find((rule) => rule.selector === 'body[data-easy-ui="on"] [data-easy-control="approval-allow"]');
+			const cardRule = approvalRules.find((rule) => rule.selector === 'body[data-easy-ui="on"] [data-easy-control="approval-card"]');
+			const stripRule = approvalRules.find((rule) => rule.selector === 'body[data-easy-ui="on"] [data-easy-control="approval-strip"]');
+			const applyBodyForApproval = sliceBetween("function applyUiAlpha()", "const WORKING");
+			const classifierForApproval = sliceBetween("function actionControlKind(el)", "function surfaceYields(el)");
+			const approvalSurfaceForApproval = sliceBetween("function approvalSurfaceKind(el)", "function actionControlKind(el)");
+			check("approval layer defines allow/card/strip rules with dedicated tokens",
+				allowRule !== undefined && cardRule !== undefined && stripRule !== undefined,
+				approvalRules.map((rule) => rule.selector).join(" | "));
+			check("approval allow uses the effective confirm tier, 8px halo and approval foreground",
+				allowRule !== undefined
+					&& allowRule.body.includes("var(--easy-ctl-approval-a, 50%)")
+					&& allowRule.body.includes("color: var(--easy-ctl-approval-fg, var(--dsw-alias-label-primary, #f2f4f8)) !important;")
+					&& /0 0 8px color-mix\(in srgb, var\(--dsw-alias-brand-primary, #4d8dff\) var\(--easy-ctl-ink-a, 0%\)/.test(allowRule.body)
+					&& HUB_SRC.includes("const CONTROL_APPROVAL_GAIN = 3.3;")
+					&& HUB_SRC.includes("const CONTROL_APPROVAL_CARD_GAIN = 4.8;")
+					&& /const approvalA = Math\.min\(100, Math\.round\(value \* CONTROL_APPROVAL_GAIN\)\);/.test(applyBodyForApproval)
+					&& /const approvalCardA = Math\.min\(100, Math\.round\(value \* CONTROL_APPROVAL_CARD_GAIN\)\);/.test(applyBodyForApproval)
+					&& applyBodyForApproval.includes('host.style.setProperty("--easy-ctl-approval-fg", approvalA >= accentFrom ? fgInverse : fgPrimary);'));
+			check("approval card/strip restore translucent semantic surfaces with host radius untouched",
+				cardRule !== undefined && stripRule !== undefined
+					&& cardRule.body.includes("var(--dsw-specific-input-major, var(--dsw-alias-bg-layer-2, #1f2023)) var(--easy-ctl-approval-card-a, 72%)")
+					&& cardRule.body.includes("backdrop-filter: blur(8px);")
+					&& stripRule.body.includes("var(--dsw-alias-state-warn-primary, #fbbf24) calc(var(--easy-ctl-ink-a, 0%) * 0.34)")
+					&& cardRule.body.indexOf("border-radius") === -1 && stripRule.body.indexOf("border-radius") === -1);
+			check("approval buttons/surfaces are identified structurally by data-approval-key",
+				approvalSurfaceForApproval.includes('el.matches("[data-approval-key] > :first-child")')
+					&& approvalSurfaceForApproval.includes("return \"approval-card\";")
+					&& approvalSurfaceForApproval.includes('el.matches("[data-approval-key] > :first-child > :first-child")')
+					&& approvalSurfaceForApproval.includes("return \"approval-strip\";")
+					&& classifierForApproval.includes('el.closest("[data-approval-key]") !== null && ACTION_ACCENT_PATTERN.test(cls)) return "approval-allow";'));
+			check("approval surfaces/buttons bypass generic surface marking and are classified before style reads",
+				(function () {
+					const frameBody = sliceBetween("function paintFrameComponents(frame)", "function paintViewArea(frame)");
+					const approvalAt = frameBody.indexOf("const approvalSurface = approvalSurfaceKind(el);");
+					const csAt = frameBody.indexOf("const cs = getComputedStyle(el);");
+					return approvalAt !== -1 && approvalAt < csAt
+						&& /if \(approvalSurface !== null\) \{[\s\S]*?candidates\.push\(\{ el, action: approvalSurface \}\);\s*continue;/.test(frameBody)
+						&& sliceBetween("function markSurface(el)", "function markControlSwitch(el)").includes("if (approvalSurfaceKind(el) !== null) return false;");
+				})());
+			check("approval confirm tier adds no boost token and no new radius override",
+				HUB_SRC.indexOf("--easy-ctl-boost") === -1 && hubCss.indexOf("--easy-ctl-boost") === -1
+					&& approvalRules.length === 3 && approvalRules.every((rule) => rule.body.indexOf("border-radius") === -1));
+		}
 		check("the runtime can frame a web project",
 			wcSrc.includes('entry.kind === "web"'));
 		check("the frame runs on an opaque origin",
@@ -6722,7 +7006,7 @@ async function main() {
 			(function () {
 				if (!/function paintLooseSurfaces\(\)/.test(HUB_SRC)) return false;
 				const applyAt = HUB_SRC.indexOf("function applyUiAlpha()");
-				const applyBody = applyAt === -1 ? "" : HUB_SRC.slice(applyAt, applyAt + 900);
+				const applyBody = applyAt === -1 ? "" : HUB_SRC.slice(applyAt, applyAt + 2600);
 				if (!/startSurfaceSweep\(\)/.test(applyBody)) return false;
 				const tickAt = HUB_SRC.indexOf("function startThinkWatch()");
 				const tickBody = tickAt === -1 ? "" : HUB_SRC.slice(tickAt, tickAt + 7000);
@@ -8036,7 +8320,7 @@ async function main() {
 				(function () {
 					const at = HUB_SRC.indexOf("function applyUiAlpha()");
 					if (at === -1) return false;
-					const body = HUB_SRC.slice(at, at + 900);
+					const body = HUB_SRC.slice(at, at + 2600);
 					return body.indexOf('host.setAttribute("data-easy-ui", "on");') !== -1
 						&& body.indexOf('host.removeAttribute("data-easy-ui");') !== -1
 						&& body.indexOf("startSurfaceSweep();") !== -1
