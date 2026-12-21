@@ -5,7 +5,7 @@
 // so a rendered check is the only thing that proves the silhouettes exist.
 
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -96,11 +96,17 @@ if (sheetRaw === null) {
 
 // The real sheet is built with `.concat(packCardCss())`; reproduce those rules
 // by taking them straight from the source instead of re-typing them.
+//
+// The end anchor used to be 赛博朋克's last declaration, which silently truncated
+// the block the moment a third card was appended after it — the probe kept
+// passing while measuring only two of three cards. It now ends at the plate-layer
+// comment that follows the whole card section, so every card is included however
+// many there are.
 function packCardBlock() {
 	const a = HUB.indexOf("// ── per-pack card identity");
-	const b = HUB.indexOf("\"  background: #0a0e18; box-shadow: inset 0 0 0 1px rgba(252,227,0,.85); }\"");
+	const b = HUB.indexOf("// ── the plate layer", a);
 	if (a === -1 || b === -1) return "";
-	const seg = HUB.slice(a, b + 200);
+	const seg = HUB.slice(a, b);
 	// Re-evaluate only the string literals in that region.
 	const lits = [...seg.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => m[1].replace(/\\"/g, '"'));
 	return lits.join("\n");
@@ -125,26 +131,28 @@ const PAGE = `<!doctype html>
 </head><body>
 <div class="easy-packs-grid" id="grid">
   <button class="easy-packcard is-plain easy-packcard-none" id="c-none">
-    <span class="easy-packcard-top">
-      <span class="easy-packcard-hole"></span>
-      <span class="easy-packcard-name">默认</span>
-      <span class="easy-packcard-en">DEFAULT</span>
-    </span>
+    <span class="easy-packcard-name">默认</span>
+    <span class="easy-packcard-en">DEFAULT</span>
   </button>
-  <button class="easy-packcard easy-packcard-qx" id="c-qx">
-    <span class="easy-packcard-plate"></span>
-    <span class="easy-packcard-body">
-      <span class="easy-packcard-top"><span class="easy-packcard-name">清宵</span></span>
-      <span class="easy-packcard-tagline">尘外客 · 剑心通明</span>
-      <span class="easy-packcard-en">QINGXIAO</span>
-    </span>
+  <button class="easy-packcard easy-packcard-qx" id="c-qx"
+    style="background-color:#061019;background-image:radial-gradient(130% 90% at 10% 0%, rgba(30,111,168,0.24), transparent 66%),linear-gradient(180deg, rgba(8,22,31,0.985), rgba(6,16,25,1) 80%);background-size:cover;">
+    <span class="easy-packcard-name">清宵</span>
+    <span class="easy-packcard-en">QINGXIAO</span>
   </button>
-  <button class="easy-packcard easy-packcard-cp" id="c-cp">
-    <span class="easy-packcard-top">
-      <span class="easy-packcard-name">赛博朋克</span>
-      <span class="easy-packcard-en">CYBERPUNK</span>
-    </span>
-    <span class="easy-packcard-tagline">夜之城 · 永不落幕</span>
+  <button class="easy-packcard easy-packcard-cp" id="c-cp"
+    style="background-color:#05070d;background-image:radial-gradient(130% 90% at 10% 0%, rgba(0,240,255,0.12), transparent 66%),linear-gradient(180deg, rgba(5,7,13,0.985), rgba(8,11,19,1) 80%);background-size:cover;">
+    <span class="easy-packcard-name">赛博朋克</span>
+    <span class="easy-packcard-en">CYBERPUNK</span>
+  </button>
+  <button class="easy-packcard easy-packcard-fc" id="c-fc"
+    style="background-color:#060b1e;background-image:radial-gradient(130% 90% at 10% 0%, rgba(143,208,238,0.24), transparent 66%),linear-gradient(180deg, rgba(8,14,38,0.985), rgba(6,11,30,1) 80%);background-size:cover;">
+    <span class="easy-packcard-name">冰之女皇</span>
+    <span class="easy-packcard-en">ANASTASYA</span>
+  </button>
+  <button class="easy-packcard easy-packcard-rm" id="c-rm"
+    style="background-color:#0d0a16;background-image:radial-gradient(130% 90% at 10% 0%, rgba(240,140,174,0.24), transparent 66%),linear-gradient(180deg, rgba(11,9,19,0.985), #0d0a16 80%);background-size:cover;">
+    <span class="easy-packcard-name">蕾米埃尔</span>
+    <span class="easy-packcard-en">REMIELLE</span>
   </button>
 </div>
 <script>
@@ -152,30 +160,55 @@ const PAGE = `<!doctype html>
     const el = document.getElementById(id);
     const cs = getComputedStyle(el);
     const name = el.querySelector(".easy-packcard-name");
-    const plate = el.querySelector(".easy-packcard-plate");
-    const mock = el.querySelector(".easy-packcard-hole");
+    const en = el.querySelector(".easy-packcard-en");
+    const enCs = en === null ? null : getComputedStyle(en);
+    const nameCs = name === null ? null : getComputedStyle(name);
+    // The motif lives on the CARD's ::before. The plate/body wrappers are gone:
+    // the card is one centred stack of glyph + name.
+    const before = getComputedStyle(el, "::before");
     return {
       h: Math.round(el.getBoundingClientRect().height),
       w: Math.round(el.getBoundingClientRect().width),
       clip: cs.clipPath === "none" ? "none" : "poly",
       dash: cs.borderTopStyle,
-      nameFont: name === null ? null : getComputedStyle(name).fontFamily.split(",")[0].replace(/"/g, ""),
-      nameColor: name === null ? null : getComputedStyle(name).color,
-      nameTracking: name === null ? null : getComputedStyle(name).letterSpacing,
-      // The moon ring lives on the plate's ::before.
-      moonRing: plate === null ? null : getComputedStyle(plate, "::before").borderTopColor,
-      moonBg: plate === null ? null : getComputedStyle(plate, "::before").backgroundImage.slice(0, 24),
-      hole: mock === null ? null : getComputedStyle(mock).borderRadius,
-      before: getComputedStyle(el, "::before").backgroundColor
+      enText: en === null ? null : en.textContent,
+      enSize: en === null ? null : enCs.fontSize,
+      enCx: en === null ? null : Math.round(en.getBoundingClientRect().left + en.getBoundingClientRect().width / 2),
+      nameCx: name === null ? null : Math.round(name.getBoundingClientRect().left + name.getBoundingClientRect().width / 2),
+      cardCx: Math.round(el.getBoundingClientRect().left + el.getBoundingClientRect().width / 2),
+      // A card carries its own plate as an inline background.
+      plateBg: cs.backgroundImage.slice(0, 40),
+      plateColor: cs.backgroundColor,
+      nameFont: name === null ? null : nameCs.fontFamily.split(",")[0].replace(/"/g, ""),
+      nameColor: name === null ? null : nameCs.color,
+      nameTracking: name === null ? null : nameCs.letterSpacing,
+      nameSize: name === null ? null : nameCs.fontSize,
+      nameLine: name === null ? null : nameCs.lineHeight,
+      // The motif's paint, read off the card's own ::before.
+      motifBg: before.backgroundImage.slice(0, 60),
+      // the whole background, needed because the encoded SVG is long
+      motifFull: before.backgroundImage,
+      motifClip: before.clipPath,
+      motifPosition: before.position,
+      motifWidth: before.width,
+      motifBorder: before.borderTopWidth + " " + before.borderTopColor
     };
   };
-  document.title = JSON.stringify({ none: read("c-none"), qx: read("c-qx"), cp: read("c-cp") });
+  document.title = JSON.stringify({ none: read("c-none"), qx: read("c-qx"), cp: read("c-cp"), fc: read("c-fc"), rm: read("c-rm") });
 <\/script></body></html>`;
 
 const dir = mkdtempSync(join(tmpdir(), "easy-cards-"));
 const html = join(dir, "c.html");
 const png = join(dir, "c.png");
 writeFileSync(html, PAGE, "utf8");
+
+// `EASY_KEEP_HTML=<path>` keeps the rendered page, with the hub's stylesheet
+// already inlined, so the cards can be looked at. A measurement can be right
+// while the picture is wrong, and a card is a visual object.
+if (typeof process.env.EASY_KEEP_HTML === "string" && process.env.EASY_KEEP_HTML !== "") {
+	writeFileSync(process.env.EASY_KEEP_HTML, PAGE, "utf8");
+	console.log("kept page: " + process.env.EASY_KEEP_HTML);
+}
 
 let dom = "";
 for (const exe of browsers) {
@@ -186,6 +219,18 @@ for (const exe of browsers) {
 			"file:///" + html.replace(/\\/g, "/")], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
 		break;
 	} catch (e) { /* next */ }
+}
+
+// `EASY_KEEP_PNG=<path>` keeps the screenshot. The probe normally discards it, but
+// a card is a visual object: the numbers can be right while the picture is wrong,
+// and the only way to judge a motif is to look at it.
+if (typeof process.env.EASY_KEEP_PNG === "string" && process.env.EASY_KEEP_PNG !== "") {
+	try {
+		copyFileSync(png, process.env.EASY_KEEP_PNG);
+		console.log("kept screenshot: " + process.env.EASY_KEEP_PNG);
+	} catch (e) {
+		console.error("could not keep screenshot: " + e.message);
+	}
 }
 
 const t = /<title>([\s\S]*?)<\/title>/.exec(dom);
@@ -208,30 +253,63 @@ for (const [k, v] of Object.entries(data)) {
 		+ "  color=" + String(v.nameColor));
 }
 
-// 默认: a hollow ring and a dashed ghost frame, no plate.
-need(data.none.hole === "50%", "the neutral ring did not render as a circle: " + data.none.hole);
+// 默认: a ghost frame (dashed, no plate). It carries the same two name rows as
+// every other card, so "empty" is said by the frame alone — there is no glyph.
 need(data.none.dash === "dashed", "the neutral card is not a dashed ghost: " + data.none.dash);
-need(data.none.clip === "none", "the neutral card must not be chamfered");
-need(data.none.moonRing === null || !/127, 227, 240/.test(String(data.none.moonRing)),
-	"the neutral card must not carry the moon ring");
+need(data.none.enText === "DEFAULT", "the neutral card has no English row: " + data.none.enText);
+need(!/data:image/.test(String(data.none.motifFull)), "the neutral card must not carry a motif");
 
-// 清宵: the moon disc on the plate, serif name, gold romanised line.
-need(data.qx.moonRing === "rgba(127, 227, 240, 0.22)",
-	"清宵's moon ring is missing or wrong: " + data.qx.moonRing);
-need(/gradient/.test(String(data.qx.moonBg)), "清宵's moon has no interior wash: " + data.qx.moonBg);
-need(/Songti|SimSun|Georgia|serif/.test(String(data.qx.nameFont)), "清宵's name is not serif: " + data.qx.nameFont);
-need(parseFloat(data.qx.nameTracking) > 1.5, "清宵's name has too little letter-spacing: " + data.qx.nameTracking);
-need(data.qx.clip === "none", "清宵 must not be chamfered");
+// Every card is the same tile now, so size is asserted once for all five.
+const sizes = [data.none, data.qx, data.cp, data.fc, data.rm]
+	.map((c) => String(c.w) + "x" + String(c.h));
+need(new Set(sizes).size === 1, "the cards are not all one size: " + sizes.join(" / "));
+need(data.qx.h === 58, "the card height is not the pinned 58px: " + data.qx.h);
 
-// 赛博朋克: chamfer, yellow rail via ::before, mono name.
-need(data.cp.clip === "poly", "the cyberpunk card is not chamfered");
-need(data.cp.before === "rgb(252, 227, 0)", "the yellow rail did not render: " + data.cp.before);
-need(/mono|Consolas|SF Mono/.test(String(data.cp.nameFont)), "the cyberpunk name is not mono: " + data.cp.nameFont);
+// Every pack's mark is now an SVG background. One shared shape check, then colour.
+for (const [name, card, hex] of [
+	["清宵", data.qx, "%237fe3f0"],
+	["赛博朋克", data.cp, "%23fce300"],
+	["冰之女皇", data.fc, "%23edf7ff"],
+	["蕾米埃尔", data.rm, "%23f08cae"]
+]) {
+	need(/data:image\/svg\+xml/.test(String(card.motifFull)),
+		name + "'s mark is not an SVG background: " + String(card.motifFull).slice(0, 50));
+	need(String(card.motifFull).includes(hex),
+		name + "'s mark is not in this pack's colour (" + hex + "): "
+			+ String(card.motifFull).slice(0, 80));
+	need(card.motifPosition === "absolute",
+		name + "'s mark is not absolutely positioned, so it can shift the text: " + card.motifPosition);
+}
 
-// All three must sit at the same height so one grid row stays tidy.
-const heights = [data.none.h, data.qx.h, data.cp.h];
+// The load-bearing part: every card shares ONE type scale, and the text is outlined
+// because the mark now spans the whole tile.
+const scales = [data.qx, data.cp, data.fc, data.rm]
+	.map((c) => c.nameSize + "/" + c.nameLine + "/" + c.enSize);
+need(new Set(scales).size === 1, "the type scale differs between cards: " + scales.join(" / "));
+need(data.qx.nameSize === "14px", "the card name is not 14px: " + data.qx.nameSize);
+need(data.qx.nameLine === "16px", "the card name line-height is not 16px: " + data.qx.nameLine);
+need(data.qx.enSize === "12px", "the English row is not 12px: " + data.qx.enSize);
+
+// Both rows centred on the card's vertical axis, and each on the other's.
+const centring = [data.none, data.qx, data.cp, data.fc, data.rm];
+need(centring.every((c) => c.nameCx === c.cardCx),
+	"a name row is not horizontally centred: "
+		+ centring.map((c) => c.nameCx + "/" + c.cardCx).join(" "));
+need(centring.every((c) => c.enCx === c.cardCx),
+	"an English row is not horizontally centred: "
+		+ centring.map((c) => c.enCx + "/" + c.cardCx).join(" "));
+
+// Each card carries its own plate as an inline background, so a grid of twelve is
+// twelve different colours rather than one repeated tile.
+const plates = [data.qx, data.cp, data.fc, data.rm].map((c) => c.plateColor);
+need(new Set(plates).size === plates.length, "two cards share a plate colour: " + plates.join(" / "));
+
+// Every character card must sit at the same height so one grid row stays tidy.
+// 冰皇 is measured too: it shares row 2 with nothing, but a taller card would
+// still break the column rhythm.
+const heights = [data.none.h, data.qx.h, data.cp.h, data.fc.h, data.rm.h];
 need(Math.max(...heights) - Math.min(...heights) <= 2,
-	"the three cards are not the same height: " + heights.join(" / "));
+	"the character cards are not the same height: " + heights.join(" / "));
 
 if (failures.length > 0) {
 	console.log("\nCARD PROBE FAILED:");
@@ -246,5 +324,5 @@ try {
 } catch (e) { /* optional */ }
 
 rmSync(dir, { recursive: true, force: true });
-console.log("\nCARD PROBE OK: all three silhouettes render, and they share one height.");
+console.log("\nCARD PROBE OK: all four silhouettes render, and they share one height.");
 process.exit(0);

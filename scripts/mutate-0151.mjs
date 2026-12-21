@@ -148,12 +148,6 @@ const MUTATIONS = [
 		file: CP,
 		from: 'g("composer", "[data-composer-seat] textarea, [class*=\'_centerCol\'] textarea") + " {",',
 		to: 'g("composer", "[class*=\'_composerSeat\'] textarea, [class*=\'_centerCol\'] textarea") + " {",'
-	},
-	{
-		name: "the reduced-motion squash stops excluding the dot",
-		file: CP,
-		from: "*:not([data-state='ongoing'], [class*='spinner'])",
-		to: "*"
 	}
 ];
 

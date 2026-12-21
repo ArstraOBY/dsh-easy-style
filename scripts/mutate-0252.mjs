@@ -1,28 +1,17 @@
 // Mutation test for the release-pipeline contract in check.mjs.
 //
-// The workflow carries two publish paths on purpose: the token path runs while
-// the NPM_TOKEN secret exists, and the trusted-publisher path takes over as soon
-// as the secret is deleted. Deleting the secret IS the migration, so the second
-// path is not optional scaffolding — but it is also the kind of thing a later
-// cleanup pass would happily delete as dead code.
-//
-// Every mutation below reverts one piece of that contract and must be caught by
-// check.mjs. A survivor means the guard is decorative and the next release would
-// break silently.
+// The workflow now publishes only through npm Trusted Publishing (OIDC), runs
+// the full offline check suite before publishing, pins its actions/npm version,
+// and serializes releases behind the `release` environment. Each mutation
+// below reverts one piece of that contract and must be caught by check.mjs.
 import { execFileSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { sweep, beginMutation, restore, read, write } from "./mutate-lib.mjs";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
-
 const RELEASE = ".github/workflows/release.yml";
 const GUIDE = "PUBLISHING.md";
-
-// Built at runtime rather than written out: the credential guard scans
-// `scripts/` too, so a token-shaped literal here would trip the very assertion
-// this mutation is meant to exercise.
-const FAKE_TOKEN = "npm_" + "A".repeat(36);
 
 const MUTATIONS = [
 	{
@@ -32,22 +21,52 @@ const MUTATIONS = [
 		to: ""
 	},
 	{
-		name: "the trusted-publisher path is deleted as dead code",
+		name: "the trusted-publisher publish step is deleted",
 		file: RELEASE,
-		from: "      - name: Publish to npm (trusted publisher)\n        if: ${{ steps.npmcheck.outputs.exists != 'true' && env.NPM_TOKEN == '' }}\n        run: npm publish --access public --provenance\n",
+		from: "      - name: Publish to npm (trusted publisher)\n        if: ${{ steps.npmcheck.outputs.exists != 'true' }}\n        run: npm publish --access public --provenance\n",
 		to: ""
 	},
 	{
-		name: "the token path loses provenance",
+		name: "publishing loses provenance",
 		file: RELEASE,
-		from: "      - name: Publish to npm (token)\n        if: ${{ steps.npmcheck.outputs.exists != 'true' && env.NPM_TOKEN != '' }}\n        env:\n          NODE_AUTH_TOKEN: ${{ env.NPM_TOKEN }}\n        run: npm publish --access public --provenance\n",
-		to: "      - name: Publish to npm (token)\n        if: ${{ steps.npmcheck.outputs.exists != 'true' && env.NPM_TOKEN != '' }}\n        env:\n          NODE_AUTH_TOKEN: ${{ env.NPM_TOKEN }}\n        run: npm publish --access public\n"
+		from: "run: npm publish --access public --provenance\n      - name: Package release tarball",
+		to: "run: npm publish --access public\n      - name: Package release tarball"
 	},
 	{
 		name: "the workflow starts asking for a one-time code",
 		file: RELEASE,
-		from: "        run: npm publish --access public --provenance\n      - name: Package release tarball",
-		to: "        run: npm publish --access public --provenance --otp=123456\n      - name: Package release tarball"
+		from: "run: npm publish --access public --provenance\n      - name: Package release tarball",
+		to: "run: npm publish --access public --provenance --otp=123456\n      - name: Package release tarball"
+	},
+	{
+		name: "the workflow regains a token publish path",
+		file: RELEASE,
+		from: "      - name: Publish to npm (trusted publisher)\n",
+		to: "      - name: Publish to npm (token)\n        env:\n          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}\n"
+	},
+	{
+		name: "the release stops running the full check suite",
+		file: RELEASE,
+		from: "      - name: Offline checks\n        run: npm run check\n",
+		to: "      - name: Offline checks\n        run: node scripts/check.mjs\n"
+	},
+	{
+		name: "an action is unpinned back to a moving major tag",
+		file: RELEASE,
+		from: "actions/checkout@11d5960a326750d5838078e36cf38b85af677262",
+		to: "actions/checkout@v4"
+	},
+	{
+		name: "npm is unpinned back to latest",
+		file: RELEASE,
+		from: "npm install -g npm@11.5.1",
+		to: "npm install -g npm@latest"
+	},
+	{
+		name: "release loses its serialization or environment gate",
+		file: RELEASE,
+		from: "    environment:\n      name: release\n",
+		to: "    environment:\n      name: other\n"
 	},
 	{
 		name: "the tag/version agreement stops being enforced",
@@ -62,10 +81,10 @@ const MUTATIONS = [
 		to: "\"exists=maybe\" >> $env:GITHUB_OUTPUT"
 	},
 	{
-		name: "a maintainer hardcodes a token instead of the secret",
+		name: "release notes regress to generated compare link",
 		file: RELEASE,
-		from: "          NODE_AUTH_TOKEN: ${{ env.NPM_TOKEN }}",
-		to: "          NODE_AUTH_TOKEN: " + FAKE_TOKEN
+		from: "gh release create $tag \"$env:TARBALL\" --title \"dsh-easy-style $tag\" --notes-file $notes",
+		to: "gh release create $tag \"$env:TARBALL\" --title \"dsh-easy-style $tag\" --generate-notes"
 	},
 	{
 		name: "the guide points the trust command at the wrong package",
@@ -76,8 +95,6 @@ const MUTATIONS = [
 	{
 		name: "the guide drops the reason a bypass-2FA token cannot configure trust",
 		file: GUIDE,
-		// The bare sentence also appears as the FAQ heading, so the anchor has to
-		// carry the error's own prefix to stay unique.
 		from: "403 Granular access tokens that bypass two-factor authentication may not perform this action",
 		to: "403 the registry returned an error"
 	}

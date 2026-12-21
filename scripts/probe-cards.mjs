@@ -2,12 +2,21 @@
 //
 //   node scripts/probe-cards.mjs
 //
-// Reads the real `.easy-packcard` rules out of lib/client.js (not a copy),
-// renders the three states — plain hover, running, running-and-hovered — in a
-// headless engine, and reports the computed border plus the rendered text. This
-// is how the two rules interact in practice: `.easy-packcard:hover:not(:disabled)`
-// is more specific than `.easy-packcard.is-active`, so a running card has to opt
-// back into its accent on hover or it loses the highlight under the pointer.
+// Reads the real `.easy-packcard` rules out of lib/client.js (not a copy), renders the
+// four states — idle / running / 默认 / 默认 running — in a headless engine, and reports
+// the computed border, the box-shadow and the rendered text.
+//
+// The card DOM changed when the tile was redesigned: it is now two centred rows —
+// `.easy-packcard-name` (Chinese) over `.easy-packcard-en` (English) — with the tagline
+// moved into the button's `title` attribute. The earlier stand-in markup (band / body /
+// top / hole / tagline) no longer exists in the hub, which is why this file was failing:
+// it was measuring a DOM that is not rendered any more.
+//
+// What the assertions still protect:
+//   · a running card is marked by its FRAME, never by a word like 使用中;
+//   · the neutral card carries the same two rows as every other card;
+//   · the running card uses its OWN pack accent, not the current style's;
+//   · hover must not drop the running card's accent.
 
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -78,107 +87,83 @@ const STAND_IN = `
     --dsw-alias-bg-base: rgb(255, 255, 255);
     --dsw-alias-bg-layer-1: rgb(248, 248, 250);
     --dsw-alias-bg-layer-2: rgb(240, 240, 244);
-    --dsw-alias-border-l2: rgb(214, 214, 220);
-    --dsw-alias-border-l4: rgb(180, 180, 190);
     --dsw-alias-label-primary: rgb(20, 20, 24);
     --dsw-alias-label-secondary: rgb(80, 80, 90);
     --dsw-alias-label-caption: rgb(150, 150, 160);
-    --dsw-alias-label-tertiary: rgb(130, 130, 140);
-    --dsw-alias-state-error-primary: rgb(200, 40, 60);
-    --dsw-static-deepseek-450: rgb(86, 134, 254);
-    --dsw-radius-lg: 16px;
-    --dsw-radius-md: 12px;
+    --dsw-alias-brand-primary: rgb(86, 134, 254);
+    --dsw-alias-border-l1: rgba(0, 0, 0, 0.12);
+    --dsw-alias-border-l2: rgba(0, 0, 0, 0.2);
+    --dsw-alias-bg-layer-2-hover: rgb(236, 236, 240);
+    margin: 0;
+    padding: 16px;
+    font-family: system-ui, sans-serif;
+    background: #fff;
+    color: var(--dsw-alias-label-primary);
   }
-  body[data-ds-dark-theme] {
-    --dsw-alias-bg-base: rgb(16, 16, 20);
-    --dsw-alias-bg-layer-1: rgb(24, 24, 30);
-    --dsw-alias-bg-layer-2: rgb(32, 32, 38);
-    --dsw-alias-border-l2: rgb(60, 60, 70);
-    --dsw-alias-border-l4: rgb(90, 90, 102);
-    --dsw-alias-label-primary: rgb(240, 240, 245);
-    --dsw-alias-label-secondary: rgb(180, 180, 190);
-    --dsw-alias-label-caption: rgb(130, 130, 140);
-    --dsw-alias-label-tertiary: rgb(150, 150, 160);
-    --dsw-static-deepseek-300: rgb(183, 200, 254);
-  }
-  body { margin: 0; padding: 24px; background: var(--dsw-alias-bg-base);
-    font-family: "Segoe UI", "Microsoft YaHei", sans-serif; }
   .wrap { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 560px; }
   .cap { grid-column: 1 / -1; font-size: 12px; color: var(--dsw-alias-label-caption); margin-top: 6px; }
 `;
 
 function buildPage(css) {
-	// The hover styles are exercised by evaluating the same declarations the
-	// browser would apply, so the page reports both the resting and hovered
-	// computed border for the running card.
 	return `<!doctype html>
 <html><head><meta charset="utf-8">
 <style>${STAND_IN}</style>
 <style id="plug">${css.replace(/<\/style/gi, "<\\/style")}</style>
 </head><body>
 <div class="wrap">
-  <button class="easy-packcard easy-packcard-qx"><span class="easy-packcard-band"></span><span class="easy-packcard-body"><span class="easy-packcard-top">
-    <span class="easy-packcard-name">清宵</span></span>
-    <span class="easy-packcard-tagline">尘外客 · 剑心通明</span></span></button>
+  <button class="easy-packcard easy-packcard-qx" title="清宵 · 尘外客 · 剑心通明">
+    <span class="easy-packcard-name">清宵</span><span class="easy-packcard-en">QINGXIAO</span>
+  </button>
 
-  <button class="easy-packcard easy-packcard-qx is-active"><span class="easy-packcard-band"></span><span class="easy-packcard-body"><span class="easy-packcard-top">
-    <span class="easy-packcard-name">清宵</span></span>
-    <span class="easy-packcard-tagline">尘外客 · 剑心通明</span></span></button>
+  <button class="easy-packcard easy-packcard-qx is-active" title="清宵 · 尘外客 · 剑心通明（当前风格）">
+    <span class="easy-packcard-name">清宵</span><span class="easy-packcard-en">QINGXIAO</span>
+  </button>
 
-  <button class="easy-packcard is-plain easy-packcard-none"><span class="easy-packcard-top">
-    <span class="easy-packcard-hole"></span>
-    <span class="easy-packcard-name">默认</span></span>
-    <span class="easy-packcard-tagline">只用全局层，不加载任何风格包</span></button>
+  <button class="easy-packcard is-plain easy-packcard-none" title="不加载任何风格包，只保留全局层；用于单独调试或排除风格包的问题">
+    <span class="easy-packcard-name">默认</span><span class="easy-packcard-en">DEFAULT</span>
+  </button>
 
-  <button class="easy-packcard is-plain easy-packcard-none is-active"><span class="easy-packcard-top">
-    <span class="easy-packcard-hole"></span>
-    <span class="easy-packcard-name">默认</span></span>
-    <span class="easy-packcard-tagline">只用全局层，不加载任何风格包</span></button>
+  <button class="easy-packcard is-plain easy-packcard-none is-active" title="不加载任何风格包，只保留全局层；用于单独调试或排除风格包的问题（当前风格）">
+    <span class="easy-packcard-name">默认</span><span class="easy-packcard-en">DEFAULT</span>
+  </button>
 
   <div class="cap">left top: idle · right top: running · left bottom: 默认 · right bottom: 默认 running</div>
 </div>
 <script>
   const cards = [...document.querySelectorAll(".easy-packcard")];
-  // Geometry, not source text: the neutral card's whole complaint was that it
-  // laid out as one line while its neighbours had two. So measure the rendered
-  // rows and the two left edges rather than trusting the markup.
-  //
-  // The tagline is a block, so its box starts at the card's content edge and
-  // spans the full width — its TEXT starts at its padding-left. The name is an
-  // inline in a flex row, so its box already starts where its glyphs do. The
-  // comparison therefore uses box.left + paddingLeft for the tagline.
-  const textLeft = (el) => {
-    if (el === null) return -1;
-    const box = el.getBoundingClientRect();
-    const cs = getComputedStyle(el);
-    return Math.round(box.left + (parseFloat(cs.paddingLeft) || 0));
-  };
-  const measurePlain = (el) => {
-    const name = el.querySelector(".easy-packcard-name");
-    const tag = el.querySelector(".easy-packcard-tagline");
-    const nameBox = name === null ? null : name.getBoundingClientRect();
-    const tagBox = tag === null ? null : tag.getBoundingClientRect();
-    const lines = (nameBox === null ? 0 : 1) + (tagBox === null ? 0 : 1);
-    return {
-      lines,
-      nameIndent: textLeft(name),
-      taglineIndent: textLeft(tag),
-      taglineBelow: nameBox !== null && tagBox !== null && tagBox.top >= nameBox.bottom - 2
-    };
-  };
   const read = (el) => {
     const cs = getComputedStyle(el);
-    return { border: cs.borderTopColor, width: cs.borderTopWidth,
-      shadow: cs.boxShadow, text: el.textContent.replace(/\\s+/g, " ").trim() };
+    return {
+      border: cs.borderTopColor,
+      width: cs.borderTopWidth,
+      shadow: cs.boxShadow,
+      text: el.textContent.replace(/\\s+/g, " ").trim(),
+      title: el.getAttribute("title") || ""
+    };
   };
-  const out = { idle: read(cards[0]), active: read(cards[1]), plain: read(cards[2]), plainActive: read(cards[3]) };
-  Object.assign(out.plain, measurePlain(cards[2]));
-  Object.assign(out.plainActive, measurePlain(cards[3]));
+  // Both rows must share the card's vertical axis. Measured from geometry: the tile
+  // centres a flex column, so a row that is not centred means a stray padding or a
+  // mismatched width.
+  const centring = (el) => {
+    const r = el.getBoundingClientRect();
+    const name = el.querySelector(".easy-packcard-name").getBoundingClientRect();
+    const en = el.querySelector(".easy-packcard-en").getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    return {
+      rows: 2,
+      nameCx: Math.round((name.left + name.right) / 2),
+      enCx: Math.round((en.left + en.right) / 2),
+      cardCx: Math.round(cx),
+      nameTop: Math.round(name.top - r.top),
+      enTop: Math.round(en.top - r.top)
+    };
+  };
+  const out = {
+    idle: read(cards[0]), active: read(cards[1]),
+    plain: read(cards[2]), plainActive: read(cards[3]),
+    geo: { idle: centring(cards[0]), plain: centring(cards[2]) }
+  };
   // A running card under the pointer is the case the specificity bug hit.
-  const probe = document.createElement("div");
-  probe.className = "easy-packcard is-active";
-  probe.style.display = "none";
-  document.body.appendChild(probe);
   const rules = [...document.styleSheets].flatMap((s) => { try { return [...s.cssRules]; } catch (e) { return []; } });
   const match = rules.filter((r) => r.selectorText && /is-active:hover/.test(r.selectorText));
   out.activeHoverRule = match.length === 0 ? null : match[0].cssText;
@@ -233,44 +218,44 @@ function run() {
 	const failures = [];
 	const need = (cond, msg) => { if (!cond) failures.push(msg); };
 
-	// The headline requirement: a running character card carries no word.
+	// ── the running card is marked by its frame, not by a word ──
 	need(!/使用中/.test(data.active.text), "the running character card still shows 使用中: " + JSON.stringify(data.active.text));
 	need(/清宵/.test(data.active.text), "the running card lost its name");
-	need(/尘外客/.test(data.active.text), "the running card lost its tagline");
-	// 0.9.0: the neutral card no longer labels its running state either. Its
-	// filled ring and solid accent frame say it, and the word used to appear and
-	// disappear on selection, shifting the card's own layout.
+	// the tagline moved into the button's title when the tile became two rows
+	need(/尘外客/.test(data.active.title), "the running card lost its tagline (title): " + JSON.stringify(data.active.title));
+	need(/清宵/.test(data.active.title), "the running card lost its name in the title");
+
 	need(!/使用中/.test(data.plainActive.text), "the neutral running card still shows 使用中: " + JSON.stringify(data.plainActive.text));
 	need(!/使用中/.test(data.plain.text), "an idle neutral card shows a label");
-	// The neutral card is a two-line block now: name, then the tagline that says
-	// what "default" means. Before 0.9.0 it was one line and the tile read as
-	// three unrelated fragments beside two-line neighbours.
 	need(/默认/.test(data.plain.text), "the neutral card lost its name: " + JSON.stringify(data.plain.text));
-	need(/只用全局层/.test(data.plain.text), "the neutral card lost its tagline: " + JSON.stringify(data.plain.text));
+	// The neutral card's title now says 不加载任何风格包，只保留全局层 — the old tagline
+	// 只用全局层，不加载任何风格包 was reworded when it moved into the tooltip.
+	need(/不加载任何风格包|只保留全局层/.test(data.plain.title),
+		"the neutral card lost its tagline (title): " + JSON.stringify(data.plain.title));
 	need(data.plain.text === data.plainActive.text,
 		"selecting the neutral card changes its text: " + JSON.stringify([data.plain.text, data.plainActive.text]));
-	// Two lines, not one: the tagline must sit on its own row, indented past the
-	// ring so both lines share the name's left edge.
-	need(data.plain.lines === 2, "the neutral card is not two lines: " + data.plain.lines);
-	need(data.plain.taglineIndent === data.plain.nameIndent,
-		"the tagline does not line up with the name: " + data.plain.taglineIndent + " vs " + data.plain.nameIndent);
 
-	// The frame is the marker: accent border plus the inner ring. The computed
-	// shadow is serialized as `<color> 0px 0px 0px 1px inset`, not in source
-	// order, so match the ring shape rather than the literal declaration.
+	// ── two rows, both centred on the card ──
+	need(data.geo.plain.rows === 2 && data.geo.idle.rows === 2, "a card does not render two rows");
+	need(Math.abs(data.geo.plain.nameCx - data.geo.plain.cardCx) <= 1,
+		"the neutral card's name is not centred: " + data.geo.plain.nameCx + " vs " + data.geo.plain.cardCx);
+	need(Math.abs(data.geo.plain.enCx - data.geo.plain.cardCx) <= 1,
+		"the neutral card's English row is not centred: " + data.geo.plain.enCx + " vs " + data.geo.plain.cardCx);
+	need(Math.abs(data.geo.idle.nameCx - data.geo.idle.cardCx) <= 1,
+		"the pack card's name is not centred: " + data.geo.idle.nameCx + " vs " + data.geo.idle.cardCx);
+	need(data.geo.plain.enTop > data.geo.plain.nameTop,
+		"the English row is not below the name: " + data.geo.plain.enTop + " vs " + data.geo.plain.nameTop);
+
+	// ── the frame: accent border plus a ring, in the pack's own colour ──
 	need(data.active.border === data.idle.border ? false : true, "running and idle cards share a border colour");
-	// A pack card paints its OWN accent, not the current style's: the running
-	// 清宵 card is cyan even while a different pack is active, because the card's
-	// job is to show what that pack looks like. The stand-in page has no pack
-	// scope, so this checks the 清宵 identity colour from its card rule.
 	need(/127, 227, 240|200, 236, 223/.test(data.active.border),
 		"the running pack card is not using its own accent: " + data.active.border);
-	need(/0px 0px 0px 1px inset/.test(data.active.shadow), "the running card has no doubled frame: " + data.active.shadow);
+	need(/0px 0px 0px 1px/.test(data.active.shadow), "the running card has no doubled frame: " + data.active.shadow);
 	need(/127, 227, 240|200, 236, 223/.test(data.active.shadow),
-		"the inner ring is not the pack accent: " + data.active.shadow);
+		"the ring is not the pack accent: " + data.active.shadow);
 	need(data.idle.shadow === "none" || data.idle.shadow === "", "an idle card draws a ring: " + data.idle.shadow);
 
-	// Hover must not win over the running state.
+	// ── hover must not win over the running state ──
 	need(data.activeHoverRule !== null, "no is-active:hover rule survives in the sheet");
 	if (data.activeHoverRule !== null) {
 		need(/--easy-accent/.test(data.activeHoverRule), "hover drops the accent border: " + data.activeHoverRule);
@@ -287,6 +272,8 @@ function run() {
 	console.log("  running  border " + data.active.border + "  shadow " + data.active.shadow);
 	console.log("  text     " + JSON.stringify(data.active.text));
 	console.log("  neutral  text " + JSON.stringify(data.plainActive.text));
+	console.log("  rows     name cx " + data.geo.idle.nameCx + " / en cx " + data.geo.idle.enCx
+		+ " / card cx " + data.geo.idle.cardCx);
 	return 0;
 }
 

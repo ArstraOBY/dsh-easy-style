@@ -1,23 +1,21 @@
 # 发布与 npm 凭据
 
-本仓库的发版链路是 **标签 → GitHub Actions → npm**。凭据有两条路径，当前走第一条，
-第二条已经接好但未启用。
+本仓库的发版链路是 **标签 → GitHub Actions → npm**。现在只保留 **Trusted Publishing（OIDC）** 一条发布路径，
+工作流不再读取长期令牌；GitHub 仓库里的旧 `NPM_TOKEN` Secret 应删掉。
 
 | 路径 | 触发条件 | 状态 |
 |---|---|---|
-| 令牌（`NPM_TOKEN` Secret） | Secret 存在且非空 | **当前生效** |
-| Trusted Publishing（OIDC） | Secret 缺失或为空 | 已接好，未启用 |
+| Trusted Publishing（OIDC） | GitHub Actions 短时凭据 | **当前唯一路径** |
 
-两条路径都在 `.github/workflows/release.yml` 里，靠 `NPM_TOKEN` 是否为空自动切换：
+工作流只保留一个发布步骤：
 
 ```yaml
-- name: Publish to npm (token)
-  if: ${{ steps.npmcheck.outputs.exists != 'true' && env.NPM_TOKEN != '' }}
 - name: Publish to npm (trusted publisher)
-  if: ${{ steps.npmcheck.outputs.exists != 'true' && env.NPM_TOKEN == '' }}
+  if: ${{ steps.npmcheck.outputs.exists != 'true' }}
+  run: npm publish --access public --provenance
 ```
 
-**这意味着迁移的开关就是「删掉那个 Secret」**——不需要改工作流。
+发布前先完成下面的受信任发布者注册，并删除旧的 `NPM_TOKEN` Secret。
 
 ---
 
@@ -87,9 +85,10 @@ npm trust list dsh-easy-style
 ### 3. 删掉旧的 Secret
 
 GitHub → 仓库 **Settings** → **Secrets and variables** → **Actions** →
-删掉 `NPM_TOKEN`。
+删掉 `NPM_TOKEN`。工作流已经不再读取这个 Secret；删掉它可避免继续保留长期令牌。
 
-删掉之后下一次打标签，工作流会自动走 OIDC 那条路径。**不需要改代码。**
+另建议在仓库 **Settings → Environments** 创建 `release` 环境并配置保护规则（如 required reviewers）。
+`release.yml` 已声明 `environment: release` 和发布并发锁 `concurrency`。
 
 ---
 
@@ -109,8 +108,19 @@ git tag v0.26.0
 git push origin v0.26.0
 ```
 
-工作流会：校验标签与 `package.json` 一致 → 跑离线检查 → 判断版本是否已存在 →
-发布到 npm（带 provenance）→ 打包 `.tgz` → 创建或更新 GitHub Release。
+工作流会：校验标签与 `package.json` 一致 → 跑完整离线检查（`npm run check`，含全部浏览器探针） → 判断版本是否已存在 →
+从 `CHANGELOG.md` 提取当前版本段落写入 `RELEASE_NOTES-<version>.md` →
+发布到 npm（Trusted Publishing + provenance）→ 打包 `.tgz` → 创建或更新 GitHub Release **正文** → 市场每日探针读取 Release 正文展示“更新内容”。
+
+发版前必须确认 `CHANGELOG.md` 已为当前 `package.json` 版本写入独立段落（标题精确匹配 `## <version>`，不能为空）；
+工作流找不到段落会直接失败。**不要用 `gh release create --generate-notes`**：在本仓库它只会生成一条
+compare 链接，市场对话框里看到的就只有这段链接而不是详细更新清单。
+
+旧的 Release 需要补正文时，用同一版本段落手动回填（之后无需重发版本）：
+
+```powershell
+gh release edit v0.36.24 --notes-file RELEASE_NOTES-0.36.24.md
+```
 
 ### 失败重试
 
@@ -148,8 +158,8 @@ gh workflow run release.yml -f tag=v0.26.0
 
 ### `npm X.Y is too old for trusted publishing`
 
-Trusted Publishing 需要 npm >= 11.5.1。工作流里已有 `npm install -g npm@latest`
-这一步，若被移除需要自行确认版本。
+Trusted Publishing 需要 npm >= 11.5.1。工作流已固定执行 `npm install -g npm@11.5.1`
+（不再使用浮动的 `npm@latest`），若改动该版本需自行确认仍满足 npm 的最低要求。
 
 ---
 

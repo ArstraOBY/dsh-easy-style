@@ -304,8 +304,10 @@ wp.configure({ ...base });
 		"the shell frame fill must follow 界面不透明度");
 	need(/body\[data-easy-wall\]\[data-easy-ui="on"\] \[class\*='_frame'\]:has\(> \[class\*='_sidebarCol'\]\)::before \{\s*background-color: transparent !important;\s*background-image: none !important;/.test(sheetText),
 		"the shell frame's titlebar band must be cleared, not tinted");
-	need(/body\[data-easy-wall\]\[data-easy-ui="on"\] \[class\*='_frame'\]:has\(> \[class\*='_sidebarCol'\]\) \{[^}]*background-color: color-mix/.test(sheetText),
-		"the shell frame itself must carry the tint");
+	need(/body\[data-easy-wall\]\[data-easy-ui="on"\]:not\(\[data-easy-plate-active="on"\]\) \[class\*='_frame'\]:has\(> \[class\*='_sidebarCol'\]\) \{[^}]*background-color: color-mix/.test(sheetText),
+		"the shell frame itself must carry the tint when no pack plate is active");
+	need(/body\[data-easy-wall\]\[data-easy-ui="on"\]\[data-easy-plate-active="on"\] \[class\*='_frame'\]:has\(> \[class\*='_sidebarCol'\]\) \{\s*background-color: transparent !important;/.test(sheetText),
+		"the shell frame must yield when a pack plate is active");
 	// The rule is structural now, not a name list. DSH's container classes are
 	// content-hashed (`wtg9ga_root`, `V4vHZW_scroll`) and each carries its own
 	// opaque fill, so naming them goes stale the moment a panel is added — which
