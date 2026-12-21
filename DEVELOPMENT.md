@@ -1,4 +1,4 @@
-# 简单风格 · dsh-easy-style
+﻿# 简单风格 · dsh-easy-style
 
 多风格主题框架，用于 DeepSeek Harness 的 Web UI。
 
@@ -272,7 +272,140 @@ Relic 干扰、标签页图标），并把焦点环与发送键提示分别并�
 - **探针矩阵**：`scripts/probe-controls.mjs` 真实深/浅；主验证序列 dark `15,0,30,40,45,60,85,100` + light `15,55,60,90` + dark15 chat门控。断言覆盖各档填充/墨层/thumb、阈值前后 `getComputedStyle().color`、禁用 opacity、幽灵无标记/无 surface、实时 `aria-checked/:checked/aria-pressed/class active` 迁移；`--shot` 出深色 15% 截图、`--shot-light` 出浅色 15% 截图。探针输出 `CONTROL PROBE OK`。
 - **契约**：1555→1556（替换并扩展前景阈值断言）。旧 `applyUiAlpha` 检查切片 900→1800 字节。变异 M200–M204 全红；此轮仅调文字前景与夹具/契约，未改填充透明度、墨层、几何或新增控件类型。真机重载验收、hover/focus 交互态人工验收仍待用户执行。
 
-### 0.36.24：对话确认按钮警示橙字（方案 B · 信号橙）
+### 0.36.28：卡片顺序对调 + 冰皇与清宵拉开差异
+
+- **卡片顺序**：`PACK_ROSTER` 改为 默认 → 赛博朋克 → 清宵 → 冰皇。三列栅格下冰皇仍在第二行第一列。
+- **差异量化工具**：`easy-style-pack-forge/tools/diff-packs.mjs` 逐条比对两个包的结构（动画曲线、时长、切角、光晕有无、棱面/斜纹/径向），排除颜色。改造前冰皇 vs 清宵是 **0/23**，即纯换色克隆；现在是 **13/23**。
+- **框架新增三条正交轴**（`lib/spec.js` 的 `DESIGN_AXES`）：
+  - `rowMark` wash/spine/outline —— 选中行宣告方式
+  - `light` glow/frost/flat —— 光的质感
+  - `reveal` sweep/scan/bevel —— 悬停揭示什么
+  这三条是纯视觉可感知且互相正交的，用来区分「同属暗色古典慢速」的两个包。加轴时默认值取旧行为，所以既有四包不重生成也保持原样。
+- **加新包的判断顺序**：先用 `diff-packs.mjs` 量差异。若低于 10/23，说明轴组合撞了，先改轴再谈配色。**只换色不算新风格**，这是框架的核心判据。
+- **保留相同的 10 项是刻意的**：字体锁定、滚动条、底板、焦点环、侧栏细节、输入框、空状态、发送提示、标签页接管属于「机制」，共用实现才不会有噪音。
+
+## 0.36.36：设置页全分页面 token 覆盖 + 上下文/编队派生表面 + 可视化鲸蓝预览
+
+- **对话区上下文/编队**：
+  - 真机截图后仍有内部原生底色：`.lc-agent-card` 用 `--lc-subpanel-bg`，`.lc-stat`/搜索框/提示用 `--dsw-alias-bg-layer-2`，`.lc-core-kv`/`.lc-gran` 用 `--lc-control-track`，`.lc-comms-event` 等底层用 `--dsw-alias-bg-layer-1`；这些派生变量在 body 上已求值，故在 `.lc-root` 只改 layer 变量不会自动影响它们。
+  - 新增规则仅在 `body[data-easy-ui="on"][data-easy-plate-active="on"] [class*='_viewArea'] .lc-root` 命中：重映射 `--dsw-alias-bg-layer-1`（deep 18% / light 82%）、`--dsw-alias-bg-layer-2`（24/86）、`--lc-subpanel-bg`（24/86）、`--lc-control-track`（20/84），全部基于 `--easy-surface-base`；`.lc-card`/`.lc-pulse-header`/`.lc-pulse-inspector` 明确用 `--easy-surface-base` 18%/82%。不触碰 lc- 清底豁免、图表标记和 tooltip；0% 时规则不命中恢复原生。
+- **设置页全分页面**：
+  - 现有面板规则扩展为同时重映射 `--dsw-alias-settings-card-fill` 46、`--dsw-alias-bg-base` 58、`--dsw-alias-bg-layer-1` 46、`--dsw-alias-bg-layer-2` 54、`--dsw-alias-bg-layer-3` 64、`--dsw-alias-bg-module-platform` 62、`--dsh-mem-bg-card` 46、`--dsh-mem-bg-inset` 52，以及 qwenwork-connect 在 `:where(body,:host)` 派生的 `--dpui-base` 58、`--dpui-surface` 46、`--dpui-overlay` 54、`--dpui-card` 46、`--dpui-plate` 46、`--dpui-plate-hover` 54、`--dpui-selected` 58（均基于 `--easy-surface-base`，固定不随底板/UI 滑块）；严格限定在 `[data-shortcut-modal="settings"]`。这覆盖接入 Agnes（inline `var(--dsw-alias-bg-layer-*)`、header bg-base）、Trae/WorkBuddy（sticky tab 用 layer2/3）、千问办公（顶部 tab 用 `--dpui-selected`/`--dpui-*` 派生变量）、记忆（派生 `--dsh-mem-*`）等分页面；按钮文字/边框/状态色继续宿主；控制件（layer3）也随固定半透明材质，探针同步调整预期。
+  - 费用：解码 dsh-cost-meter 的压缩 CSS 后确认 `.cm-section,.cm-stat-dialog,...{background:var(--cm-opaque-base,#fff); background:rgb(from var(--dsw-alias-bg-layer-2,...) r g b / 1)}` 强制 alpha=1，token 重映射无法穿透；新增只在 `[data-shortcut-modal="settings"] .cm-section` 上 `background-color: transparent !important; background-image: none !important;`，让固定面板底板透出；`.cm-card,.cm-budget` 背景用 layer1 已随重映射，`.cm-budget-bar` layer3 同理。
+- **可视化鲸蓝预览**：`@nagi-ovo/dsh-visualize` 的 `VisualizeSection` 用 sandbox `srcdoc` iframe 预览；鲸蓝 `STYLES.whale.vars={}`，`.card` 背景取宿主 `--dsw-alias-bg-layer-1` 经 body 读取，父级设置面板 CSS 无法注入 iframe。新增 `patchVisualizePreviews()`（位于 `paintSurfaces()` 之前并调用）：仅当 active pack 且设置弹窗存在时，在 `[data-shortcut-modal='settings']` 内查找 `iframe[srcdoc]` 且包含 `var STYLE = "whale"` 的预览，向 srcdoc 注入 `<style data-easy-viz-card="<base>">:root{--dsh-viz-card: color-mix(in srgb, <base> 46%, transparent) !important;} .card{background: color-mix(in srgb, <base> 46%, transparent) !important;}</style>`；保存原始 srcdoc 以便 pack 切换重注入；`surfaceRecordsRelevant` 忽略已带 `data-easy-viz-card=` 的 srcdoc 变更防循环，observer attributeFilter 增加 `"srcdoc"` 以捕获 React 重设/后续挂载；默认包、`data-easy-ui` 关闭、非设置页、非 whale 预览均不触碰。
+- **探针** `scripts/probe-pack-coverage.mjs`：
+  - 新 fixture：`host-control`（layer3）、`host-tab`（bg-base）、`host-layer2`、`mem-card`/`mem-inset`（dsh-prime-memory 派生）、`dpui-tab`（selected）/`dpui-card`（qwenwork 派生）、`.cm-section`（cost-meter 强制不透明根）、`lc-agent`（lc-subpanel-bg）、`lc-stat`（layer2）、`lc-core`（lc-control-track）、隐藏 whale iframe（srcdoc 含 `var STYLE = "whale"`）。
+  - 断言 active pack：host 控件/标签/块/记忆卡分别 alpha 64/58/54/46/52（surface base）；dpuiTab 58、dpuiCard 46；cmSection `rgba(0,0,0,0)`；lc 卡/agent/stat/core 分别 18/24/24/20（light 82/86/86/84）；whale 预览 srcdoc 含匹配 base 的 `data-easy-viz-card` 与 46% color-mix；0%/30/60/100 都保持设置固定材质与 whale patch。默认包 none：全部宿主原色、不 patch whale。uiAlpha100：不 patch whale。
+- **断言与变异**：check 1587→1588（设置断言更新；lc 断言更新；新增 visualize whale 作用域/标记/注入/调用/`srcdoc` 观察器断言）。M626 删 `--dsw-alias-bg-base` 映射；M627 改 layer3 64→10%；M628 删 `--dsh-mem-bg-card` 映射；M629 删 `--lc-subpanel-bg` 重映射；M630 改 lc-root layer1 18→90%；M631 改 lc 卡片 `--easy-surface-base` 18→52%；M632 将 whale iframe 查询从 panel 放开到 document；M633 去掉 whale 样式特判；M634 删 `--dpui-selected` 映射；全部 CAUGHT。既有 M623–M625 保持 CAUGHT。
+- **验证边界**：本轮无前台交互；用户正在使用应用，故未再后台点击设置页做真机视觉截图，依据为源码 DOM/样式审查 + 真实 hub 的三包×主题矩阵离线探针 + 静态断言/变异。真机重载后需复验列出的设置分页面与上下文/编队子区域。版本 0.36.35→0.36.36；未提交/推送/发布。
+
+## 0.36.35：dsh-context 大卡片降不透明度 + 子树免通用 tint
+
+- **复看证据**：`0.36.34` 真机重载后，宿主 `[data-dsh-panel-host]` 已透明且不再带 `data-easy-surface`；`上下文`/`编队` 仍有视觉问题，分析为：
+  - `.lc-card` / `.lc-pulse-header` / `.lc-pulse-inspector` 仍使用 `color-mix(in srgb, var(--dsw-alias-bg-layer-1, #232324) 52%, transparent)`，在深色主题下把底板/壁纸遮掉近一半；
+  - 真机此前扫描到 `上下文` 内 `.lc-detail` / `.cm-plan-host` / `.lc-stat-tip-prices` 等透明描边块带 `data-easy-surface="on"` 和内联 30% UI-alpha 底色，叠在卡片上进一步压暗底板。
+- **改动**：
+  - 深色主题卡片壳 alpha 52%→18%：`color-mix(in srgb, var(--dsw-alias-bg-layer-1, #232324) 18%, transparent) !important;`；浅色保持 82%；规则仍只在 `data-easy-ui="on"` + `data-easy-plate-active="on"` 命中，0%/100% 回宿主原生。
+  - `surfaceYields(el)` 在祖先遍历中增加 `node.matches("[class*='_viewArea'] .lc-root, [class*='_viewArea'] .lc-root *")` 返回 true；`markSurface(el)` 增加同选择器返回 false。通用 surface 扫描不再进入 dsh-context 视图子树，图表标记/透明描边块保持自身样式。
+  - 验证注意：先确认页面加载的是新代码；本轮用后台 F5 重载（不抢占鼠标/焦点），后台截图确认 `上下文`、`编队` 卡片透出底板，`轨迹` 保持。
+- **探针** `scripts/probe-pack-coverage.mjs`：
+  - fixture 在 `.lc-card` 内增加透明描边 `#lc-inner`，断言 `lc-inner.surface===null`、`inlineBg===""`、`bgColor===rgba(0,0,0,0)`；
+  - 深色卡片期望 alpha 0.18（浅色 0.82）；其他断言（frame yield、lc-root 透明、host panel mount 透明、设置页固定 46/62、plate alpha 30<60<100、默认包、uiAlpha100）保持；输出已更新为 `dark 18% / light 82%`。
+- **检查与变异**：`check.mjs` 1586→1587，更新既有 `darkBlock` 断言为 18%，新增 `dsh-context tab subtrees stay exempt from generic surface tinting` 断言两处守卫。变异：M623 将 18% 改 80% → CAUGHT；M624 删 `surfaceYields` 的 lc-root 守卫 → CAUGHT；M625 删 `markSurface` 的 lc-root 守卫 → CAUGHT。
+- **状态**：本地版本 0.36.34→0.36.35；README/CHANGELOG/DEVELOPMENT 同步；未提交/推送/发布。
+
+## 0.36.34：宿主 panel host 误标修复
+
+- **根因（真机实证）**：`document.body` 下存在宿主的全屏浮动面板挂载点：
+  - `div[data-dsh-panel-host="true"]`，计算样式 `position: fixed; z-index: 25;`，rect `(0,0,3072,1688)`，子节点为隐藏的 `.bottomPanel.bottomPanelHidden`；
+  - 它被 `paintLooseSurfaces()` 的 `consider()` 命中（fixed/absolute + 透明 + 面积足够大 + textContent≥4），`markSurface()` 加上 `data-easy-surface="on"` 和内联 `background-color: color-mix(in srgb, var(--dsw-alias-bg-base) var(--easy-ui-a), transparent) !important`；`uiAlpha:30` 下计算值 `color(srgb 0.0823529 0.0823529 0.0901961 / 0.3)`；
+  - 该节点 z-index 25 在 frame（z auto）之上，成为全屏洗色层，盖住 `#easy-plate-layer`。因此 `0.36.33` 修好的 frame 透明 / lc-root 透明 / lc-card 52% 半透明都被这层 30% 背景洗掉，`上下文`、`编队` 视觉上仍看不到底板；`轨迹` 因为无卡片叠加，受影响较轻。
+- **修复**：
+  - `surfaceYields(el)` 向上遍历（≤8 层）时，发现 `node.hasAttribute("data-dsh-panel-host")` 即返回 true；`paintLooseSurfaces` 的 `consider()` 与 frame 组件扫描都会跳过挂载点及其子树；
+  - `markSurface(el)` 增加 `el.hasAttribute("data-dsh-panel-host")` 直接返回 false 的第二道守卫；
+  - 宿主 panel 内实际内容（bottomPanel 等）继续使用宿主自己的背景与交互，不纳入 easy-style 的 surface 染色。
+- **验证**：
+  - 重载后真机 Console：`[data-dsh-panel-host]` computed `backgroundColor: rgba(0, 0, 0, 0)`、`data-easy-surface: null`、`style: null`；`上下文`/`编队` 页 `#easy-plate-layer` 存在（frostcrown plateOpacity80），frame 透明、lc-root 透明、lc-card 52% 半透明，底板可见。
+  - `scripts/probe-pack-coverage.mjs` 增加 `[data-dsh-panel-host="true"]` body 子节点 fixture（fixed inset0 z25 透明 + 子节点 bottom-panel 文本）与 `panelHost/panelChild` 读取；三包 × 深/浅 × 各底板不透明度、默认包、uiAlpha100 均断言 `bgColor===rgba(0,0,0,0)`、`surface===null`、`inlineBg===""`；同时移除两处守卫运行探针时在 `qingxiao/dark/0` 等触发 host panel mount 染色失败（探针变异红灯）。
+  - `check.mjs` 1585→1586：新增 `host floating-panel mount containers never become loose surfaces`，断言 `surfaceYields` 与 `markSurface` 两处 `data-dsh-panel-host` 守卫；M621/M622 全部 CAUGHT。
+  - 回归：`probe-pack-coverage`、`probe-pack-surfaces`、`probe-ui-cascade`、`probe-controls` 通过；CJK 770 字一致；本地版本 0.36.33→0.36.34；未提交/推送/发布。真机重载后用户可见 `上下文`、`编队` 页底板透出明显。
+
+## 0.36.33：对话 tab 底板遮挡修复（frame 自身 + dsh-context 大卡片）
+
+- **真机证据（仅重载，不改设置）**：
+  - `document.body`: `data-easy-pack="frostcrown"`, `data-easy-ui="on"`, `data-ds-dark-theme`, `#easy-plate-layer` 存在；`easy-pack-frostcrown` 配置 `darkLock:true`, `plateOpacity:80`；`easy-cfg` 旧记录 `uiAlpha:30`。
+  - `轨迹`：`.an3WzG_viewArea` 及所有 ≥240×100 后代均透明；frame `.mP3x-q_frame` 计算 `background-color: color(srgb 0.0823529 0.0823529 0.0901961 / 0.3)`（UI-alpha 洗色），遮住了底板。
+  - `上下文`：viewArea 透明，`.lc-root` 根透明(dark)，但大量 `.lc-card` 为不透明 `rgb(35,35,36)`（`--dsw-alias-bg-layer-1`）；`编队`：`.lc-pulse-header`/`.lc-card`/`.lc-pulse-inspector` 均不透明 `rgb(35,35,36)`。宿主清底规则 `*:not([class*='lc-'])` 跳过它们。
+  - `轨迹` 同路径；`上下文`/`编队` 来自 `dsh-context` 的 `conversation.view` 注册：id `context` order20 label `tab.context`，id `fleet` order30 label `tab.fleet`。
+- **修复 1（frame 让位）**：hub `plateLayer` 增 `syncPlateActiveAttr()`：在 `paint(css)` 空值分支、非空 append 后、`remove()`、`sweepPlateLayers()` 后同步 body 属性 `data-easy-plate-active="on"`（无 `#easy-plate-layer` 时移除）。CSS：
+  - `body[data-easy-ui="on"]:not([data-easy-plate-active="on"]) SHELL_FRAME_SELECTOR` → 原 UI-alpha tint（`rgba` + `color-mix`，fallback保留）。
+  - `body[data-easy-ui="on"][data-easy-plate-active="on"] SHELL_FRAME_SELECTOR` → `background-color: transparent !important; background-image: none !important;`。
+  - `SHELL_FRAME_SELECTOR` 后代清底规则从 `:has(#easy-plate-layer)` 改为 `body[data-easy-ui="on"][data-easy-plate-active="on"] ... *:not([class*='lc-'])`；`lib/client.wallpaper.js` 的 frame tint / transparent 规则同步 `:not([data-easy-plate-active="on"])` / `[data-easy-plate-active="on"]` 门控。保留 `uiAlpha=100` 时 `data-easy-ui` 移除、宿主原生覆盖的边界。
+- **修复 2（dsh-context 大表面）**：仅在 `data-easy-ui="on"` + `data-easy-plate-active="on"` 命中：
+  - `[class*='_viewArea'] .lc-root` background-color/image 清空。
+  - `.lc-card` / `.lc-pulse-header` / `.lc-pulse-inspector`：`background-color: color-mix(in srgb, var(--dsw-alias-bg-layer-1, #232324) 52%, transparent) !important;`；浅色主题覆盖为 82%。
+  - `lc-` 图表/工具条豁免保留，只改页面根与大卡片壳；0% 时无 plate 层，规则不命中，恢复宿主不透明；tooltip 等不涉及。
+- **探针** `scripts/probe-pack-coverage.mjs`（真实 hub + 三 pack chunk，宿主模拟 frame/viewPage/lc-root/lc-card/lc-pulse-header/lc-pulse-inspector）：对三包 × 深/浅（深色 op0/30/60/100；浅色 op0/60）断言：
+  - 设置页 hostCard/module 固定 46%/62%、hostControl 保持宿主、overlay/mask 透明；
+  - op0：frame 保留 UI-alpha tint（深色 15%、浅色 15% 对应 bg-base）；viewPage 宿主 `layer2`；lcRoot 宿主 `rgb(24,25,28)`、lcCard/Header/Inspector 宿主 `layer1` 不透明；
+  - op>0：frame `rgba(0,0,0,0)`；viewPage 透明；lcRoot 透明；lcCard/Header/Inspector 为 layer1 52%（light 82%）半透明；plate 层 glow 来自对应包且 alphaSum 30<60<100；
+  - 默认包 none 全部宿主原生；`uiAlpha=100` 时 `data-easy-ui` 移除且 viewPage/lcCard 宿主不透明。
+  - 输出 `PACK-COVERAGE PROBE OK`。
+- **离线断言**：check.mjs 1583→1585。更新旧断言（frame tint 门控、frame yield、plate yield 属性、wallpaper frame 门控），新增 `plate-active` frame 透明规则断言、属性同步计数断言（`syncPlateActiveAttr` ≥4 处调用、≥2 处属性操作）、dsh-context `.lc-root/.lc-card/.lc-pulse-header/.lc-pulse-inspector` 半透明材质与浅色 82% 断言。变异 M610–M620 全部 CAUGHT（去 frame 门控、换回 `:has`、改属性名、删同步调用、换清底选择器、lc-root 改红、卡片 52→80、浅色 82→60、改页头选择器、wallpaper tint 去门控、wallpaper transparent 去 active）。
+- **真实 DSH 重载后实测**（DevTools Console）：
+  - `编队`：frame `rgba(0,0,0,0)`；lc-root `rgba(0,0,0,0)`；`.lc-card.lc-agents` / `.lc-pulse-header` / `.lc-pulse-inspector` 均 `color(srgb 0.137255 0.137255 0.141176 / 0.52)`；plate true active on。
+  - `轨迹`：frame `rgba(0,0,0,0)`；viewArea 内 ≥240×100 非透明背景列表为空。
+  - `上下文`：frame/root `rgba(0,0,0,0)`；`.lc-card` `color(srgb 0.137255 0.137255 0.141176 / 0.52)`；plate true。
+- **版本**：本地 0.36.32→0.36.33；README/CHANGELOG/DEVELOPMENT 同步；未提交/推送/发布。真机重载后已确认上述三 tab 可看到底板透出（卡片半透明），设置页内部分页面仍正常。
+
+## 0.36.32：设置页内固定半透明材质 + 对话区 tab 底板跟随
+
+- **用户确认**：设置页内部卡片使用固定半透明材质（非完全透明），并保留“界面不透明度 100% 时宿主原生界面遮住底板”的边界；按此实现。
+- **设置页根因与通用规则**：GeneralSection、AccountSection、ModelsSection 等的页面卡片使用 `--dsw-alias-settings-card-fill`，它在 body 上已求值为不透明 `--dsw-alias-bg-layer-2`（在面板上只改 bg-layer-2 不会改变该别名）；WebSearch/Models 编辑区等内嵌面板使用 `--dsw-alias-bg-module-platform`。在 `body[data-easy-pack]:not([data-easy-pack="none"]) [data-shortcut-modal="settings"]` 同一规则内重映射：
+  - `--dsw-alias-settings-card-fill: color-mix(in srgb, var(--easy-surface-base, var(--dsw-alias-bg-layer-2)) 46%, transparent);`
+  - `--dsw-alias-bg-module-platform: color-mix(in srgb, var(--easy-surface-base, var(--dsw-alias-bg-layer-2)) 62%, transparent);`
+  这两个值固定在面板作用域，不引用风格包底板不透明度也不引用 `--easy-ui-a`；卡片圆角/边框、输入控件背景（`--dsw-alias-bg-layer-3`）、文字/状态色和弹窗/下拉菜单（portal 外）继续使用宿主语义。简单风格自有分区使用的 `--easy-panel` 不受影响。
+- **对话 tab 根因与改动**：`paintViewArea(frame)` 原来对 `[class*='_viewArea']` 的直接子节点调用 `markSurface(kids[i])`，所以 tab 页根背景被内联写成 `--easy-ui-a` 的通用 tint，覆盖在全屏风格包底板上。现改为：循环 `kid = kids[i]`，`SURFACE_CHECKED.add(kid)`，若存在历史 `data-easy-surface` 则移除该属性并 `kid.style.removeProperty("background-color")`，不再 `markSurface`。`markSurface(el)` 新增守卫 `el.matches("[class*='_viewArea'], [class*='_viewArea'] > *")` 返回 false，动态挂载的新 tab 页也安全。底板不透明度 >0 时 `#easy-plate-layer` 存在，frame 清底规则清除宿主背景，tab 根透明后直接显示当前包 plate（由各包 `paperPlate` / `plateGradient` 实时控制 0% 时 `clearPlate()`）；0% 时底板层不存在、清底规则不命中，tab 根回宿主背景；默认包保持原生；`uiAlpha=100` 放弃插件覆盖的现有边界不变。
+- **探针** `scripts/probe-pack-coverage.mjs`：真实 hub + 三个 pack chunk 通过 `require.async` 挂载，宿主模拟卡片/模块/输入与 `_viewArea` tab 页结构，配置 `easy-pack-<pack>` 的 `paperOpacity`/`plateOpacity` 与 `darkLock`。对三包 × 深/浅（深色 op0/30/60/100；浅色 op0/60）断言：hostCard 始终 `surfaceBase@0.46`、hostModule 始终 `surfaceBase@0.62`，0% 与 60% 背景串完全相等；hostControl 保持宿主 `bg-layer-3`；tab 根 0% 为宿主 `bg-layer-2`，>0% 透明且无 `data-easy-surface`/内联底色；plateLayer 存在且 glow 颜色来自对应包、alphaSum 在 30<60<100 严格递增；overlay/mask 仍透明；默认包 host card `rgb(44,44,46)` / module `rgb(26,27,30)` / tab 宿主填充；`uiAlpha=100` 时 gate 退出、带 plate 层但 tab 保持宿主不透明填充。输出 `PACK-COVERAGE PROBE OK`。
+- **离线断言与变异**：check.mjs 1581→1583：更新 view-area 断言为“不再 markSurface、登记 SURFACE_CHECKED、清历史标记”；新增 `markSurface` 拒绝 `_viewArea` 根/直接子节点断言；新增设置面板材质别名 46%/62% 且不含 `--easy-ui-a`/`--easy-plate-layer` 断言。变异 M600–M608 全部 CAUGHT：删/改 card 或 module 映射与百分比、向材质混入 `--easy-ui-a`、在 paintViewArea 重新 markSurface、删 SURFACE_CHECKED 登记、删/弱化 viewArea 守卫、去掉旧内联底色清理。
+- **版本与边界**：本地版本 0.36.31→0.36.32；README、CHANGELOG、DEVELOPMENT 同步；未提交/推送/发布。真机重载后仍需肉眼核对三包各设置分页面与对话/轨迹/统计 tab 的 0/30/60/100% 表现。
+
+## 0.36.31：风格包底板延伸到 AccountMenu 与设置页面板
+
+- **用户确认**：目标为 AccountMenu 弹出菜单卡片 + 设置页 `panel` 本体；采用 A（固定强度、独立于全屏底板不透明度），其他弹窗/遮罩/触发按钮不改，默认包保持宿主原生。
+- **宿主结构（只读核对）**：AccountMenu 是 `SettingsRoot` 的 `settings.launcher` 渲染出的触发按钮 + `MenuSurface` portal；`MenuSurface` 根节点 `role="menu"`，内部 `div[aria-hidden="true"]`（`.material`）用 `--dsw-menu-surface-fill` + `backdrop-filter` 画背景。设置页是 `SettingsRoot` 的 `div[role=presentation]` + `aria-hidden="true"` mask + `[data-shortcut-modal="settings"]` panel（824×800，`background: var(--dsw-alias-bg-layer-2)`）。现有 hub 只用 `data-easy-account-menu` 标记缩放目标，并已把 overlay/mask 透明清除。
+- **实现**：`lib/client.js` 新增两条 hub CSS 规则：`body[data-easy-pack]:not([data-easy-pack="none"]) [data-shortcut-modal="settings"]` 与 `...[data-easy-account-menu] > div[aria-hidden="true"]`，读取 `--easy-surface-base` / `--easy-surface-plate` / `--easy-surface-menu-plate`，`background-size: cover`、`background-position: center`、`background-attachment: scroll`。`markSurface` 增 `[data-easy-account-menu], [data-shortcut-modal='settings']` 守卫。`lib/client.qingxiao.js` / `client.cyberpunk.js` / `client.frostcrown.js` 在各自 body 变量块写入深色与 `:not([data-ds-dark-theme])` 浅色两组固定底板变量；颜色/光晕取自各自原全屏底板，AccountMenu 的紧凑版提高光晕权重。未新增设置项、计时器或 observer。
+- **探针** `scripts/probe-pack-surfaces.mjs`：实际挂载 hub 与对应 pack chunk（`require.async` 解析 pack），构造 host MenuSurface/settings overlay-mask-panel 结构，读取计算样式。覆盖清宵 / 赛博朋克 / 冰皇 × 深/浅（浅色设置 `darkLock:false`、`plateOpacity:0`）与默认包 `none`：三包 settings/AccountMenu 底板颜色、紧凑版 alpha、host 圆角（设置 18px、菜单 14px）、overlay/mask 计算透明、触发按钮透明、无全屏 `#easy-plate-layer`；默认包 panel `rgb(44,44,46)` / menu material `rgb(31,33,38)` 且无 surface vars。输出 `PACK-SURFACES PROBE OK`。
+- **离线断言**：check.mjs 1577→1581：hub 只重绘 settings panel + AccountMenu material 并使用盒内 `cover/scroll`；三包各自发布固定深/浅配方（base/panel/menu 颜色与 light 兜底）；三包配方互不相同；`markSurface` 保护这两个表面不被通用 tint/圆角覆盖。既有 overlay/mask 透明、token 契约（新增三个 surface token 写入 DEVELOPMENT 契约）检查继续通过。运行探针输出 `PACK-SURFACES PROBE OK`；变异 M500–M508 全部 CAUGHT：settings background-image 改 none、菜单选择器误打到根节点、清宵面板光晕/base/浅色选择器改错、删 markSurface 守卫、attachment 改 fixed、清宵紧凑菜单光晕改错、默认包作用域丢失（M501/M506/M508 因引号/规则重复改用精确子串/规则块定位）。真机重载与实际观感仍待用户验收。
+- **文档**：版本号升至本地 0.36.31；README 当前版本/安装命令、CHANGELOG 本节、DEVELOPMENT 本节与 token 契约已同步。未提交、未推送、未发布。
+
+## 0.36.27：卡片文案的真正来源是 chunk，不是 roster
+
+- **`SettingsSection` 的解析顺序**：卡片三行是
+  `def === undefined ? entry.name : (def.name || entry.name)`。
+  **加载后的 chunk 导出优先于 `PACK_ROSTER`。** 只改 roster，chunk 一加载就被覆盖——本次就是这样：roster 已是「冰皇」，真机卡片仍显示「霜冕」。
+- **改名的正确路径**：改 `easy-style-pack-forge/spec/frostcrown.spec.json` 的 `name` / `en`，再 `node tools/forge.mjs spec/frostcrown.spec.json` 重新生成。**不要手改 `lib/client.frostcrown.js`**，下次重新生成会被覆盖。
+- **断言**「each roster row matches the name and en its chunk exports」逐个包比对两处，任一不一致即红。加包或改名时它替你查这一条。
+- **连带教训**：真机卡片当时没有冰晶底板、只有两行，说明运行的 chunk 早于 0.36.26——`PACK_CARD_LAYOUT` 的 `stacked` 分支是随 chunk 一起生效的。**改 `lib/client.js` 与改 chunk 是两件事**：前者刷新即可，后者必须重新生成并复制，且客户端有缓存。
+
+## 0.36.26：冰皇卡片按清宵排版重做
+
+- **卡片名**：中文「冰皇」、英文 `ANASTASYA`。包 id `frostcrown` 与文件名不动；tagline 与包内文案保持原样。
+- **卡片排版**：与清宵同构——`padding: 0` + 内层 `body`（`10px 12px`）+ 三行堆叠（16px/22px 衬线标题、11px/16px 副标题、10px/14px 等宽英文名）。四个数字是从 `.easy-packcard-qx` 抄来的，不是重新设计的：卡片是固定尺寸的方块，自创 padding 或行高就会像上一版那样 61px 矮在三个 79px 旁边。
+- **装饰**：`plate::before` 大六边形、`::after` 小金晶体，`conic-gradient` 让棱面分色。**不要给它们加 `border`**：`clip-path` 会把描边一起裁掉，只剩几段断线，看起来像乱码。
+- **卡片排版是能力声明**：`PACK_CARD_LAYOUT`（`stacked` / `inline`）在 roster 旁登记。原先渲染分支写死 `entry.id === "qingxiao"`，冰皇静默落进紧凑分支，CSS 依赖的 `.easy-packcard-body` 与 `.easy-packcard-plate` 根本不存在——卡片「差不多对」但丢了底板、padding 和英文行。加新包时**必须**在这张表里登记，否则断言「every card that styles .easy-packcard-body is registered stacked」会红。
+- **`probe-cardart` 的局限**：它手写卡片 DOM，只能证明「CSS 对它拿到的 DOM 是对的」，不能证明「hub 真的产出那个 DOM」。判断渲染分支的问题要看 `client.js` 的 `PACK_CARD_LAYOUT` 与 `SettingsSection` 的三分支，不能只看探针绿。
+- **变异**：新增 `scripts/mutate-card-layout.mjs`（3 条，全 CAUGHT）。它会在跑完后还原文件；若中途失败，`.tmp/mutate-card-layout.bak` 是原件。
+
+## 0.36.25：第三个风格包与全开默认值
+
+- **霜冕**（`lib/client.frostcrown.js`）由 `easy-style-pack-forge` 生成：spec 在 `D:\My AI\DSH_Arstra\easy-style-pack-forge\spec\frostcrown.spec.json`，配色从原神冰皇官方立绘提取，八条设计轴按人设判断（冰晶切角 + 缓慢霜息 + 宋体）。改它请改 spec 再重新生成，不要手改 chunk。
+- **全部开关默认开启**：三个包的 `def` 全为 `true`。新断言「every switch in every pack defaults to on」遍历全部包，任何 `def: false` 即红——加新包时它会替你检查这一条。
+- **三处包清单必须同步**：`check.mjs` 的 manifest id 校验、`check.mjs` 的 CJK `BUNDLES`、`check.mjs` 的 `packSrcs`，以及 `scripts/cjk-inventory.mjs` 的 `FILES`。漏掉 `cjk-inventory.mjs` 时字库扫描会漏掉整个新包，而 `check.mjs` 会报「unknown CJK character」——报错指向新包，根因却在扫描清单。
+- **设置页排版豁免**：`cardRule` 正则只豁免列出的卡片类。加新包必须把它加进 `(qx|cp|fc)`，否则卡片的字距与切角会被「控制台必须保持宿主排版」那条断言拦下。这是**断言跟着清单走**，不是设计冲突。
+- **`probe-cardart.mjs` 的截取锚点**：`packCardBlock()` 原以赛博朋克最后一条声明为终点，追加新卡后会把新卡截掉而探针照样通过。现在以「plate layer」注释为终点，多少张卡都能取全。改卡片 CSS 时别把这条注释挪走。
+
+## 0.36.24：对话确认按钮警示橙字（方案 B · 信号橙）
 
 - **用户拍板**：用户选方案 B（信号橙），并明确“其他弹窗暂时不改”。范围只含三处：`QuestionComposer` 主按钮（`[data-question-key]`，同一按钮文案随流程为提交/提交中/下一题）、`PlanReviewPanel`「同意执行」（`[data-plan-review-key]`）、`ApprovalCard`「允许」（`[data-approval-key]`；CUA 应用授权走同一 `conversation.approval.card` 插槽）。`RiskConfirmation`、`BuildApproval`、`TeamDisableConfirmation`、插件管理/连接器/退出/桌面通道确认等不改；「跳过」「要求修改」「拒绝」保持中性。
 - **代码**：`actionControlKind()` 区分 `approval-allow` 与 `warning-primary`；扫描门控 `inConfirmDialog = closest("[data-approval-key], [data-question-key], [data-plan-review-key]")`，与 `work.pluginPage === true` 并联，输入框存在与否均可命中；普通弹窗 primary 不匹配这些根节点，仍按原 `action-accent`/无标记。新增 `CONTROL_WARN_FG_DARK="#ff9c55"`、`CONTROL_WARN_FG_LIGHT="#9a3412"`、`CONTROL_WARNING_FILL_MAX=17`、`CONTROL_APPROVAL_WARM_DARK_GAIN=1.07`、`CONTROL_APPROVAL_WARM_LIGHT_GAIN=0.67`、`CONTROL_APPROVAL_WARM_MAX=24`，保留 `CONTROL_APPROVAL_CARD_GAIN=4.8`；移除 `CONTROL_APPROVAL_GAIN=3.3`。
@@ -414,6 +547,9 @@ exports.mount     // (api, host) => disposer
 赛博朋克：--easy-cyan --easy-yellow --easy-magenta --easy-amber --easy-green --easy-slate
         --easy-display  （MiSans 接管后的展示字体栈，断网时回退系统无衬线）
         --cp-plate      （底板渐变，由「底板不透明度」滑杆实时写入，0% 时移除）
+
+面板底板（0.36.31 起，清宵 / 赛博朋克 / 冰皇各自在 body[data-easy-pack] 作用域提供，
+浅色兜底复用同名变量）：--easy-surface-base --easy-surface-plate --easy-surface-menu-plate
 ```
 
 两个包的私有 token 有意不重名：`--easy-cyan` 在两个包里的取值不同（清宵是 `#7fe3f0`
@@ -869,7 +1005,7 @@ pre, code, kbd, samp, textarea, [contenteditable], [class*='monaco']
 npm run check
 ```
 
-**1. 离线契约检查**（1571 条断言，不需要浏览器）：加载真实的三个 chunk，在 DOM stub 上
+**1. 离线契约检查**（1598 条断言，不需要浏览器）：加载真实的四个 chunk，在 DOM stub 上
 断言样式包导出契约、分组与开关完整性、`api.guard` 的每一个逗号分支、token 契约的双向一致、
 卸载对称性、README 与代码的计数一致、五种重置作用域恰好覆盖每个键一次、
 以及**中心规则里不含任何风格色值**。
@@ -938,7 +1074,7 @@ npm run check:cjk -- --write   # 确认无误后写入快照
 
 ### README 自己也被守着一部分
 
-`1571 条断言` 这个数字是断言的一部分：改测试数量必须同步开发文档，否则套件红。
+`1598 条断言` 这个数字是断言的一部分：改测试数量必须同步开发文档，否则套件红。
 这条规则的理由很实在——版本记录里写的每个数都被人读过，写错一次就要重新解释一遍。
 
 但**文字内容本身没有护栏**。这一页曾经被一次 `Set-Content` 重写成 GBK 乱码：把 UTF-8 文件
@@ -1040,8 +1176,8 @@ npm run check:cjk -- --write   # 确认无误后写入快照
 1. 修改代码并运行 `node scripts/check.mjs`、`npm run check`、`node scripts/cjk-inventory.mjs` 与相关变异测试。
 2. 更新 `CHANGELOG.md`，按语义化版本提升 `package.json` 的 `version`。
 3. 提交改动并推送 `main`；创建与版本一致的标签（如 `v0.24.1`）并推送标签。
-4. 仓库的 `Release` 工作流校验标签与 `package.json` 版本一致后，运行离线检查、发布到 npm 并创建带版本化 `.tgz` 的 GitHub Release。凭据有两条路径：仓库 Secrets 里的 `NPM_TOKEN`（当前生效），或 npm 的 Trusted Publisher（OIDC，删掉该 Secret 即自动接管）。完整说明、迁移步骤与失败排查见 [`PUBLISHING.md`](PUBLISHING.md)。
-   - **npm 正在收窄 bypass-2FA 令牌**：2026-07 起这类令牌不能改账号/包设置（配置 Trusted Publisher 会被 403 拒绝），**2027-01 起失去直接发布能力**，只能暂存等人工 2FA 批准。迁移是一次性的：账号开 2FA → `npm trust github dsh-easy-style --file release.yml --repo ArstraOBY/dsh-easy-style --allow-publish` → 删掉 `NPM_TOKEN`。
+4. 仓库的 `Release` 工作流校验标签与 `package.json` 版本一致后，运行完整 `npm run check` 离线检查、从 `CHANGELOG.md` 提取当前版本说明、通过 npm Trusted Publishing（OIDC）发布到 npm 并创建带版本化 `.tgz` 的 GitHub Release。发布只走 OIDC 短时凭据，工作流不再读取 `NPM_TOKEN`；旧 Secret 应删除。完整说明、迁移步骤与失败排查见 [`PUBLISHING.md`](PUBLISHING.md)。
+   - **npm 正在收窄 bypass-2FA 令牌**：2026-07 起这类令牌不能改账号/包设置（配置 Trusted Publisher 会被 403 拒绝），**2027-01 起失去直接发布能力**，只能暂存等人工 2FA 批准。迁移是一次性的：账号开 2FA → `npm trust github dsh-easy-style --file release.yml --repo ArstraOBY/dsh-easy-style --allow-publish` → 删掉旧 `NPM_TOKEN` Secret。工作流已加 `environment: release` 与发布并发锁，建议在仓库 Settings→Environments 给 `release` 配 required reviewers。
    工作流同时支持手动派发：`gh workflow run release.yml -f tag=v0.24.1` 会检出该标签并走同一套步骤。标签已存在时无法靠重推标签再次触发，失败重跑用这种方式。
 5. 已收录到插件市场的条目会从 npm 自动识别新版本；若市场条目尚未收录，按 `awesome-dsh-plugin` 仓库要求提交一次 `data/plugins/<owner>__dsh-easy-style.yml` 即可。
 6. 本地通过 link 加载时，更新源码后重新加载插件；独立验证用 `dsh plugin add dsh-easy-style@<version>` 指定确切版本。
@@ -1051,10 +1187,9 @@ npm run check:cjk -- --write   # 确认无误后写入快照
 `scripts/check.mjs` 里有一段专守发布链路（15 条断言）。它不测插件行为，只测**「还能不能发版」**这件事本身：
 
 - `release.yml` 必须保留 `id-token: write`，否则 OIDC 路径永远拿不到凭证；
-- 两条发布路径必须同时存在（分别以 `NPM_TOKEN != ''` 与 `NPM_TOKEN == ''` 为条件），删掉任一条都会让某种状态下的发版静默失效；
-- 两条路径都必须带 `--provenance`，且都不许出现 `--otp`——发布时没有人能回答验证码；
+- `release.yml` 只能走 Trusted Publishing（不许出现 `NPM_TOKEN` / `NODE_AUTH_TOKEN` / `--otp`），`npm publish` 必须带 `--provenance`；发布前必须跑完整 `npm run check`，Action 固定到 commit SHA，npm 固定 `11.5.1`，并有 `environment: release` 与发布并发锁；
+- `ci.yml` 在 Ubuntu 跑静态检查、在 Windows 跑完整 `npm run check`，`workflow_dispatch` 可手动跑 `npm run check:mutate`；Action 固定 SHA、permissions 只读；
 - 允许重复发布、标签与 `package.json` 版本不一致都属于回退，必须被拦；
-- 仓库里不许出现令牌形态的字符串，也不许提交 `.npmrc`：凭据只能放仓库 Secrets；
-- `PUBLISHING.md` 必须存在，且写明受信任发布命令、403 的原因、以及「删掉 `NPM_TOKEN` 即完成切换」这一步。
+- 仓库里不许出现令牌形态的字符串，也不许提交 `.npmrc`：凭据只能由 OIDC 短时颁发；`PUBLISHING.md` 必须说明信任发布命令、403 原因、删掉旧 `NPM_TOKEN` Secret 与 `release` 环境配置；`package.json` 必须有 `prepublishOnly` 与 `test` 兜底。
 
 `scripts/mutate-0252.mjs` 对这九处代表性回退逐一注入（`npm run check:mutate` 会跑到），只有 9/9 全被拦下才算这条链路真的被守住。它和其余变异脚本共用 `mutate-lib.mjs` 的备份-恢复机制，因此 `sweep()` 的清单里也登记了 `release.yml` 与 `PUBLISHING.md`：变异途中被杀掉时，下一次运行会自动修复，不会留下一个无法发版的工作流。

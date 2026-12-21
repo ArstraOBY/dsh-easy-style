@@ -96,11 +96,17 @@ if (sheetRaw === null) {
 
 // The real sheet is built with `.concat(packCardCss())`; reproduce those rules
 // by taking them straight from the source instead of re-typing them.
+//
+// The end anchor used to be 赛博朋克's last declaration, which silently truncated
+// the block the moment a third card was appended after it — the probe kept
+// passing while measuring only two of three cards. It now ends at the plate-layer
+// comment that follows the whole card section, so every card is included however
+// many there are.
 function packCardBlock() {
 	const a = HUB.indexOf("// ── per-pack card identity");
-	const b = HUB.indexOf("\"  background: #0a0e18; box-shadow: inset 0 0 0 1px rgba(252,227,0,.85); }\"");
+	const b = HUB.indexOf("// ── the plate layer", a);
 	if (a === -1 || b === -1) return "";
-	const seg = HUB.slice(a, b + 200);
+	const seg = HUB.slice(a, b);
 	// Re-evaluate only the string literals in that region.
 	const lits = [...seg.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => m[1].replace(/\\"/g, '"'));
 	return lits.join("\n");
@@ -146,6 +152,14 @@ const PAGE = `<!doctype html>
     </span>
     <span class="easy-packcard-tagline">夜之城 · 永不落幕</span>
   </button>
+  <button class="easy-packcard easy-packcard-fc" id="c-fc">
+    <span class="easy-packcard-plate"></span>
+    <span class="easy-packcard-body">
+      <span class="easy-packcard-top"><span class="easy-packcard-name">冰皇</span></span>
+      <span class="easy-packcard-tagline">霜冕昭苏 · 慈爱与冷酷并存</span>
+      <span class="easy-packcard-en">ANASTASYA</span>
+    </span>
+  </button>
 </div>
 <script>
   const read = (id) => {
@@ -153,29 +167,48 @@ const PAGE = `<!doctype html>
     const cs = getComputedStyle(el);
     const name = el.querySelector(".easy-packcard-name");
     const plate = el.querySelector(".easy-packcard-plate");
+    const body = el.querySelector(".easy-packcard-body");
     const mock = el.querySelector(".easy-packcard-hole");
+    const nameCs = name === null ? null : getComputedStyle(name);
     return {
       h: Math.round(el.getBoundingClientRect().height),
       w: Math.round(el.getBoundingClientRect().width),
       clip: cs.clipPath === "none" ? "none" : "poly",
       dash: cs.borderTopStyle,
-      nameFont: name === null ? null : getComputedStyle(name).fontFamily.split(",")[0].replace(/"/g, ""),
-      nameColor: name === null ? null : getComputedStyle(name).color,
-      nameTracking: name === null ? null : getComputedStyle(name).letterSpacing,
-      // The moon ring lives on the plate's ::before.
+      nameFont: name === null ? null : nameCs.fontFamily.split(",")[0].replace(/"/g, ""),
+      nameColor: name === null ? null : nameCs.color,
+      nameTracking: name === null ? null : nameCs.letterSpacing,
+      // The type scale a card must share with its neighbours.
+      nameSize: name === null ? null : nameCs.fontSize,
+      nameLine: name === null ? null : nameCs.lineHeight,
+      bodyPad: body === null ? null : getComputedStyle(body).padding,
+      // The moon ring (清宵) or the crystal (冰皇) lives on the plate's ::before.
       moonRing: plate === null ? null : getComputedStyle(plate, "::before").borderTopColor,
       moonBg: plate === null ? null : getComputedStyle(plate, "::before").backgroundImage.slice(0, 24),
+      plateShape: plate === null ? null : getComputedStyle(plate, "::before").clipPath,
       hole: mock === null ? null : getComputedStyle(mock).borderRadius,
-      before: getComputedStyle(el, "::before").backgroundColor
+      before: getComputedStyle(el, "::before").backgroundColor,
+      // A gradient rail reports rgba(0,0,0,0) for backgroundColor; the paint is
+      // in backgroundImage. 清宵 and 冰皇 both use a gradient rail, 赛博朋克 a flat
+      // colour, so the assertions read whichever one the card actually uses.
+      beforeImage: getComputedStyle(el, "::before").backgroundImage
     };
   };
-  document.title = JSON.stringify({ none: read("c-none"), qx: read("c-qx"), cp: read("c-cp") });
+  document.title = JSON.stringify({ none: read("c-none"), qx: read("c-qx"), cp: read("c-cp"), fc: read("c-fc") });
 <\/script></body></html>`;
 
 const dir = mkdtempSync(join(tmpdir(), "easy-cards-"));
 const html = join(dir, "c.html");
 const png = join(dir, "c.png");
 writeFileSync(html, PAGE, "utf8");
+
+// `EASY_KEEP_HTML=<path>` keeps the rendered page, with the hub's stylesheet
+// already inlined, so the cards can be looked at. A measurement can be right
+// while the picture is wrong, and a card is a visual object.
+if (typeof process.env.EASY_KEEP_HTML === "string" && process.env.EASY_KEEP_HTML !== "") {
+	writeFileSync(process.env.EASY_KEEP_HTML, PAGE, "utf8");
+	console.log("kept page: " + process.env.EASY_KEEP_HTML);
+}
 
 let dom = "";
 for (const exe of browsers) {
@@ -228,10 +261,32 @@ need(data.cp.clip === "poly", "the cyberpunk card is not chamfered");
 need(data.cp.before === "rgb(252, 227, 0)", "the yellow rail did not render: " + data.cp.before);
 need(/mono|Consolas|SF Mono/.test(String(data.cp.nameFont)), "the cyberpunk name is not mono: " + data.cp.nameFont);
 
-// All three must sit at the same height so one grid row stays tidy.
-const heights = [data.none.h, data.qx.h, data.cp.h];
+// 冰皇: the same stacked composition and type scale as 清宵 — that is the point
+// of the card, so the assertions compare against 清宵's measured values rather
+// than against 冰皇's own numbers. A card that invents its own padding or line
+// heights is what made an earlier version 61px tall beside three 79px neighbours.
+need(data.fc.clip === "poly", "the icequeen card is not chamfered");
+need(/143,\s*208,\s*238/.test(String(data.fc.beforeImage)),
+	"the frost rail did not render: " + data.fc.beforeImage);
+need(/Georgia|Songti|SimSun|serif/.test(String(data.fc.nameFont)), "the icequeen name is not serif: " + data.fc.nameFont);
+need(data.fc.nameTracking === data.qx.nameTracking,
+	"the icequeen name tracking differs from 清宵: " + data.fc.nameTracking + " vs " + data.qx.nameTracking);
+need(data.fc.nameSize === data.qx.nameSize,
+	"the icequeen name size differs from 清宵: " + data.fc.nameSize + " vs " + data.qx.nameSize);
+need(data.fc.nameLine === data.qx.nameLine,
+	"the icequeen name line-height differs from 清宵: " + data.fc.nameLine + " vs " + data.qx.nameLine);
+need(data.fc.bodyPad === data.qx.bodyPad,
+	"the icequeen body padding differs from 清宵: " + data.fc.bodyPad + " vs " + data.qx.bodyPad);
+// The plate's crystals: 清宵 paints a ring on ::before and curls on ::after;
+// 冰皇 paints two hexagons. Both are `clip-path` shapes with a hairline border.
+need(/polygon/.test(String(data.fc.plateShape)), "the icequeen crystal is not a hexagon: " + data.fc.plateShape);
+
+// Every character card must sit at the same height so one grid row stays tidy.
+// 冰皇 is measured too: it shares row 2 with nothing, but a taller card would
+// still break the column rhythm.
+const heights = [data.none.h, data.qx.h, data.cp.h, data.fc.h];
 need(Math.max(...heights) - Math.min(...heights) <= 2,
-	"the three cards are not the same height: " + heights.join(" / "));
+	"the character cards are not the same height: " + heights.join(" / "));
 
 if (failures.length > 0) {
 	console.log("\nCARD PROBE FAILED:");
@@ -246,5 +301,5 @@ try {
 } catch (e) { /* optional */ }
 
 rmSync(dir, { recursive: true, force: true });
-console.log("\nCARD PROBE OK: all three silhouettes render, and they share one height.");
+console.log("\nCARD PROBE OK: all four silhouettes render, and they share one height.");
 process.exit(0);

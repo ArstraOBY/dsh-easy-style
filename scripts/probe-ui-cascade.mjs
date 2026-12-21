@@ -206,9 +206,11 @@ const DRIVER = `
 			plate.setAttribute("aria-hidden", "true");
 			plate.style.backgroundImage = "linear-gradient(180deg, rgba(255,0,255,0.8), rgba(255,0,255,0.8))";
 			document.body.appendChild(plate);
+			document.body.setAttribute("data-easy-plate-active", "on");
 		} else if (!on && plate !== null) {
 			plate.remove();
 			plate = null;
+			document.body.removeAttribute("data-easy-plate-active");
 		}
 	};
 	const read = function () {
@@ -312,7 +314,7 @@ need(near(out.wallOn_100.beforeA, 1), "wallpaper on, 100%: titlebar band must be
 
 // ── pack plate without wallpaper: below the interface, and the UI yields ──
 need(out.plateOn_30.plateZ === "-1", "the plate layer must sit at z-index -1 (got " + out.plateOn_30.plateZ + ")");
-need(near(out.plateOn_30.frameA, 0.3), "plate on, 30%: frame must be tinted (got " + out.plateOn_30.frameA + ")");
+need(out.plateOn_30.frameA === 0, "plate on, 30%: frame must yield to the plate (got " + out.plateOn_30.frameA + ")");
 need(out.plateOn_30.beforeA === 0, "plate on, 30%: titlebar band must be transparent (got " + out.plateOn_30.beforeA + ")");
 need(clear(out.plateOn_30), "plate on, 30%: inner surfaces must yield to the plate (got " + JSON.stringify(out.plateOn_30) + ")");
 need(out.plateOn_0.frameA === 0 && out.plateOn_0.beforeA === 0, "plate on, 0%: frame and band must be clear");

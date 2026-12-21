@@ -21,7 +21,7 @@
 
 import { readFileSync, writeFileSync } from "node:fs";
 
-const FILES = ["lib/client.js", "lib/client.qingxiao.js", "lib/client.cyberpunk.js"];
+const FILES = ["lib/client.js", "lib/client.qingxiao.js", "lib/client.cyberpunk.js", "lib/client.frostcrown.js"];
 const PATH = "scripts/cjk-inventory.json";
 const write = process.argv.includes("--write");
 

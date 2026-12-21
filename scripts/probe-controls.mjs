@@ -157,6 +157,7 @@ const driver = (uiAlpha, shot, darkTheme) => `
   const ctx = { theme: null, effect: function(fn){ fn(); }, slots: { inject: function(){}, register: function(){} }, dispose: function(){} };
   localStorage.setItem("easy-cfg", JSON.stringify({ uiAlpha: ${uiAlpha} }));
   if (${darkTheme ? "true" : "false"}) document.body.setAttribute("data-ds-dark-theme", "");
+  document.body.setAttribute("data-easy-plate-active", "on");
   mod.apply(ctx);
   const ids = ["host-off","host-on","host-dis","wb-off","wb-on","wb-dis","we-off","we-on"];
   const targetOf = (id) => { const el = document.getElementById(id); return id.startsWith("wb-") ? el.parentElement.querySelector(".sw-track") : id.startsWith("we-") ? el.parentElement.querySelector(".we-picker__switch-track") : el; };

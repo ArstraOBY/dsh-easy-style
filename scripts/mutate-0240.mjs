@@ -12,10 +12,10 @@ const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 
 const MUTATIONS = [
 	{
-		name: "cyberpunk MiSans fonts default back to on",
+		name: "cyberpunk MiSans fonts default back to off",
 		file: "lib/client.cyberpunk.js",
-		from: '{ key: "fonts", group: "base", label: "MiSans 字体", en: "MISANS FONTS", def: false,',
-		to: '{ key: "fonts", group: "base", label: "MiSans 字体", en: "MISANS FONTS", def: true,',
+		from: '{ key: "fonts", group: "base", label: "MiSans 字体", en: "MISANS FONTS", def: true,',
+		to: '{ key: "fonts", group: "base", label: "MiSans 字体", en: "MISANS FONTS", def: false,',
 		scripts: ["scripts/check.mjs"]
 	},
 	{

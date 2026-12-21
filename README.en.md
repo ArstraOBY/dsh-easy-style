@@ -30,15 +30,15 @@
 
 <br>
 
-<h3 align="center">Two styles, one switch</h3>
+<h3 align="center">Three styles, one switch</h3>
 
 <p align="center">
-  <b>Qingxiao</b> blends the sword immortal, ink-wash jade and flowing light; <b>Cyberpunk</b> brings the neon, chamfered corners and rhythm of Night City into the interface.<br>
+  <b>Qingxiao</b> blends the sword immortal, ink-wash jade and flowing light; <b>Cyberpunk</b> brings the neon, chamfered corners and rhythm of Night City into the interface; <b>Frostcrown</b> layers frost-blue glass and warm gold around Anastasya.<br>
   Each style pack ships its own grouped switches, sliders and text fields. Switch the whole look in one click or fine-tune it control by control.
 </p>
 
 <p align="center">
-  <img src="docs/cards.png" width="100%" alt="Default, Qingxiao and Cyberpunk style cards in Easy Style">
+  <img src="docs/cards.png" width="100%" alt="Easy Style style cards">
 </p>
 
 <br>

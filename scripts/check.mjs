@@ -413,7 +413,7 @@ function loadBundle(file) {
 // the settings page — exactly what happened when 0.5.1 renamed the package.
 {
 	const manifest = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
-	for (const file of ["client.js", "client.qingxiao.js", "client.cyberpunk.js"]) {
+	for (const file of ["client.js", "client.qingxiao.js", "client.cyberpunk.js", "client.frostcrown.js"]) {
 		const source = readFileSync(join(LIB, file), "utf8");
 		const id = /__ModuleLoader__\.load\(\{\s*\n?\s*id:\s*"([^"]+)"/.exec(source);
 		check(file + " registers under the manifest name",
@@ -538,17 +538,11 @@ const PACK_SRC = readFileSync(join(LIB, "client.qingxiao.js"), "utf8");
 		!HUB_SRC.includes("DIAG_VERSION") && !HUB_SRC.includes("版本 0.15.41")
 		&& HUB_SRC.includes("loadHostVersion") && HUB_SRC.includes('"unknown"'));
 	const cpSrc = readFileSync(join(LIB, "client.cyberpunk.js"), "utf8");
-	check("cyberpunk MiSans fonts default to off",
-		/\{ key: "fonts",[^\n]*\bdef: false/.test(cpSrc));
+	check("cyberpunk MiSans fonts default to on",
+		/\{ key: "fonts",[^\n]*\bdef: true/.test(cpSrc));
 }
 
-// ── the release pipeline: a token today, OIDC before it stops working ──
-//
-// The workflow carries two publish paths on purpose. The token path is what
-// runs while the NPM_TOKEN secret exists; the trusted-publisher path takes over
-// as soon as that secret is deleted, and deleting it IS the migration. Both are
-// load-bearing, so neither may be tidied away, and nothing may wire a
-// credential into the tree: a committed token is a leak the moment it lands.
+// ── the release pipeline: OIDC trusted publishing, full gates, pinned tools ──
 {
 	const exists = (rel) => existsSync(join(ROOT, rel));
 	const readWorkflow = (name) => readFileSync(join(ROOT, ".github", "workflows", name), "utf8");
@@ -558,10 +552,22 @@ const PACK_SRC = readFileSync(join(LIB, "client.qingxiao.js"), "utf8");
 	// Without this npm cannot mint a short-lived credential, so the OIDC path
 	// could never work no matter how the rest is configured.
 	check("release workflow can request an OIDC token", /^\s*id-token:\s*write\s*$/m.test(release));
-	check("release keeps a token-gated publish path", /NPM_TOKEN != ''/.test(release));
-	check("release keeps a trusted-publisher path for when the token is gone",
-		/NPM_TOKEN == ''/.test(release));
-	check("both publish paths attach provenance", (release.match(/--provenance/g) || []).length >= 2);
+	check("release publishes through OIDC trusted publishing only",
+		!release.includes("NPM_TOKEN") && !/NODE_AUTH_TOKEN/.test(release)
+		&& release.includes("Publish to npm (trusted publisher)")
+		&& (release.match(/--provenance/g) || []).length === 1);
+	check("release runs the full offline check suite before publishing",
+		release.includes("run: npm run check") && !/run: node scripts\/check\.mjs/.test(release));
+	check("release pins both actions to commit SHAs",
+		/uses:\s*actions\/checkout@[0-9a-f]{40}/.test(release)
+		&& /uses:\s*actions\/setup-node@[0-9a-f]{40}/.test(release)
+		&& !/uses:\s*actions\/(?:checkout|setup-node)@v\d/.test(release));
+	check("release pins the npm version for trusted publishing",
+		release.includes("npm install -g npm@11.5.1") && !/npm install -g npm@latest/.test(release));
+	check("release serializes runs and uses the release environment",
+		/concurrency:[\s\S]*?group:\s*release-/.test(release)
+		&& /cancel-in-progress:\s*false/.test(release)
+		&& /environment:[\s\S]*?name:\s*release/.test(release));
 
 	// There is no human at release time to answer a challenge.
 	check("release never prompts for a one-time code", !/--otp/.test(release));
@@ -573,7 +579,33 @@ const PACK_SRC = readFileSync(join(LIB, "client.qingxiao.js"), "utf8");
 	check("release gates on the tag matching package.json",
 		/Tag \$tag does not match package\.json/.test(release));
 
-	check("CI runs the offline contract check", /scripts\/check\.mjs/.test(ci));
+	// The marketplace reads GitHub Release bodies, not the package CHANGELOG.
+	// Generated notes here produce only a compare link, so the workflow must
+	// extract this version's CHANGELOG section into the release body.
+	check("release body is built from the version's CHANGELOG section",
+		release.includes("CHANGELOG.md") && /--notes-file/.test(release)
+		&& /no section for \$version/.test(release)
+		&& !/--generate-notes/.test(release));
+	check("an existing GitHub release gets its notes refreshed too",
+		/gh release edit \$tag --title .*--notes-file/.test(release));
+
+	check("CI runs static checks on Ubuntu and full probes on Windows",
+		ci.includes("ubuntu-latest") && ci.includes("windows-latest")
+		&& ci.includes("run: npm run check")
+		&& ci.includes("node scripts/check.mjs")
+		&& ci.includes("node scripts/cjk-inventory.mjs"));
+	check("CI exposes the mutation suite as a manual job",
+		/^  workflow_dispatch:/m.test(ci)
+		&& /if:\s*github\.event_name == 'workflow_dispatch'/.test(ci)
+		&& ci.includes("npm run check:mutate"));
+	check("CI pins actions and uses read-only permissions",
+		/uses:\s*actions\/checkout@[0-9a-f]{40}/.test(ci)
+		&& /uses:\s*actions\/setup-node@[0-9a-f]{40}/.test(ci)
+		&& /permissions:\s*\n\s*contents:\s*read/.test(ci));
+	const manifestForPublish = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
+	check("package guards manual publishes with prepublishOnly and a test alias",
+		manifestForPublish.scripts && manifestForPublish.scripts.prepublishOnly === "node scripts/check.mjs"
+		&& manifestForPublish.scripts.test === "node scripts/check.mjs");
 
 	const scannable = [];
 	const walkText = (rel) => {
@@ -705,6 +737,22 @@ async function main() {
 	check("every toggle has a boolean default", toggles.every((t) => typeof t.def === "boolean"));
 	check("every toggle has a description", toggles.every((t) => typeof t.desc === "string" && t.desc !== ""));
 
+	// 0.36.25: every switch in every pack ships ON. The user asked for this
+	// explicitly — a pack should arrive complete, and a switch that starts off
+	// reads as a feature the pack is missing rather than one it offers. Pinned
+	// across all three packs so a new one cannot quietly ship a `def: false`.
+	{
+		const packs = ["client.qingxiao.js", "client.cyberpunk.js", "client.frostcrown.js"];
+		const off = [];
+		for (const file of packs) {
+			const mod = instantiate(loadBundle(file));
+			for (const toggle of mod.toggles || []) {
+				if (toggle.def !== true) off.push(file + ":" + toggle.key);
+			}
+		}
+		check("every switch in every pack defaults to on", off.length === 0, off.join(", "));
+	}
+
 	const badSlider = sliders.filter((s) =>
 		typeof s.min !== "number" || typeof s.max !== "number" || s.min >= s.max ||
 		typeof s.def !== "number" || s.def < s.min || s.def > s.max ||
@@ -784,14 +832,14 @@ async function main() {
 			cpGroups.map((g) => g.id).join(", "));
 		check("cyberpunk keeps each moved switch in its new group",
 			cpToggles.some((t) => t.key === "focusRing" && t.group === "base")
-				&& cpToggles.some((t) => t.key === "executeHint" && t.group === "chat"));
+				&& cpToggles.some((t) => t.key === "sendHint" && t.group === "chat"));
 		check("cyberpunk keeps the four sidebar switches together",
 			cpToggles.filter((t) => t.group === "sidebar").length === 4,
 			String(cpToggles.filter((t) => t.group === "sidebar").length));
 		check("cyberpunk moved 侧栏细节 into the sidebar group",
 			cpToggles.some((t) => t.key === "sidebarChrome" && t.group === "sidebar"));
 		check("cyberpunk keeps the overlay pair the user did not drop",
-			["hazard", "headingGlow"].every((k) => cpToggles.some((t) => t.key === k)));
+			["topEdge", "headingGlow"].every((k) => cpToggles.some((t) => t.key === k)));
 		for (const key of ["boot", "type", "sfx", "tips", "clock", "chamfer", "statsHud", "favicon", "scan", "chip", "relic"]) {
 			check("cyberpunk still omits «" + key + "»", !cpToggles.some((t) => t.key === key));
 		}
@@ -823,10 +871,10 @@ async function main() {
 		// Top edge: the hazard stripe must live on #root, never on the frame,
 		// because the host owns `.frame::before` for its Windows caption row.
 		check("cyberpunk paints the hazard stripe on #root",
-			/g\("hazard", "#root::before"\)/.test(cpSrc));
+			/g\("topEdge", "#root::before"\)/.test(cpSrc));
 		check("cyberpunk does not squat on the host's frame::before",
-			!/g\("hazard", "\[class\*='_frame'\]::before"\)/.test(cpSrc)
-			&& !/g\("hazard", SHELL_FRAME \+ "::before"\)/.test(cpSrc));
+			!/g\("topEdge", "\[class\*='_frame'\]::before"\)/.test(cpSrc)
+			&& !/g\("topEdge", SHELL_FRAME \+ "::before"\)/.test(cpSrc));
 		// The scanlines, the chip and the relic node were dropped on request
 		// (0.36.18). The hazard stripe is now the only #root overlay, so the
 		// pseudo-element collision that once needed a rule can no longer happen —
@@ -834,7 +882,7 @@ async function main() {
 		check("the scanline overlay is gone",
 			!/g\("scan"/.test(cpSrc) && !/#root::after/.test(cpSrc));
 		check("the hazard stripe is the only #root overlay left",
-			/g\("hazard", "#root::before"\)/.test(cpSrc) && !/#root::after/.test(cpSrc));
+			/g\("topEdge", "#root::before"\)/.test(cpSrc) && !/#root::after/.test(cpSrc));
 
 		// `_detailsCol` does not exist in this build; the brackets hang off the
 		// right panel instead.
@@ -848,7 +896,7 @@ async function main() {
 		// left and stay there: measured, frame.scrollLeft = 28 put the sidebar at
 		// left:-28px and switching sessions never reset it. Both rules must
 		// therefore be gated on the frame's own collapsed marker.
-		const bracketRules = (cpSrc.match(/g\("hazard", "[^"]*_rightbarCol[^"]*::(?:before|after)"\)/g) || []);
+		const bracketRules = (cpSrc.match(/g\("topEdge", "[^"]*_rightbarCol[^"]*::(?:before|after)"\)/g) || []);
 		check("cyberpunk still paints both right-column brackets", bracketRules.length >= 2);
 		// The gate must be the negated form: `:not([data-rightbar-collapsed])`.
 		// Accepting a bare mention would let an inverted gate — painting only
@@ -885,7 +933,7 @@ async function main() {
 		// The primary rule itself must not reintroduce the blur-only mechanism.
 		// Scoped to the rule body: an unscoped scan would also reach the working
 		// spinner's own drop-shadow further down the sheet.
-		const cpPrimaryRule = /g\("primaryPulse",[^)]*\) \+ " \{([\s\S]*?)\n\t*"\}"/.exec(cpSrc);
+		const cpPrimaryRule = /g\("primaryButton",[^)]*\) \+ " \{([\s\S]*?)\n\t*"\}"/.exec(cpSrc);
 		check("cyberpunk still styles the primary button", cpPrimaryRule !== null);
 		check("the primary rule carries no drop-shadow of its own",
 			cpPrimaryRule !== null && !/drop-shadow/.test(cpPrimaryRule[1]));
@@ -1081,7 +1129,7 @@ async function main() {
 			focusRules.length === 1 && focusRules[0].selector.includes(":not([aria-invalid])"),
 			focusRules.map((rule) => rule.selector.slice(-60)).join(" | "));
 
-		const hintRules = rules.filter((rule) => rule.selector.includes(".easy-off-qiHint"));
+		const hintRules = rules.filter((rule) => rule.selector.includes(".easy-off-sendHint"));
 		const bubble = hintRules.filter((rule) => /::after\s*$/.test(rule.selector));
 		check("the hint hangs off the row that holds the send button",
 			bubble.length > 0 && bubble.every((rule) => rule.selector.includes(":has(button[class*='_primary']")),
@@ -1116,7 +1164,7 @@ async function main() {
 		const scoped = titleRules.filter((rule) => splitTop(rule.selector, ",")
 			.map((b) => b.trim()).filter(Boolean)
 			.every((b) => b.includes('body[data-easy-pack="qingxiao"]')
-				&& b.includes(".easy-off-selectedInk")
+				&& b.includes(".easy-off-selectedRow")
 				// The switch, not the palette, is the condition: the title has to
 				// paint as soon as the pack is on.
 				&& !b.includes("[data-ds-dark-theme]")));
@@ -1255,7 +1303,12 @@ async function main() {
 		// backgrounds on `data-easy-control` nodes.
 		"--easy-chat-gap", "--easy-ui-a", "--easy-ui-frac",
 		"--easy-ctl-ink-a", "--easy-ctl-accent-fg", "--easy-ctl-neutral-fg", "--easy-ctl-danger-fg", "--easy-ctl-fill", "--easy-ctl-line", "--easy-ctl-glow", "--easy-ctl-thumb",
-		"--easy-ctl-approval-card-a", "--easy-ctl-warn-fg", "--easy-ctl-warning-fill-a", "--easy-ctl-approval-warm-a"
+		"--easy-ctl-approval-card-a", "--easy-ctl-warn-fg", "--easy-ctl-warning-fill-a", "--easy-ctl-approval-warm-a",
+		// 0.36.31: pack-provided surface plates consumed by two hub rules. Each
+		// pack defines them on its own body[data-easy-pack] scope (plus a light
+		// fallback); the default pack leaves them absent so its surfaces stay
+		// exactly native.
+		"--easy-surface-base", "--easy-surface-plate", "--easy-surface-menu-plate"
 	]);
 	const referenced = new Set(Array.from(hubCss.matchAll(/var\((--easy-[\w-]+)/g)).map((m) => m[1]));
 
@@ -1377,11 +1430,11 @@ async function main() {
 	// literal colour are the ones that paint the pack's own identity.
 	{
 		const cardRules = [];
-		const re = /(\.easy-packcard-(?:qx|cp)[^{}]*)\{([^{}]*)\}/g;
+		const re = /(\.easy-packcard-(?:qx|cp|fc)[^{}]*)\{([^{}]*)\}/g;
 		let m;
 		while ((m = re.exec(hubCss)) !== null) cardRules.push(m[1]);
 		check("the styled card rules are all pack-card rules",
-			cardRules.every((sel) => /easy-packcard-(qx|cp)/.test(sel)), cardRules.slice(0, 2).join(" | "));
+			cardRules.every((sel) => /easy-packcard-(qx|cp|fc)/.test(sel)), cardRules.slice(0, 2).join(" | "));
 	}
 
 	// ── dead code must stay dead ──
@@ -1682,7 +1735,7 @@ async function main() {
 		const packsFlat = collectClasses(packsTree);
 		const packsText = JSON.stringify(packsTree);
 		check("switching to 风格包 renders the character cards", packsFlat.includes("easy-packcard"));
-		check("switching to 风格包 renders the paper opacity slider", packsText.includes("底纹不透明度"));
+		check("switching to 风格包 renders the base-plate slider", packsText.includes("底板不透明度"));
 		check("switching to 风格包 renders the tab title field", packsText.includes("标签页标题文字"));
 		// Tab isolation, checked by class rather than by prose: the neutral
 		// card's explanatory copy legitimately mentions 「缩放提示」 while
@@ -2069,14 +2122,16 @@ async function main() {
 						&& cpTreeText.includes("中心开关")
 						&& cpTreeText.includes("消息自动贴底"));
 			}
-			check("cyberpunk fonts are not requested by default",
-				documentStub.getElementById("easy-pack-cyberpunk-fonts") === null);
+			// Every switch in every pack ships on by default (0.36.25), so the
+			// mounted page must already carry the CDN style node.
+			check("cyberpunk fonts are requested by default",
+				documentStub.getElementById("easy-pack-cyberpunk-fonts") !== null);
 			{
 				const cpModule = instantiate(loadBundle("client.cyberpunk.js"));
 				const fontToggle = cpModule.toggles.find((entry) => entry.key === "fonts");
-				check("cyberpunk fonts default off in the pack definition",
-					fontToggle !== undefined && fontToggle.def === false);
-				let fontsOn = false;
+				check("cyberpunk fonts default on in the pack definition",
+					fontToggle !== undefined && fontToggle.def === true);
+				let fontsOn = true;
 				const listeners = [];
 				const fakeApi = {
 					guard: (_key, selector) => selector,
@@ -2089,18 +2144,18 @@ async function main() {
 				};
 				const stop = cpModule.mount(fakeApi, null);
 				try {
-					check("mount with fonts off leaves no CDN style node",
-						documentStub.getElementById("easy-pack-cyberpunk-fonts") === null);
-					fontsOn = true;
-					for (const fn of listeners) fn();
-					const fontNode = documentStub.getElementById("easy-pack-cyberpunk-fonts");
-					const fontText = fontNode === null ? "" : String(fontNode.textContent || "");
-					check("enabling fonts injects four MiSans imports",
-						fontNode !== null && (fontText.match(/cdn\.jsdelivr\.net\/npm\/misans@4\.1\.0/g) || []).length === 4);
+					const onNode = documentStub.getElementById("easy-pack-cyberpunk-fonts");
+					const onText = onNode === null ? "" : String(onNode.textContent || "");
+					check("mount with fonts on injects four MiSans imports",
+						onNode !== null && (onText.match(/cdn\.jsdelivr\.net\/npm\/misans@4\.1\.0/g) || []).length === 4);
 					fontsOn = false;
 					for (const fn of listeners) fn();
 					check("disabling fonts removes the CDN style node",
 						documentStub.getElementById("easy-pack-cyberpunk-fonts") === null);
+					fontsOn = true;
+					for (const fn of listeners) fn();
+					check("re-enabling fonts restores the CDN style node",
+						documentStub.getElementById("easy-pack-cyberpunk-fonts") !== null);
 				} finally {
 					stop();
 				}
@@ -2108,6 +2163,63 @@ async function main() {
 		}
 	}
 
+	// ── pack surface plates (AccountMenu popup + settings panel) ──
+	{
+		const qxPack = readFileSync(join(LIB, "client.qingxiao.js"), "utf8");
+		const cpPack = readFileSync(join(LIB, "client.cyberpunk.js"), "utf8");
+		const fcPack = readFileSync(join(LIB, "client.frostcrown.js"), "utf8");
+		const packsForSurfaces = [
+			["qingxiao", qxPack, "#061019", "#eef7f5", "rgba(30,111,168,0.16)", "rgba(30,111,168,0.24)", "rgba(30,111,168,0.12)", "rgba(30,111,168,0.18)"],
+			["cyberpunk", cpPack, "#05070d", "#f3f6fb", "rgba(0,240,255,0.06)", "rgba(0,240,255,0.12)", "rgba(0,155,175,0.10)", "rgba(0,155,175,0.16)"],
+			["frostcrown", fcPack, "#060b1e", "#eef5fc", "rgba(143,208,238,0.16)", "rgba(143,208,238,0.24)", "rgba(91,143,212,0.12)", "rgba(91,143,212,0.18)"]
+		];
+		check("hub repaints only the settings panel and account-menu material with fixed box-sized surface plates",
+			(function () {
+				const settingsAt = hubCss.indexOf('body[data-easy-pack]:not([data-easy-pack="none"]) [data-shortcut-modal="settings"] {');
+				const menuAt = hubCss.indexOf('body[data-easy-pack]:not([data-easy-pack="none"]) [data-easy-account-menu] > div[aria-hidden="true"] {');
+				if (settingsAt === -1 || menuAt === -1) return false;
+				const settingsRule = hubCss.slice(settingsAt, hubCss.indexOf("}", settingsAt) + 1);
+				const menuRule = hubCss.slice(menuAt, hubCss.indexOf("}", menuAt) + 1);
+				return settingsRule.includes("background-color: var(--easy-surface-base")
+					&& settingsRule.includes("background-image: var(--easy-surface-plate, none) !important;")
+					&& menuRule.includes("background-color: var(--easy-surface-base")
+					&& menuRule.includes("background-image: var(--easy-surface-menu-plate, none) !important;")
+					&& settingsRule.includes("background-size: cover !important;")
+					&& menuRule.includes("background-size: cover !important;")
+					&& settingsRule.includes("background-attachment: scroll !important;")
+					&& menuRule.includes("background-attachment: scroll !important;")
+					&& hubCss.includes("div:has(> [data-shortcut-modal='settings']) > [aria-hidden='true'] {");
+			})());
+		// Every pack paints its own panel surfaces, and the hub wires both portalled
+		// surfaces to those variables. The light-theme block this used to require is
+		// gone: a pack locks its colour scheme, so the block could never match.
+		check("every active pack publishes fixed-strength surface recipes for panel and compact menu",
+			packsForSurfaces.every(([id, src]) =>
+				src.includes("PACK_ID = \"" + id + "\"")
+					&& src.includes("--easy-surface-base: ")
+					&& src.includes("--easy-surface-plate: radial-gradient")
+					&& src.includes("--easy-surface-menu-plate: radial-gradient")));
+		// Distinctness is the property worth pinning: it catches a generator that
+		// stopped emitting the variables, and a pack that was copy-pasted from
+		// another. The recipes must differ per pack, in base AND in both gradients.
+		check("surface recipes are distinct across every active pack",
+			(function () {
+				const pick = (src, name) => {
+					const m = new RegExp("--" + name + ":\\s*([^;\"]+);").exec(src);
+					return m === null ? "" : m[1].trim().toLowerCase();
+				};
+				const keys = packsForSurfaces.map(([, src]) =>
+					pick(src, "easy-surface-base") + "|" + pick(src, "easy-surface-plate") + "|" + pick(src, "easy-surface-menu-plate"));
+				return keys.every((v) => v !== "||") && new Set(keys).size === keys.length;
+			})());
+		check("generic surface sweep protects account menu and settings panel from forced tint/radius",
+			(function () {
+				const at = HUB_SRC.indexOf("function markSurface(el)");
+				const end = HUB_SRC.indexOf("function markControlSwitch(el)", at);
+				return at !== -1 && end > at
+					&& HUB_SRC.slice(at, end).includes('el.matches("[data-easy-account-menu], [data-shortcut-modal=\'settings\']")');
+			})());
+	}
 	// ── the README documents this contract; keep it from rotting ──
 	{
 		const readme = readFileSync(join(ROOT, "DEVELOPMENT.md"), "utf8");
@@ -2414,21 +2526,21 @@ async function main() {
 		check("the pack defines a shell-frame selector",
 			/const SHELL_FRAME = "\[class\*='_frame'\]:has\(> \[class\*='_sidebarCol'\]\)"/.test(PACK_SRC));
 		check("the sweep no longer targets every _frame",
-			!/g\("swordLight", "\[class\*='_frame'\]"\)/.test(PACK_SRC));
+			!/g\("topEdge", "\[class\*='_frame'\]"\)/.test(PACK_SRC));
 		check("the sweep is built on the shell selector",
-			/g\("swordLight", "#root"\)/.test(PACK_SRC)
-			&& /g\("swordLight", SHELL_FRAME\)/.test(PACK_SRC));
+			/g\("topEdge", "#root"\)/.test(PACK_SRC)
+			&& /g\("topEdge", SHELL_FRAME\)/.test(PACK_SRC));
 		// The host owns `.frame::before` on Windows (its caption row); a second
 		// `::before` on the same element replaces it and the title bar loses its
 		// background. The paint therefore lives on #root.
 		check("the sweep does not squat on the host's frame::before",
-			!/g\("swordLight", SHELL_FRAME\) \+ "::before"/.test(PACK_SRC)
-			&& /g\("swordLight", "#root::before"\)/.test(PACK_SRC));
+			!/g\("topEdge", SHELL_FRAME\) \+ "::before"/.test(PACK_SRC)
+			&& /g\("topEdge", "#root::before"\)/.test(PACK_SRC));
 		check("the rim light is shell-scoped too",
 			/new RegExp\('\^body\[data-easy-pack="' \+ PACK_ID \+ '"\] ' \+ SHELL_FRAME\)/.test(PACK_SRC)
 			|| PACK_SRC.includes("'body[data-easy-pack=\"' + PACK_ID + '\"] ' + SHELL_FRAME"));
 		// The description must match what it now does.
-		check("the sweep description says 外框", /key: "swordLight"[\s\S]{0,200}只画在应用外框顶部/.test(PACK_SRC));
+		check("the sweep description says 外框", /key: "topEdge"[\s\S]{0,200}只画在应用外框顶部/.test(PACK_SRC));
 	}
 
 	// ── the neutral card is not a wall of text ──
@@ -2510,7 +2622,7 @@ async function main() {
 		// The exclusion has to work at RULE level, not line level: these
 		// declarations wrap across continuation strings, so a line that contains
 		// `letter-spacing: .08em` usually does not contain the selector.
-		const cardRule = /\.easy-packcard-(qx|cp)\b|\.easy-packcard\.is-plain|\.easy-packcard-mock/;
+		const cardRule = /\.easy-packcard-(qx|cp|fc)\b|\.easy-packcard\.is-plain|\.easy-packcard-mock/;
 		const consoleRules = [];
 		{
 			const re = /([^{}]+)\{([^{}]*)\}/g;
@@ -2531,12 +2643,12 @@ async function main() {
 		check("console has no chamfer", !/clip-path:\s*polygon/.test(consoleCss));
 		// The screen-reader-only clip lives with the zoom hint, not the console.
 		check("the sr-only clip survives", /clip-path:\s*inset\(50%\)/.test(hubCss));
-		// The chamfer really is confined to the card: no other console rule may
-		// carry one, and the card is the only place it is allowed.
+		// The chamfer really is confined to the cards: no other console rule may
+		// carry one, and a card is the only place it is allowed.
 		const chamfered = [...fromSet.matchAll(/([^{}\n]+)\{[^}]*clip-path:\s*polygon/g)]
 			.map((m) => m[1].trim())
-			.filter((sel) => !/easy-packcard-cp/.test(sel));
-		check("the chamfer is confined to the cyberpunk card", chamfered.length === 0,
+			.filter((sel) => !/easy-packcard-(cp|fc)/.test(sel));
+		check("the chamfer is confined to the style cards", chamfered.length === 0,
 			chamfered.slice(0, 3).join(" | "));
 		check("console controls use the host radius",
 			/border-radius:\s*var\(--dsw-radius/.test(consoleCss));
@@ -2880,7 +2992,7 @@ async function main() {
 			check("no chamfer rule survives in the sheet",
 				!/easy-off-chamfer/.test(sheet.textContent) && !/clip-path:\s*polygon\(var\(--cp-cut/.test(sheet.textContent));
 
-			const hintRules = rules.filter((rule) => rule.selector.includes(".easy-off-executeHint"));
+			const hintRules = rules.filter((rule) => rule.selector.includes(".easy-off-sendHint"));
 				const bubbles = hintRules.filter((rule) => /::after\s*$/.test(rule.selector));
 				check("the EXECUTE bubble hangs off a row that holds the primary button",
 					bubbles.length > 0 && bubbles.every((rule) => rule.selector.includes(":has(button[class*='_primary']")),
@@ -2916,7 +3028,7 @@ async function main() {
 				const scoped = titleRules.filter((rule) => splitTop(rule.selector, ",")
 					.map((b) => b.trim()).filter(Boolean)
 					.every((b) => b.includes('body[data-easy-pack="cyberpunk"]')
-						&& b.includes(".easy-off-selectedGlow")
+						&& b.includes(".easy-off-selectedRow")
 						// No palette condition: the colouring must be live as soon as
 						// the pack is on, which is the weight the switch was given.
 						&& !b.includes("[data-ds-dark-theme]")));
@@ -2966,7 +3078,7 @@ async function main() {
 	{
 		const inventoryPath = join(ROOT, "scripts", "cjk-inventory.json");
 		// Every shipped bundle, so a new pack cannot arrive unscrutinised.
-		const BUNDLES = ["lib/client.js", "lib/client.qingxiao.js", "lib/client.cyberpunk.js"];
+		const BUNDLES = ["lib/client.js", "lib/client.qingxiao.js", "lib/client.cyberpunk.js", "lib/client.frostcrown.js"];
 		let inventory = null;
 		try { inventory = JSON.parse(readFileSync(inventoryPath, "utf8")); } catch (error) { inventory = null; }
 		check("the CJK inventory is readable", inventory !== null && typeof inventory.chars === "string");
@@ -3095,18 +3207,18 @@ async function main() {
 		// at 100% the attribute is gone and the native opaque UI hides the layer.
 		// The frame itself is TINTED rather than cleared, and its titlebar band
 		// (::before) keeps the same tint.
-		check("wallpaper tints the shell frame only under the ui gate",
-			/body\[" \+ HOST_ATTR \+ "\]\[data-easy-ui=\\"on\\"\] " \+ SHELL_FRAME \+ " \{",[\s\S]{0,240}?background-color: color-mix\(in srgb, var\(--dsw-alias-bg-base, #0b0f14\) var\(--easy-ui-a, 15%\), transparent\) !important;/.test(clientSrc));
+		check("wallpaper tints the shell frame only under the ui gate without an active pack plate",
+			/body\[" \+ HOST_ATTR \+ "\]\[data-easy-ui=\\"on\\"\]:not\(\[data-easy-plate-active=\\"on\\"\]\) " \+ SHELL_FRAME \+ " \{",[\s\S]{0,240}?background-color: color-mix\(in srgb, var\(--dsw-alias-bg-base, #0b0f14\) var\(--easy-ui-a, 15%\), transparent\) !important;/.test(clientSrc));
 		// The titlebar band used to be tinted on purpose, and an assertion pinned that.
 		// The user asked for it to match the conversation column, so the band now
 		// clears; the guard below is the new contract.
 		check("wallpaper clears the shell frame's titlebar band",
 			/SHELL_FRAME \+ "::before \{",[\s\S]{0,240}?background-color: transparent !important;/.test(clientSrc));
-		// The FRAME box itself must still carry the tint — clearing it is what made the
-		// opacity slider inert while a wallpaper played. Only the ::before band yields.
-		check("the frame box keeps its tint while the band clears",
-			/SHELL_FRAME \+ " \{",[\s\S]{0,240}?background-color: color-mix\(in srgb/.test(clientSrc)
-				&& !/SHELL_FRAME \+ " \{",[\s\S]{0,240}?background-color: transparent !important;/.test(clientSrc));
+		// The FRAME box keeps the tint only while no pack plate is active; with a
+		// plate layer it yields so the pack gradient is not washed out.
+		check("the frame box yields to a pack plate while keeping its tint without one",
+			/body\[" \+ HOST_ATTR \+ "\]\[data-easy-ui=\\"on\\"\]:not\(\[data-easy-plate-active=\\"on\\"\]\) " \+ SHELL_FRAME \+ " \{",[\s\S]{0,240}?background-color: color-mix\(in srgb/.test(clientSrc)
+				&& /body\[" \+ HOST_ATTR \+ "\]\[data-easy-ui=\\"on\\"\]\[data-easy-plate-active=\\"on\\"\] " \+ SHELL_FRAME \+ " \{",[\s\S]{0,180}?background-color: transparent !important;/.test(clientSrc));
 		// The frame and every descendant yield. DSH's container classes are
 		// content-hashed (wtg9ga_root, V4vHZW_scroll) and each carries its own
 		// opaque fill, so a fixed name list goes stale the moment a panel is
@@ -3170,7 +3282,7 @@ async function main() {
 		// so while a plate exists the frame's inner surfaces yield under the ui
 		// gate exactly as they do under a wallpaper. Same popup exemption.
 		check("a pack plate makes the interface yield under the ui gate",
-			/body\[data-easy-ui="on"\]:has\(#easy-plate-layer\) \[class\*='_frame'\]:has\(> \[class\*='_sidebarCol'\]\) \*:not\(\[class\*='lc-'\]\):not\(dialog, dialog \*\)/.test(hubCss));
+			/body\[data-easy-ui="on"\]\[data-easy-plate-active="on"\] \[class\*='_frame'\]:has\(> \[class\*='_sidebarCol'\]\) \*:not\(\[class\*='lc-'\]\):not\(dialog, dialog \*\)/.test(hubCss));
 		// The lc- exemption is deliberate and narrow: it is the context package's own
 		// naming (verified from its class prefixes), not a host hash. It exists because
 		// that widget's chart marks have no border and no radius, so the component pass
@@ -3195,12 +3307,81 @@ async function main() {
 			&& /function markTriggerSurface\(el\)[\s\S]{0,260}setAttribute\(SURFACE_TRIGGER_ATTR, "on"\)[\s\S]{0,180}setProperty\("background-color", surfaceTint\(\), "important"\)/.test(HUB_SRC)
 			&& !/\[data-easy-trigger\]\s*\{/.test(hubCss));
 		check("the plate yield rule is gated on the ui attribute",
-			!/^(?!.*data-easy-ui)[^\n]*:has\(#easy-plate-layer\)[^\n]*\{/m.test(hubCss)
-			&& hubCss.includes("body[data-easy-ui=\"on\"]:has(#easy-plate-layer)"));
-		// A rule that clears the frame's own box would repeat the wallpaper
-		// chunk's bug: the frame must be tinted, never in the clear rule.
-		check("the plate yield rule never clears the frame box itself",
-			!/body\[data-easy-ui="on"\]:has\(#easy-plate-layer\) \[class\*='_frame'\]:has\(> \[class\*='_sidebarCol'\]\),\s*\n/.test(hubCss));
+			!/^(?!.*data-easy-ui)[^\n]*data-easy-plate-active="on"[^\n]*\{/m.test(hubCss)
+			&& hubCss.includes("body[data-easy-ui=\"on\"][data-easy-plate-active=\"on\"]"));
+		// The frame's own box must yield too: the descendant clear rule alone left
+		// the UI-alpha wash above the plate, hiding it behind every transparent tab.
+		check("the plate-active frame yields its own box while the clear rule stays descendant-only",
+			(function () {
+				const frameSel = "body[data-easy-ui=\"on\"][data-easy-plate-active=\"on\"] [class*='_frame']:has(> [class*='_sidebarCol']) {";
+				const at = hubCss.indexOf(frameSel);
+				if (at === -1) return false;
+				const block = hubCss.slice(at, at + 220);
+				return block.includes("background-color: transparent !important;")
+					&& block.includes("background-image: none !important;")
+					&& /SHELL_FRAME_SELECTOR \+ " \*:not\(\[class\*='lc-'\]\)"/.test(HUB_SRC);
+			})());
+		check("the plate-active attribute follows the layer node through paint/remove/sweep",
+			(function () {
+				const at = HUB_SRC.indexOf("function syncPlateActiveAttr()");
+				if (at === -1) return false;
+				const body = HUB_SRC.slice(at, at + 520);
+				const hits = (body.match(/host\.(?:set|remove)Attribute\("data-easy-plate-active"/g) || []).length;
+				return hits >= 2
+					&& (HUB_SRC.match(/syncPlateActiveAttr\(\);/g) || []).length >= 4;
+			})());
+		check("dsh-context tab root and large cards become plate-aware without clearing chart marks",
+			(function () {
+				const gate = 'body[data-easy-ui="on"][data-easy-plate-active="on"] [class*=\'_viewArea\'] ';
+				const rootAt = hubCss.indexOf(gate + ".lc-root {");
+				if (rootAt === -1) return false;
+				const rootBlock = hubCss.slice(rootAt, rootAt + 1500);
+				const cards = [".lc-card,", ".lc-pulse-header,", ".lc-pulse-inspector {"].every((tail) => hubCss.includes(gate + tail));
+				const darkAt = hubCss.indexOf(gate + ".lc-card,");
+				const darkBlock = hubCss.slice(darkAt, darkAt + 520);
+				const lightAt = hubCss.indexOf('body[data-easy-ui="on"]:not([data-ds-dark-theme])[data-easy-plate-active="on"] [class*=\'_viewArea\'] .lc-root {');
+				const lightBlock = lightAt === -1 ? "" : hubCss.slice(lightAt, lightAt + 1400);
+				return rootBlock.includes("background-color: transparent !important;")
+					&& rootBlock.includes("--dsw-alias-bg-layer-1: color-mix(in srgb, var(--easy-surface-base, #232324) 18%, transparent);")
+					&& rootBlock.includes("--dsw-alias-bg-layer-2: color-mix(in srgb, var(--easy-surface-base, #232324) 24%, transparent);")
+					&& rootBlock.includes("--lc-subpanel-bg: color-mix(in srgb, var(--easy-surface-base, #232324) 24%, transparent);")
+					&& rootBlock.includes("--lc-control-track: color-mix(in srgb, var(--easy-surface-base, #232324) 20%, transparent);")
+					&& lightBlock.includes("--dsw-alias-bg-layer-1: color-mix(in srgb, var(--easy-surface-base, #ffffff) 82%, transparent);")
+					&& lightBlock.includes("--dsw-alias-bg-layer-2: color-mix(in srgb, var(--easy-surface-base, #ffffff) 86%, transparent);")
+					&& lightBlock.includes("--lc-subpanel-bg: color-mix(in srgb, var(--easy-surface-base, #ffffff) 86%, transparent);")
+					&& lightBlock.includes("--lc-control-track: color-mix(in srgb, var(--easy-surface-base, #ffffff) 84%, transparent);")
+					&& cards
+					&& darkBlock.includes("color-mix(in srgb, var(--easy-surface-base, #232324) 18%, transparent) !important;")
+					&& lightBlock.includes("color-mix(in srgb, var(--easy-surface-base, #ffffff) 82%, transparent) !important;")
+					&& !/\[class\*=\'lc-\'\]\s*\{/.test(hubCss);
+			})());
+		check("dsh-context tab subtrees stay exempt from generic surface tinting",
+			(function () {
+				const yAt = HUB_SRC.indexOf("function surfaceYields(el)");
+				const yEnd = HUB_SRC.indexOf("let SURFACE_CHECKED", yAt);
+				const mAt = HUB_SRC.indexOf("function markSurface(el)");
+				const mEnd = HUB_SRC.indexOf("function markControlSwitch(el)", mAt);
+				const sel = "[class*='_viewArea'] .lc-root, [class*='_viewArea'] .lc-root *";
+				return yAt !== -1 && yEnd > yAt && mAt !== -1 && mEnd > mAt
+					&& HUB_SRC.slice(yAt, yEnd).includes('node.matches("' + sel + '")')
+					&& HUB_SRC.slice(mAt, mEnd).includes('el.matches("' + sel + '")');
+			})());
+		check("visualize whale previews inherit the fixed pack material inside settings only",
+			(function () {
+				const at = HUB_SRC.indexOf("function patchVisualizePreviews()");
+				const end = HUB_SRC.indexOf("function paintSurfaces()", at);
+				if (at === -1 || end === -1) return false;
+				const body = HUB_SRC.slice(at, end);
+				return body.includes('document.querySelector("[data-shortcut-modal=\'settings\']")')
+					&& body.includes('panel.querySelectorAll("iframe[srcdoc]")')
+					&& body.includes('var STYLE = "whale"')
+					&& body.includes('getComputedStyle(panel).getPropertyValue("--easy-surface-base")')
+					&& body.includes("data-easy-viz-card=")
+					&& body.includes("color-mix(in srgb, ' + base + ' 46%, transparent)")
+					&& body.includes('frame.setAttribute("srcdoc", next)')
+					&& HUB_SRC.includes("patchVisualizePreviews();")
+					&& HUB_SRC.includes('attributeFilter: ["class", "style", "hidden", "aria-hidden", "data-state", "aria-haspopup", "srcdoc"]');
+			})());
 
 		// 0.36.13: the dark block at the top of the plugin page is the ::before of
 		// [data-plugin-bar] (measured: 1996x163, background rgb(21,21,23)). The
@@ -5632,6 +5813,58 @@ async function main() {
 			&& /\.easy-packcard-qx\.is-active::before \{[^}]*opacity: 1/.test(hubCss));
 		check("the neutral card says what it does",
 			HUB_SRC.includes('tagline: "只套用全局设置"'));
+
+		// ── the card reads the PACK, not the roster ──
+		//
+		// `SettingsSection` resolves the card's three lines as
+		//   `def === undefined ? entry.name : (def.name || entry.name)`
+		// — the loaded chunk's export wins over the roster. So a rename applied
+		// only to `PACK_ROSTER` is silently overridden the moment the chunk loads,
+		// which is exactly what happened: the roster said 冰皇 while the card kept
+		// showing 霜冕. Both must agree, and the chunk is the one that wins.
+		{
+			const rosterBlock = /const PACK_ROSTER = \[([\s\S]*?)\n\t\t\];/.exec(HUB_SRC);
+			const rosterText = rosterBlock === null ? "" : rosterBlock[1];
+			const mismatched = [];
+			for (const file of ["client.qingxiao.js", "client.cyberpunk.js", "client.frostcrown.js"]) {
+				const mod = instantiate(loadBundle(file));
+				const row = new RegExp('id:\\s*"' + mod.id + '",\\s*\\n\\s*name:\\s*"([^"]*)",\\s*\\n\\s*en:\\s*"([^"]*)"').exec(rosterText);
+				if (row === null) { mismatched.push(mod.id + " (no roster row)"); continue; }
+				if (row[1] !== mod.name) mismatched.push(mod.id + " name " + row[1] + "≠" + mod.name);
+				if (row[2] !== mod.en) mismatched.push(mod.id + " en " + row[2] + "≠" + mod.en);
+			}
+			check("each roster row matches the name and en its chunk exports",
+				mismatched.length === 0, mismatched.join(", "));
+		}
+
+		// ── the card layout is a declared capability, not a literal id ──
+		//
+		// This used to be `entry.id === "qingxiao"` inside the render branch, so
+		// every later pack silently fell through to the compact branch. 霜冕 shipped
+		// CSS keyed on `.easy-packcard-body` and `.easy-packcard-plate` and got
+		// neither: the card looked nearly right while losing its plate, its inner
+		// padding and its English line. `probe-cardart` could not catch it because
+		// it hand-writes the markup it measures.
+		check("the stacked card layout is chosen from a capability table, not a literal id",
+			/const PACK_CARD_LAYOUT = \{/.test(HUB_SRC)
+				&& /PACK_CARD_LAYOUT\[entry\.id\] === "stacked"/.test(HUB_SRC)
+				&& !/entry\.id === "qingxiao"\s*\n?\s*\?/.test(HUB_SRC));
+		// Every pack whose card CSS asks for the inner wrapper must be registered as
+		// `stacked`, or its rules style an element the hub never renders.
+		{
+			const layoutTable = /const PACK_CARD_LAYOUT = \{([\s\S]*?)\n\t\t\};/.exec(HUB_SRC);
+			const declared = layoutTable === null ? "" : layoutTable[1];
+			const stacked = new Set([...declared.matchAll(/(\w+):\s*"stacked"/g)].map((m) => m[1]));
+			const needsStacked = [...HUB_SRC.matchAll(/\.easy-packcard-(\w+) \.easy-packcard-body/g)]
+				.map((m) => m[1]);
+			const missing = [...new Set(needsStacked)].filter((cls) => {
+				// Map the card class back to its pack id via PACK_CARD_CLASS.
+				const idMatch = new RegExp('(\\w+): "easy-packcard-' + cls + '"').exec(HUB_SRC);
+				return idMatch === null || !stacked.has(idMatch[1]);
+			});
+			check("every card that styles .easy-packcard-body is registered stacked",
+				missing.length === 0, missing.join(", "));
+		}
 	}
 
 	{
@@ -5649,8 +5882,19 @@ async function main() {
 			&& /easy-sliderhead"[\s\S]{0,400}easy-sliderval"/.test(HUB_SRC));
 		check("the console section frame is tighter",
 			/\.easy-sec \{[^}]*padding: 8px 10px/.test(hubCss));
-		check("the pack grid still fits three cards on a narrow panel",
-			/grid-template-columns: repeat\(auto-fill, minmax\(150px, 1fr\)\)/.test(hubCss));
+		// 0.36.25: the grid is three fixed columns instead of `auto-fill`.
+		// With `auto-fill` a wide panel fitted four cards in one row, so a fourth
+		// character shared row 1 instead of starting row 2 — the layout then
+		// depended on window width, which is not something a roster order should
+		// mean. Three fixed columns make it deterministic: the first three cards
+		// fill row 1 and every later card wraps to column 1 of the next row.
+		// `minmax(0, 1fr)` is what keeps them from overflowing a narrow panel; the
+		// 768px media query still collapses the whole thing to one column.
+		check("the pack grid pins three columns so a fourth card starts a new row",
+			/grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)/.test(hubCss));
+		check("the pack grid can shrink rather than overflow a narrow panel",
+			!/grid-template-columns: repeat\(3, minmax\(150px/.test(hubCss)
+				&& /\.easy-packs-grid \{ grid-template-columns: 1fr; \}/.test(hubCss));
 	}
 
 	// ── 0.13.1: the plate default, and the footer's three states ──
@@ -5669,7 +5913,7 @@ async function main() {
 		// and hands back a fresh definition.
 		const cpForOpacity = instantiate(loadBundle("client.cyberpunk.js"));
 		const cpOpacitySliders = cpForOpacity.sliders || [];
-		const qxOpacity = sliders.find((s) => s.key === "paperOpacity");
+		const qxOpacity = sliders.find((s) => s.key === "plateOpacity");
 		const cpOpacity = cpOpacitySliders.find((s) => s.key === "plateOpacity");
 
 		// 0.25.0: both packs ship with NO plate at all. The wallpaper is the
@@ -6996,8 +7240,8 @@ async function main() {
 			/\[data-conversation-content\]\[data-content-phase="active"\] \[data-composer-seat\] \{\s*margin-top: var\(--easy-chat-gap, 0px\) !important;/.test(cssText));
 		check("the gap is scoped so the hero layout keeps its centring",
 			cssText.indexOf("[data-content-phase=\"active\"] [data-composer-seat] { margin-top") === -1);
-		check("界面不透明度 tints the frame that holds every panel",
-			cssText.includes("body[data-easy-ui=\"on\"] [class*='_frame']:has(> [class*='_sidebarCol']) {"));
+		check("界面不透明度 tints the frame that holds every panel without an active pack plate",
+			cssText.includes("body[data-easy-ui=\"on\"]:not([data-easy-plate-active=\"on\"]) [class*='_frame']:has(> [class*='_sidebarCol']) {"));
 		// Mixed against the host's own base colour, so the tint follows the theme
 		// instead of guessing a hex; and the `rgba()` declared first is the
 		// fallback for an engine without `color-mix()`.
@@ -7185,7 +7429,7 @@ async function main() {
 					&& body.indexOf("firstElementChild") === -1;
 			})());
 		// B': the view-area wrapper only appears on a non-chat tab.
-		check("a view-area tab is recognised by its wrapper",
+		check("conversation tab roots stay transparent for the active pack plate instead of taking the UI-opacity tint",
 			(function () {
 				const from = HUB_SRC.indexOf("function paintViewArea(frame)");
 				if (from === -1) return false;
@@ -7194,7 +7438,50 @@ async function main() {
 				const body = nextAt === -1 ? rest : rest.slice(0, nextAt);
 				return /querySelector\("\[class\*=.\_viewArea.\]"\)/.test(body)
 					&& /view\.children/.test(body)
-					&& /markSurface\(kids\[i\]\)/.test(body);
+					&& /SURFACE_CHECKED\.add\(kid\)/.test(body)
+					&& /kid\.removeAttribute\(SURFACE_ATTR\)/.test(body)
+					&& /kid\.style\.removeProperty\("background-color"\)/.test(body)
+					&& !/markSurface\(/.test(body);
+			})());
+		check("markSurface refuses conversation tab roots and their direct page wrappers",
+			(function () {
+				const at = HUB_SRC.indexOf("function markSurface(el)");
+				const end = HUB_SRC.indexOf("function markControlSwitch(el)", at);
+				return at !== -1 && end > at
+					&& HUB_SRC.slice(at, end).includes('el.matches("[class*=\'_viewArea\'], [class*=\'_viewArea\'] > *")');
+			})());
+		check("host floating-panel mount containers never become loose surfaces",
+			(function () {
+				const yAt = HUB_SRC.indexOf("function surfaceYields(el)");
+				const yEnd = HUB_SRC.indexOf("let SURFACE_CHECKED", yAt);
+				const mAt = HUB_SRC.indexOf("function markSurface(el)");
+				const mEnd = HUB_SRC.indexOf("function markControlSwitch(el)", mAt);
+				return yAt !== -1 && yEnd > yAt && mAt !== -1 && mEnd > mAt
+					&& HUB_SRC.slice(yAt, yEnd).includes('node.hasAttribute("data-dsh-panel-host")')
+					&& HUB_SRC.slice(mAt, mEnd).includes('el.hasAttribute("data-dsh-panel-host")');
+			})());
+		check("settings panel scopes all host background material aliases to fixed translucent pack surfaces",
+			(function () {
+				const at = hubCss.indexOf('body[data-easy-pack]:not([data-easy-pack="none"]) [data-shortcut-modal="settings"] {');
+				if (at === -1) return false;
+				const rule = hubCss.slice(at, hubCss.indexOf("}", at) + 1);
+				return rule.includes("--dsw-alias-settings-card-fill: color-mix(in srgb, var(--easy-surface-base, #2c2c2e) 46%, transparent);")
+					&& rule.includes("--dsw-alias-bg-base: color-mix(in srgb, var(--easy-surface-base, #151517) 58%, transparent);")
+					&& rule.includes("--dsw-alias-bg-layer-1: color-mix(in srgb, var(--easy-surface-base, #232324) 46%, transparent);")
+					&& rule.includes("--dsw-alias-bg-layer-2: color-mix(in srgb, var(--easy-surface-base, #2c2c2e) 54%, transparent);")
+					&& rule.includes("--dsw-alias-bg-layer-3: color-mix(in srgb, var(--easy-surface-base, #353638) 64%, transparent);")
+					&& rule.includes("--dsw-alias-bg-module-platform: color-mix(in srgb, var(--easy-surface-base, #1a1b1e) 62%, transparent);")
+					&& rule.includes("--dsh-mem-bg-card: color-mix(in srgb, var(--easy-surface-base, #2c2c2e) 46%, transparent);")
+					&& rule.includes("--dsh-mem-bg-inset: color-mix(in srgb, var(--easy-surface-base, #232324) 52%, transparent);")
+					&& rule.includes("--dpui-base: color-mix(in srgb, var(--easy-surface-base, #151517) 58%, transparent);")
+					&& rule.includes("--dpui-surface: color-mix(in srgb, var(--easy-surface-base, #232324) 46%, transparent);")
+					&& rule.includes("--dpui-overlay: color-mix(in srgb, var(--easy-surface-base, #2c2c2e) 54%, transparent);")
+					&& rule.includes("--dpui-card: color-mix(in srgb, var(--easy-surface-base, #232324) 46%, transparent);")
+					&& rule.includes("--dpui-plate: color-mix(in srgb, var(--easy-surface-base, #232324) 46%, transparent);")
+					&& rule.includes("--dpui-plate-hover: color-mix(in srgb, var(--easy-surface-base, #2c2c2e) 54%, transparent);")
+					&& rule.includes("--dpui-selected: color-mix(in srgb, var(--easy-surface-base, #151517) 58%, transparent);")
+					&& hubCss.includes('body[data-easy-pack]:not([data-easy-pack="none"]) [data-shortcut-modal="settings"] .cm-section {')
+					&& !rule.includes("--easy-ui-a") && !rule.includes("--easy-plate-layer");
 			})());
 		// 0.36.2: the steering row (`QueueDock`) sits in the composer stack and the
 		// clear rule left it transparent. Verified against the installed client's own
@@ -8560,7 +8847,7 @@ async function main() {
 			// name. All three selectors matched nothing, in both style packs,
 			// since they were written.
 			const deadSelectors = ["_pending", "_accessory", "_composerSeat"];
-			const packSrcs = ["client.qingxiao.js", "client.cyberpunk.js"]
+			const packSrcs = ["client.qingxiao.js", "client.cyberpunk.js", "client.frostcrown.js"]
 				.map((f) => readFileSync(join(ROOT, "lib", f), "utf8"));
 			// Comments are stripped first. The fix deliberately NAMES the dead
 			// selectors in its explanation, and a check that greps raw source
