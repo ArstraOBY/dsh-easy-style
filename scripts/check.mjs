@@ -2421,8 +2421,17 @@ async function main() {
 			// each name against the installed DSH theme stylesheet when it is
 			// readable; skip (not fail) in a checkout that lacks it.
 			const hostCss = HOST_THEME_CSS;
+			const hostChecks = [
+				"every referenced host token exists in this DSH build",
+				"the critical host tokens exist",
+				"critical host tokens are declared on body",
+				"skeleton scope matches the host's declaration site"
+			];
 			if (hostCss === null) {
-				ok("host token names verified", "skipped: DSH checkout not readable here");
+				// Keep the assertion total environment-independent: a bare CI checkout
+				// skips these four host-readable checks but still counts them, so the
+				// DEVELOPMENT count does not drift between local and release runs.
+				for (const name of hostChecks) ok(name, "skipped: DSH checkout not readable here");
 			} else {
 				const known = new Set([...hostCss.matchAll(/(--[a-z0-9-]+)\s*:/g)].map((m) => m[1]));
 				const missing = referenced.filter((name) => !known.has(name));
