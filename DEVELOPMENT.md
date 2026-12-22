@@ -101,7 +101,7 @@ DSH 构建里真实存在；拼错一个会让 `var()` 静默回落，这个 bug
 
 ## 归样式包的功能
 
-清宵样式包（`lib/client.qingxiao.js`）里只有风格：23 个开关、1 个滑杆、1 个文本框：
+清宵样式包（`lib/client.qingxiao.js`）里只有风格：23 个开关、1 个滑杆、2 个文本框：
 
 | 分组 | 开关 |
 |---|---|
@@ -110,7 +110,7 @@ DSH 构建里真实存在；拼错一个会让 `var()` 静默回落，这个 bug
 | 左侧栏 | 剑穗配色、选中会话强化、剑光锁定 |
 | 对话区 | 输入框（砚台）、主按钮呼吸、运功态 HUD、剑气条、空状态诗句、代码卷轴、剑令目标栏、出剑提示（默认关） |
 | 通知与弹窗 | 通知与 Toast、错误告警、确认弹窗 |
-| 任务栏标签页 | 标签页标题；文本框：标签页标题文字 |
+| 任务栏标签页 | 标签页标题；文本框：标签页标题文字、生成中标签文字 |
 
 > v0.5.1 移除了三项：**剑刃切角**（全局 `clip-path` 斜切）、**浮层 HUD** 整组（状态标语、
 > 清宵箴言、时辰读数）与**标签页图标**。前两项是叠加在内容之上的装饰，第三项会把浏览器
@@ -125,7 +125,7 @@ DSH 构建里真实存在；拼错一个会让 `var()` 静默回落，这个 bug
 
 v0.6.0 加入的第二个风格包，从独立的 `dsh-cyberpunk-style` 插件移植而来
 （底板相关修复见 v0.6.2，卡片标识见 v0.6.3）：
-**31 个开关、1 个滑杆、1 个文本框**：
+**31 个开关、1 个滑杆、2 个文本框**：
 
 | 分组 | 开关 |
 |---|---|
@@ -134,7 +134,7 @@ v0.6.0 加入的第二个风格包，从独立的 `dsh-cyberpunk-style` 插件�
 | 左侧栏 | 会话稀有度配色、选中会话强化、Kiroshi 悬停 |
 | 对话区 | 输入框、主按钮脉冲、生成态 HUD、体力条、空状态风味文本、代码块造型、目标栏、发送键提示 |
 | 通知与弹窗 | 通知与 Toast、错误告警、确认弹窗 |
-| 任务栏标签页 | 标签页标题；文本框：标签页标题文字 |
+| 任务栏标签页 | 标签页标题；文本框：标签页标题文字、生成中标签文字 |
 
 六个分组与清宵同名同序，共 23 个开关（清宵也是 23）。0.36.18 删掉了八个只在赛博朋克
 出现的开关（CRT 扫描线、全局切角、统计条、状态标语、夜之城 TIP、NC 时钟与数据流、
@@ -304,7 +304,7 @@ Relic 干扰、标签页图标），并把焦点环与发送键提示分别并�
 
 - 用户决定：套用风格包时无视 `prefers-reduced-motion`，不准备降级方案，所有效果始终展示。框架生成器移除 `reducedMotion()` 输出；四个插件分片（清宵/赛博/冰皇/蕾米埃尔）移除各自 `@media (prefers-reduced-motion: reduce)` 块；hub 通用 `[data-easy-overlay]`/`[data-easy-motion]` 降级块也移除。壁纸自己的 reduced-motion 播放策略不改。
 - 顶边新增 `topEdge: "wings"`（方案 B）：左右各 32% 宽镜像短光带，贴左上/右上角从外侧对称呼吸，中心留空；蕾米埃尔 `spec/remielle.spec.json` 改为 `wings`，`forge --regenerate` 重新生成并同步插件 `lib/client.remielle.js`。生成器保留旧 `curtain` 能力，但不再被任何包使用；能力矩阵为蕾米埃尔登记“顶边双翼”。
-- 验证：服务端框架 1.9.0（selfcheck 52 项、accept/forge 50 项；wings 双半幅/对称原点/无 reduced-motion 生成检查）；插件 check.mjs 改为断言四包都不含 `prefers-reduced-motion`（1605 条断言）并断言蕾米埃尔 wings；旧清宵 reduced-motion 断言与 cyberpunk squash 变异的对应旧断言已移除。
+- 验证：服务端框架 1.9.0（selfcheck 52 项、accept/forge 50 项；wings 双半幅/对称原点/无 reduced-motion 生成检查）；插件 check.mjs 改为断言四包都不含 `prefers-reduced-motion`（1629 条断言）并断言蕾米埃尔 wings；旧清宵 reduced-motion 断言与 cyberpunk squash 变异的对应旧断言已移除。
 
 ## 0.36.36 修订：蕾米埃尔回退 cut 前的 rail 样式
 
@@ -584,8 +584,10 @@ exports.mount     // (api, host) => disposer
 散落在规则里，也避免第二个风格误继承第一个风格的颜色：
 
 ```
-清宵：  --easy-cyan --easy-jade --easy-gold --easy-gold-lt --easy-blossom
-        --qx-serif      （清宵自己的展示字体；中心已不再提供衬线 token）
+清宵：  --easy-cyan --easy-cyan-lt --easy-cyan-lt2 --easy-cyan-dk --easy-cyan-dk2
+        --easy-jade --easy-jade-dk --easy-gold --easy-gold-lt --easy-blossom
+        --easy-well --easy-well-2 --easy-danger-strong
+        --easy-display  （楷体展示字体栈，断网回退系统字体）
 
 赛博朋克：--easy-cyan --easy-yellow --easy-magenta --easy-amber --easy-green --easy-slate
         --easy-display  （MiSans 接管后的展示字体栈，断网时回退系统无衬线）
@@ -593,6 +595,10 @@ exports.mount     // (api, host) => disposer
 
 面板底板（0.36.31 起，清宵 / 赛博朋克 / 冰皇各自在 body[data-easy-pack] 作用域提供，
 浅色兜底复用同名变量）：--easy-surface-base --easy-surface-plate --easy-surface-menu-plate
+
+统一文字色（五个包共用同名 token，色相随本包，WCAG 相对亮度固定）：
+        --easy-code-ink     （对话区代码文字与行内代码，相对亮度 0.50）
+        --easy-empty-ink    （空状态文案空行，相对亮度 0.25，不透明）
 ```
 
 两个包的私有 token 有意不重名：`--easy-cyan` 在两个包里的取值不同（清宵是 `#7fe3f0`
@@ -1048,7 +1054,7 @@ pre, code, kbd, samp, textarea, [contenteditable], [class*='monaco']
 npm run check
 ```
 
-**1. 离线契约检查**（1605 条断言，不需要浏览器）：加载真实的四个 chunk，在 DOM stub 上
+**1. 离线契约检查**（1629 条断言，不需要浏览器）：加载真实的四个 chunk，在 DOM stub 上
 断言样式包导出契约、分组与开关完整性、`api.guard` 的每一个逗号分支、token 契约的双向一致、
 卸载对称性、README 与代码的计数一致、五种重置作用域恰好覆盖每个键一次、
 以及**中心规则里不含任何风格色值**。
@@ -1117,7 +1123,7 @@ npm run check:cjk -- --write   # 确认无误后写入快照
 
 ### README 自己也被守着一部分
 
-`1605 条断言` 这个数字是断言的一部分：改测试数量必须同步开发文档，否则套件红。
+`1629 条断言` 这个数字是断言的一部分：改测试数量必须同步开发文档，否则套件红。
 这条规则的理由很实在——版本记录里写的每个数都被人读过，写错一次就要重新解释一遍。
 
 但**文字内容本身没有护栏**。这一页曾经被一次 `Set-Content` 重写成 GBK 乱码：把 UTF-8 文件

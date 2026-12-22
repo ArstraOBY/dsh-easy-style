@@ -28,10 +28,10 @@
 
 推荐在 DSH Desktop 的插件入口安装：打开 **插件 → 插件市场（Plugin Market）**，搜索「简单风格」或 `dsh-easy-style`，点击安装并启用。安装后在 **设置 → 简单风格** 中使用。
 
-当前版本为 `0.37.0`，对应 npm 包 `dsh-easy-style`。若通过 DSH CLI 安装，请在与桌面端相同的 profile 下执行，并带上确切版本以避免新版本索引延迟：
+当前版本为 `0.37.1`，对应 npm 包 `dsh-easy-style`。若通过 DSH CLI 安装，请在与桌面端相同的 profile 下执行，并带上确切版本以避免新版本索引延迟：
 
 ```sh
-dsh plugin add dsh-easy-style@0.37.0
+dsh plugin add dsh-easy-style@0.37.1
 ```
 
 插件 id 为 `ui-easy-style`，风格包入口位于 **设置 → 简单风格**。更新后刷新或重启 DSH 即可生效。

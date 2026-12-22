@@ -164,7 +164,7 @@ function render(packId, theme, opacity, uiAlpha = 15) {
 }
 
 const EXPECT = {
-	qingxiao: { darkBase: [6, 16, 25], glow: "rgba(30, 111, 168" },
+	qingxiao: { darkBase: [8, 22, 31], glow: "rgba(127, 227, 240" },
 	cyberpunk: { darkBase: [5, 7, 13], glow: "rgba(0, 240, 255" },
 	frostcrown: { darkBase: [6, 11, 30], glow: "rgba(143, 208, 238" },
 	remielle: { darkBase: [13, 10, 22], glow: "rgba(240, 140, 174" }

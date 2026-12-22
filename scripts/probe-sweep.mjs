@@ -151,7 +151,7 @@ need(data.anyFrame > 1, "the test page does not model the substring hazard");
 // The sweep lives on #root now, and animates.
 need(data.rootBefore.content === '""', "the sweep pseudo-element is not on #root: " + JSON.stringify(data.rootBefore.content));
 need(data.rootBefore.position === "fixed", "the sweep is not pinned to the viewport: " + data.rootBefore.position);
-need(data.rootBefore.animation === "qxSweep", "the sweep is not animating: " + data.rootBefore.animation);
+need(data.rootBefore.animation === "qxSweepThread", "the sweep is not animating: " + data.rootBefore.animation);
 // And it must NOT be on the shell frame, whose ::before belongs to the host.
 need(data.shellBefore === null || data.shellBefore.content === "none",
 	"the sweep still occupies the host's frame::before: " + JSON.stringify(data.shellBefore));

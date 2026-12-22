@@ -776,7 +776,7 @@ async function main() {
 	// pack's own palette.
 	check("qingxiao switch baseline (23)", toggles.length === 23, "found " + toggles.length);
 	check("qingxiao slider baseline (1)", sliders.length === 1, "found " + sliders.length);
-	check("qingxiao field baseline (1)", fields.length === 1, "found " + fields.length);
+	check("qingxiao field baseline (2)", fields.length === 2, "found " + fields.length);
 	check("qingxiao group baseline (6)", groups.length === 6, "found " + groups.length);
 
 	// ── the second pack: 赛博朋克 ──
@@ -827,7 +827,7 @@ async function main() {
 		check("cyberpunk switch baseline (23)", cpToggles.length === 23, "found " + cpToggles.length);
 		check("cyberpunk group baseline (6)", cpGroups.length === 6, "found " + cpGroups.length);
 		check("cyberpunk slider baseline (1)", cpSliders.length === 1, "found " + cpSliders.length);
-		check("cyberpunk field baseline (1)", cpFields.length === 1, "found " + cpFields.length);
+		check("cyberpunk field baseline (2)", cpFields.length === 2, "found " + cpFields.length);
 		// The pack no longer has a group of its own: 焦点环 moved into 底座层 and
 		// 发送键提示 into 对话区, so both packs now present the same six headings
 		// in the same order.
@@ -1050,11 +1050,51 @@ async function main() {
 			toggles.filter((t) => t.group === "motion").map((t) => t.key).join(",") === "tabTitle",
 			toggles.filter((t) => t.group === "motion").map((t) => t.key).join(","));
 	}
-	// The field copy is shown verbatim in the settings page, so it is pinned
-	// exactly rather than by keyword.
-	check("the tab-title field description is the requested sentence",
-		fields.length === 1 && fields[0].desc === "标签页显示的标题。留空则恢复默认。",
-		fields.length === 1 ? JSON.stringify(fields[0].desc) : "field missing");
+	// The field copy is shown verbatim in the settings page, so both editable
+	// tab-title texts are pinned by key rather than by array position.
+	{
+		const titleText = fields.find((f) => f.key === "tabTitleText");
+		const workingText = fields.find((f) => f.key === "tabTitleWorking");
+		check("the tab-title field description is the requested sentence",
+			titleText !== undefined && titleText.desc === "标签页显示的标题。留空则恢复默认。",
+			titleText === undefined ? "field missing" : JSON.stringify(titleText.desc));
+		check("the working-title field is editable under the same motion group",
+			workingText !== undefined
+				&& workingText.group === "motion"
+				&& workingText.label === "生成中标签文字"
+				&& workingText.def === "运功中 "
+				&& workingText.maxLength === 48
+				&& workingText.desc === "模型思考时在标签页标题前显示的文字，包含分隔符。留空则不加前缀。",
+			workingText === undefined ? "field missing" : JSON.stringify(workingText));
+	}
+
+	// Every shipped pack exposes its own editable working prefix and reads it at
+	// runtime; no hardcoded working prefix may remain on the tab-title path.
+	{
+		const packExpectations = [
+			["client.qingxiao.js", "运功中 "],
+			["client.cyberpunk.js", "▶ NC-JOB // "],
+			["client.frostcrown.js", "加护中 // "],
+			["client.remielle.js", "片羽新生 "],
+			["client.zhenhong.js", "威慑凝视 "],
+			["client.wanzhou.js", "破晓中 "]
+		];
+		for (const [file, prefix] of packExpectations) {
+			const src = readFileSync(join(LIB, file), "utf8");
+			check(file + " exposes an editable working-title prefix",
+				src.includes('key: "tabTitleWorking", group: "motion"')
+					&& src.includes("def: " + JSON.stringify(prefix))
+					&& src.includes('api.value("tabTitleWorking")')
+					&& src.includes("function titleWorking()")
+					&& !src.includes("TITLE_WORKING")
+					&& !src.includes("workingNow ? " + JSON.stringify(prefix)),
+				"missing tabTitleWorking declaration or runtime read");
+		}
+		check("switching packs remounts the uncontrolled title text fields",
+			HUB_SRC.includes('key: "pack-" + activePackId')
+				&& HUB_SRC.includes('key: packId + ":" + spec.key')
+				&& HUB_SRC.includes('input.value = spec.def'));
+	}
 
 	// ── guard semantics: every gated rule is fully scoped AND fully gated ──
 	// Run against each pack's own stylesheet: a second pack inherits nothing,
@@ -1141,7 +1181,7 @@ async function main() {
 		// Only the base rule states the plate's look; the hover rule only reveals it.
 		const plate = bubble.filter((rule) => /content\s*:/.test(rule.body));
 		check("the hint plate speaks 清宵's own type and tokens",
-			plate.length === 1 && /var\(--qx-serif\)/.test(plate[0].body) && /出剑/.test(plate[0].body),
+			plate.length === 1 && /var\(--easy-display\)/.test(plate[0].body) && /出剑/.test(plate[0].body),
 			plate.map((rule) => rule.body.replace(/\s+/g, " ").slice(0, 80)).join(" | "));
 		check("the hint sheen lives inside the plate, not in a second node",
 			hintRules.some((rule) => rule.selector.includes(":hover") && /qxHintSheen/.test(rule.body))
@@ -1176,7 +1216,7 @@ async function main() {
 			titleRules.length > 0 && scoped.length === titleRules.length,
 			titleRules.filter((rule) => !scoped.includes(rule)).map((rule) => rule.selector.slice(0, 90)).join(" | "));
 		check("the 清宵 title colour comes from the pack token, forced",
-			scoped.length > 0 && scoped.every((rule) => /(^|[;\s])color\s*:\s*var\(--easy-jade\)\s*!important/.test(rule.body)
+			scoped.length > 0 && scoped.every((rule) => /(^|[;\s])color\s*:\s*var\(--easy-cyan\)\s*!important/.test(rule.body)
 				&& !/(^|[;\s])color\s*:\s*#[0-9a-f]{3,8}/i.test(rule.body)),
 			scoped.map((rule) => rule.body.trim().slice(0, 60)).join(" | "));
 	}
@@ -1184,7 +1224,7 @@ async function main() {
 	// ── style packs ignore prefers-reduced-motion ──
 	// User decision: applying a style pack shows every effect in every motion
 	// preference state. No pack may ship a reduced-motion degradation block.
-	for (const [name, file] of [["清宵", "client.qingxiao.js"], ["赛博朋克", "client.cyberpunk.js"], ["冰皇", "client.frostcrown.js"], ["蕾米埃尔", "client.remielle.js"]]) {
+	for (const [name, file] of [["清宵", "client.qingxiao.js"], ["赛博朋克", "client.cyberpunk.js"], ["冰皇", "client.frostcrown.js"], ["蕾米埃尔", "client.remielle.js"], ["真红", "client.zhenhong.js"], ["挽昼", "client.wanzhou.js"]]) {
 		const src = readFileSync(join(ROOT, "lib", file), "utf8");
 		check(name + " ignores prefers-reduced-motion", !src.includes("prefers-reduced-motion"));
 	}
@@ -1378,11 +1418,11 @@ async function main() {
 	// literal colour are the ones that paint the pack's own identity.
 	{
 		const cardRules = [];
-		const re = /(\.easy-packcard-(?:qx|cp|fc|rm)[^{}]*)\{([^{}]*)\}/g;
+		const re = /(\.easy-packcard-(?:qx|cp|fc|rm|zh)[^{}]*)\{([^{}]*)\}/g;
 		let m;
 		while ((m = re.exec(hubCss)) !== null) cardRules.push(m[1]);
 		check("the styled card rules are all pack-card rules",
-			cardRules.every((sel) => /easy-packcard-(qx|cp|fc|rm)/.test(sel)), cardRules.slice(0, 2).join(" | "));
+			cardRules.every((sel) => /easy-packcard-(qx|cp|fc|rm|zh)/.test(sel)), cardRules.slice(0, 2).join(" | "));
 	}
 
 	// ── dead code must stay dead ──
@@ -1685,6 +1725,7 @@ async function main() {
 		check("switching to 风格包 renders the character cards", packsFlat.includes("easy-packcard"));
 		check("switching to 风格包 renders the base-plate slider", packsText.includes("底板不透明度"));
 		check("switching to 风格包 renders the tab title field", packsText.includes("标签页标题文字"));
+		check("switching to 风格包 renders the working tab title field", packsText.includes("生成中标签文字"));
 		// Tab isolation, checked by class rather than by prose: the neutral
 		// card's explanatory copy legitimately mentions 「缩放提示」 while
 		// describing what still works, so a substring test on the wording
@@ -1747,10 +1788,14 @@ async function main() {
 				// `_notice` renders only when a notice exists, so it can never be
 				// proven present by a static query.
 				check("conditional anchors stay out of the structural probe list",
-					!/['"]_notice['"]/.test(structural) && !/_notice/.test(structural),
+					!/['"]_notice['"]/.test(structural) && !/_notice/.test(structural)
+					&& !/['"]_sessionRow['"]/.test(structural) && !/_sessionRow/.test(structural),
 					structural.replace(/\s+/g, " ").slice(0, 120));
 				check("the conditional list records 通知 as conditional",
 					conditional.includes("_notice") && conditional.includes("通知"),
+					conditional.replace(/\s+/g, " ").slice(0, 120));
+				check("the conditional list records 会话行 as conditional",
+					conditional.includes("_sessionRow") && conditional.includes("会话行"),
 					conditional.replace(/\s+/g, " ").slice(0, 120));
 				// Every structural probe must be a full selector, not a bare token.
 				const bare = [...structural.matchAll(/\[\s*"([^"\]]+)"/g)].map((m) => m[1]).filter((s) => !s.includes("[class*="));
@@ -2468,7 +2513,9 @@ async function main() {
 
 		// A loaded character must not inherit a system fill or danger colour into
 		// an ink-coloured console.
-		const packPalette = /'body\[data-easy-pack="' \+ PACK_ID \+ '"\] \{([\s\S]*?)"\}/.exec(PACK_SRC);
+		const palStart = PACK_SRC.indexOf('body[data-easy-pack');
+		const palEnd = palStart === -1 ? -1 : PACK_SRC.indexOf('"}"', palStart);
+		const packPalette = palStart === -1 || palEnd === -1 ? null : [null, PACK_SRC.slice(palStart, palEnd)];
 		check("pack re-states the skeleton it needs", packPalette !== null);
 		if (packPalette !== null) {
 			const own = packPalette[1];
@@ -2490,7 +2537,7 @@ async function main() {
 			!/g\("topEdge", "\[class\*='_frame'\]"\)/.test(PACK_SRC));
 		check("the sweep is built on the shell selector",
 			/g\("topEdge", "#root"\)/.test(PACK_SRC)
-			&& /g\("topEdge", SHELL_FRAME\)/.test(PACK_SRC));
+			&& /g\("topEdge", "#root::before"\)/.test(PACK_SRC));
 		// The host owns `.frame::before` on Windows (its caption row); a second
 		// `::before` on the same element replaces it and the title bar loses its
 		// background. The paint therefore lives on #root.
@@ -2498,8 +2545,7 @@ async function main() {
 			!/g\("topEdge", SHELL_FRAME\) \+ "::before"/.test(PACK_SRC)
 			&& /g\("topEdge", "#root::before"\)/.test(PACK_SRC));
 		check("the rim light is shell-scoped too",
-			/new RegExp\('\^body\[data-easy-pack="' \+ PACK_ID \+ '"\] ' \+ SHELL_FRAME\)/.test(PACK_SRC)
-			|| PACK_SRC.includes("'body[data-easy-pack=\"' + PACK_ID + '\"] ' + SHELL_FRAME"));
+			/body\[data-easy-pack=\\"qingxiao\\"\] \[class\*='_frame'\]:has\(> \[class\*='_sidebarCol'\]\) \{/.test(PACK_SRC));
 		// The description must match what it now does.
 		check("the sweep description says 外框", /key: "topEdge"[\s\S]{0,200}只画在应用外框顶部/.test(PACK_SRC));
 	}
@@ -3054,7 +3100,7 @@ async function main() {
 	{
 		const inventoryPath = join(ROOT, "scripts", "cjk-inventory.json");
 		// Every shipped bundle, so a new pack cannot arrive unscrutinised.
-		const BUNDLES = ["lib/client.js", "lib/client.qingxiao.js", "lib/client.cyberpunk.js", "lib/client.frostcrown.js"];
+		const BUNDLES = ["lib/client.js", "lib/client.qingxiao.js", "lib/client.cyberpunk.js", "lib/client.frostcrown.js", "lib/client.remielle.js", "lib/client.zhenhong.js", "lib/client.wanzhou.js"];
 		let inventory = null;
 		try { inventory = JSON.parse(readFileSync(inventoryPath, "utf8")); } catch (error) { inventory = null; }
 		check("the CJK inventory is readable", inventory !== null && typeof inventory.chars === "string");
@@ -3349,6 +3395,58 @@ async function main() {
 					&& HUB_SRC.slice(yAt, yEnd).includes('node.matches("' + sel + '")')
 					&& HUB_SRC.slice(mAt, mEnd).includes('el.matches("' + sel + '")');
 			})());
+		check("dsh-context sidebar insight page uses the active pack material",
+			(function () {
+				const gate = 'body[data-easy-ui="on"][data-easy-pack]:not([data-easy-pack="none"])';
+				const rootAt = hubCss.indexOf(gate + " [data-global-panel] .lc-ov-page {");
+				if (rootAt === -1) return false;
+				const rootBlock = hubCss.slice(rootAt, rootAt + 1500);
+				const cardsAt = hubCss.indexOf(gate + " [data-global-panel] .lc-ov-page .lc-card,");
+				if (cardsAt === -1) return false;
+				const cardsBlock = hubCss.slice(cardsAt, cardsAt + 900);
+				const lightAt = hubCss.indexOf(gate + ":not([data-ds-dark-theme]) [data-global-panel] .lc-ov-page {");
+				if (lightAt === -1) return false;
+				const lightBlock = hubCss.slice(lightAt, lightAt + 1500);
+				const oldGate = 'body[data-easy-ui="on"][data-easy-plate-active="on"] [data-global-panel] .lc-ov-page {';
+				return rootBlock.includes("background-color: transparent !important;")
+					&& rootBlock.includes("background-image: none !important;")
+					&& rootBlock.includes("--dsw-alias-bg-layer-1: color-mix(in srgb, var(--easy-surface-base, #232324) 18%, transparent);")
+					&& rootBlock.includes("--dsw-alias-bg-layer-2: color-mix(in srgb, var(--easy-surface-base, #232324) 24%, transparent);")
+					&& rootBlock.includes("--lc-subpanel-bg: color-mix(in srgb, var(--easy-surface-base, #232324) 24%, transparent);")
+					&& rootBlock.includes("--lc-control-track: color-mix(in srgb, var(--easy-surface-base, #232324) 20%, transparent);")
+					&& cardsBlock.includes("--easy-surface-base, #232324) 18%, transparent) !important;")
+					&& lightBlock.includes("--dsw-alias-bg-layer-1: color-mix(in srgb, var(--easy-surface-base, #ffffff) 82%, transparent);")
+					&& lightBlock.includes("--dsw-alias-bg-layer-2: color-mix(in srgb, var(--easy-surface-base, #ffffff) 86%, transparent);")
+					&& lightBlock.includes("--lc-subpanel-bg: color-mix(in srgb, var(--easy-surface-base, #ffffff) 86%, transparent);")
+					&& lightBlock.includes("--lc-control-track: color-mix(in srgb, var(--easy-surface-base, #ffffff) 84%, transparent);")
+					&& !hubCss.includes(oldGate);
+			})());
+		check("dsh-context sidebar insight subtrees stay exempt from generic surface tinting",
+			(function () {
+				const yAt = HUB_SRC.indexOf("function surfaceYields(el)");
+				const yEnd = HUB_SRC.indexOf("let SURFACE_CHECKED", yAt);
+				const mAt = HUB_SRC.indexOf("function markSurface(el)");
+				const mEnd = HUB_SRC.indexOf("function markControlSwitch(el)", mAt);
+				const sel = "[data-global-panel] .lc-ov-page, [data-global-panel] .lc-ov-page *";
+				return yAt !== -1 && yEnd > yAt && mAt !== -1 && mEnd > mAt
+					&& HUB_SRC.slice(yAt, yEnd).includes('node.matches("' + sel + '")')
+					&& HUB_SRC.slice(mAt, mEnd).includes('el.matches("' + sel + '")');
+			})());
+		check("card-like ghost buttons on plugin pages re-enter the generic surface sweep",
+			(function () {
+				const from = HUB_SRC.indexOf("function paintFrameComponents(frame)");
+				const end = HUB_SRC.indexOf("function paintViewArea(frame)", from);
+				const body = from === -1 || end === -1 ? "" : HUB_SRC.slice(from, end);
+				const helper = HUB_SRC.slice(HUB_SRC.indexOf("function cardLikeButton(el)"), HUB_SRC.indexOf("function markTriggerSurface(el)"));
+				return body.includes("const actionCard = action === \"ghost\" && work.pluginPage === true")
+					&& body.includes("!ACTION_GHOST_PATTERN.test(")
+					&& body.includes("&& cardLikeButton(el);")
+					&& body.includes("if (action !== null && !actionCard) {")
+					&& body.includes("if (action !== \"ghost\") candidates.push({ el, action });")
+					&& helper.includes('if (tag !== "BUTTON" && role !== "button") return false;')
+					&& helper.includes("kids.length < 2")
+					&& helper.includes("box.width >= 160 && box.height >= 40");
+			})());
 		check("visualize whale previews inherit the fixed pack material inside settings only",
 			(function () {
 				const at = HUB_SRC.indexOf("function patchVisualizePreviews()");
@@ -3437,7 +3535,8 @@ check("all packs scope primaryButton to the composer send button",
 		const scoped = /g\("primaryButton", "\[data-composer-seat\] button\[class\*='_primary'\]"\)/;
 		const broad = /g\("primaryButton", "\[class\*='_primary'\]"\)/;
 		return [["清宵", "client.qingxiao.js"], ["赛博朋克", "client.cyberpunk.js"],
-			["冰皇", "client.frostcrown.js"], ["蕾米埃尔", "client.remielle.js"]].every(([name, file]) => {
+			["冰皇", "client.frostcrown.js"], ["蕾米埃尔", "client.remielle.js"],
+			["真红", "client.zhenhong.js"], ["挽昼", "client.wanzhou.js"]].every(([name, file]) => {
 			const src = readFileSync(join(ROOT, "lib", file), "utf8");
 			return scoped.test(src) && !broad.test(src);
 		});
@@ -3486,6 +3585,42 @@ check("session and workspace HoverCards use the fixed opaque pack plate",
 			&& !block.includes("color-mix")
 			&& !block.includes("opacity:");
 	})());
+		check("cost-meter fee dialogs use the fixed 100% pack plate and remap inner tokens",
+			(function () {
+				const selector = 'body[data-easy-pack]:not([data-easy-pack="none"]) dialog.cm-stat-dialog,';
+				const at = hubCss.indexOf(selector);
+				if (at === -1) return false;
+				const tail = hubCss.slice(at, at + 1600);
+				const end = tail.indexOf("}");
+				const block = end === -1 ? tail : tail.slice(0, end);
+				const statsSelector = 'body[data-easy-pack]:not([data-easy-pack="none"]) dialog.cm-stat-dialog .cm-stat,';
+				const statsAt = hubCss.indexOf(statsSelector);
+				const statsEnd = statsAt === -1 ? -1 : hubCss.indexOf("}", statsAt);
+				const statsBlock = statsAt === -1 || statsEnd === -1 ? "" : hubCss.slice(statsAt, statsEnd);
+				return block.includes('body[data-easy-pack]:not([data-easy-pack="none"]) dialog.cm-fee-dialog {')
+					&& block.includes("background-color: var(--easy-surface-base, var(--dsw-alias-bg-layer-2)) !important;")
+					&& block.includes("background-image: var(--easy-surface-plate, none) !important;")
+					&& block.includes("--dsw-alias-bg-layer-1: color-mix(in srgb, var(--easy-surface-base, #232324) 46%, transparent);")
+					&& block.includes("--dsw-alias-bg-layer-2: color-mix(in srgb, var(--easy-surface-base, #2c2c2e) 54%, transparent);")
+					&& !block.includes("--easy-ui-a") && !block.includes("plateOpacity")
+					&& statsBlock.includes('dialog.cm-fee-dialog .cm-stat {')
+					&& statsBlock.includes("background-color: transparent !important;")
+					&& statsBlock.includes("background-image: none !important;");
+			})());
+		check("rewind history preview popover uses the fixed 100% pack menu plate",
+			(function () {
+				const selector = 'body[data-easy-pack]:not([data-easy-pack="none"]) .dsh-rewind-popover {';
+				const at = hubCss.indexOf(selector);
+				if (at === -1) return false;
+				const tail = hubCss.slice(at, at + 900);
+				const end = tail.indexOf("}");
+				const block = end === -1 ? tail : tail.slice(0, end);
+				return block.includes("background-color: var(--easy-surface-base, #2c2c2e) !important;")
+					&& block.includes("background-image: var(--easy-surface-menu-plate, none) !important;")
+					&& block.includes("backdrop-filter: none !important;")
+					&& !block.includes("--easy-ui-a") && !block.includes("plateOpacity")
+					&& !block.includes("opacity:");
+			})());
 		// Nothing may force a colour onto a dialog: that would override a plugin
 		// that already styles its own popup.
 		check("no rule force-paints a dialog background",
@@ -7628,6 +7763,53 @@ check("session and workspace HoverCards use the fixed opaque pack plate",
 					&& !hubCss.includes("[data-code-preview] {")
 					&& !hubCss.includes("div:has(> [class*='_bannerWrap'] > [data-code-block-banner]) pre");
 			})());
+		check("the pack sidebar toggle no longer overlaps the whale logo",
+			(function () {
+				const at = HUB_SRC.indexOf("[class*='_sidebarCol'] [class*='_root']:not([class*='_collapsed']) [data-sidebar-toggle] {");
+				if (at === -1) return false;
+				const block = HUB_SRC.slice(at, at + 520);
+				return block.includes("position: static !important;")
+					&& block.includes("left: auto !important;")
+					&& block.includes("margin-left: auto !important;")
+					&& block.includes("flex: none !important;");
+			})());
+		check("the sidebar toggle icon keeps the native host ink",
+			(function () {
+				const at = HUB_SRC.indexOf("[class*='_sidebarCol'] [data-sidebar-toggle] svg {");
+				if (at === -1) return false;
+				const block = HUB_SRC.slice(at, at + 420);
+				return block.includes("color: inherit !important;")
+					&& block.includes("filter: none !important;");
+			})());
+		check("the selected conversation tab label and underline use the active pack primary",
+			(function () {
+				const at = HUB_SRC.indexOf("[data-conversation-tabs] [role='tab'][aria-selected='true'] {");
+				if (at === -1) return false;
+				const block = HUB_SRC.slice(Math.max(0, at - 160), at + 720);
+				return block.includes("color: var(--easy-accent, #4d8dff) !important;")
+					&& block.includes("[data-conversation-tabs] [role='tab'][aria-selected='true']::after {")
+					&& block.includes("background-color: var(--easy-accent, #4d8dff) !important;");
+			})());
+		check("the new-session button gets the active pack primary glow in expanded sidebars",
+			(function () {
+				const at = HUB_SRC.indexOf("[class*='_sidebarCol'] [class*='_root']:not([class*='_collapsed']) button[class*='_newSession'] {");
+				if (at === -1) return false;
+				const block = HUB_SRC.slice(Math.max(0, at - 120), at + 760);
+				return block.includes("var(--easy-accent, #4d8dff) 78%")
+					&& block.includes("inset 0 0 12px")
+					&& block.includes("0 0 14px 1px")
+					&& block.includes(":hover");
+			})());
+		{
+			const installedPackChunks = readdirSync(LIB)
+				.filter((name) => /^client\.[a-z0-9-]+\.js$/.test(name) && name !== "client.wallpaper.js")
+				.sort();
+			check("every installed style pack chunk exposes the primary accent token used by the new-session glow",
+				installedPackChunks.length > 0
+				&& installedPackChunks.every((file) => readFileSync(join(LIB, file), "utf8").includes("--easy-accent:")));
+			check("every installed style pack chunk is registered in PACK_ROSTER",
+				installedPackChunks.every((file) => HUB_SRC.includes(`chunk: "./${file}"`)));
+		}
 		check("the surface sweep is change-driven, not a fixed interval",
 			(function () {
 				if (/SURFACE_TIMER/.test(HUB_SRC)) return false;
@@ -9540,11 +9722,17 @@ check("session and workspace HoverCards use the fixed opaque pack plate",
 		const trigger = new Node("button");
 		trigger.setAttribute("aria-haspopup", "dialog");
 		trigger.setAttribute("class", "cm-btn cm-stat-entry cm-stat-header");
+		const opaqueTrigger = new Node("button");
+		opaqueTrigger.setAttribute("aria-haspopup", "dialog");
+		opaqueTrigger.setAttribute("class", "cm-btn cm-stat-entry cm-stat-header");
 		const frame = documentStub.querySelector("[class*='_frame']:has(> [class*='_sidebarCol'])");
 		frame.appendChild(trigger);
+		frame.appendChild(opaqueTrigger);
 		globalThis.getComputedStyle = (node) => node === trigger
 			? { backgroundColor: "rgba(0, 0, 0, 0)", backgroundImage: "none", display: "block", visibility: "visible", borderTopWidth: "0px", borderTopLeftRadius: "6px" }
-			: originalGcs(node);
+			: node === opaqueTrigger
+				? { backgroundColor: "rgb(35, 35, 36)", backgroundImage: "none", display: "block", visibility: "visible", borderTopWidth: "0px", borderTopLeftRadius: "6px" }
+				: originalGcs(node);
 		p24.__markSurfacesDirty();
 		const again = p24.__surfaceState();
 		check("a later mutation arms one throttled sweep", again.dirty && again.timer !== 0);
@@ -9554,14 +9742,20 @@ check("session and workspace HoverCards use the fixed opaque pack plate",
 			trigger.getAttribute("data-easy-trigger") === "on"
 			&& trigger.style.getPropertyValue("background-color").indexOf("color-mix") === 0
 			&& !trigger.hasAttribute("data-easy-surface"));
+		check("an opaque dialog trigger follows UI opacity too",
+			opaqueTrigger.getAttribute("data-easy-trigger") === "on"
+			&& opaqueTrigger.style.getPropertyValue("background-color").indexOf("color-mix") === 0
+			&& !opaqueTrigger.hasAttribute("data-easy-surface"));
 		p24.__stopSurfaceSweep(true);
 		const stopped = p24.__surfaceState();
 		check("stopping the sweep clears its timer, observer and dirty flag",
 			!stopped.active && !stopped.dirty && stopped.timer === 0 && !stopped.observing,
 			"active=" + stopped.active + " dirty=" + stopped.dirty + " observing=" + stopped.observing + " timer=" + Boolean(stopped.timer));
 		check("releasing surfaces removes trigger tint and its inline background",
-			!trigger.hasAttribute("data-easy-trigger") && trigger.style.getPropertyValue("background-color") === "");
+			!trigger.hasAttribute("data-easy-trigger") && trigger.style.getPropertyValue("background-color") === ""
+			&& !opaqueTrigger.hasAttribute("data-easy-trigger") && opaqueTrigger.style.getPropertyValue("background-color") === "");
 		trigger.remove();
+		opaqueTrigger.remove();
 		documentStub.body.removeAttribute("data-easy-ui");
 	}
 

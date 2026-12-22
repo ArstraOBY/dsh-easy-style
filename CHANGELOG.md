@@ -1,5 +1,97 @@
 # 版本记录
 
+## 0.37.1
+
+### 真红个性副色加深（B 方案 `#633cbe`）
+
+- 副色色相保持 258°，HSL 明度由 57% 降到 49%；主色 `#e02040`、tertiary `#836ac0`、代码文字 `#c2b5e0` 与空状态文案 `#e75770` 不变。
+- 同步更新 `spec/zhenhong.spec.json` 的 `palette.accent3`、`roles.secondary`、`swatches[1]`；生成产物与插件包内 `--easy-secondary` / `--easy-accent-3`、全部 `rgba(122,88,201,…)` 光晕/渐变改为 `#633cbe` / `rgba(99,60,190,…)`；由副色派生的 `--easy-secondary-dk` 更新为 `#190f30`。
+- 同步更新 hub `PACK_ROSTER` 色板与卡片底板副色、hub 内嵌真红卡片英文色，以及 `out/card.zhenhong.css`；未改框架代码与其他风格包。
+- 验证：框架 `forge --regenerate` 55 项契约通过，`selfcheck` 71 项通过；`out/client.zhenhong.js` 与插件 `lib/client.zhenhong.js` 的 `accept` 均 55 项通过；插件 `check.mjs` 1627 条断言全部通过，生产文件旧副色零残留。
+
+### 费用明细按钮、费用弹窗与回溯预览卡片材质
+
+- **费用明细按钮**：`button.cm-btn.cm-stat-entry.cm-stat-header[data-cm-display="session-header"]` 自带宿主不透明按钮底，通用表面扫描在 `surfaceAlpha > 0.05` 时提前跳过，导致它即使带 `aria-haspopup="dialog"` 也拿不到 `data-easy-trigger` 的界面不透明度着色。现 trigger 豁免背景透明度门槛（`!trigger && surfaceAlpha(...)`），`aria-haspopup="dialog"` 触发按钮统一按 `--easy-ui-a` 着色，圆角与 `data-easy-trigger` 释放逻辑不变。
+- **费用明细二级/三级弹窗**：`dialog.cm-stat-dialog` 与 `dialog.cm-fee-dialog` 作为原生弹窗被清底规则豁免，且自身用宿主不透明底。现两者统一使用 `--easy-surface-base` + `--easy-surface-plate` 的固定 100% 包底板（不引用界面不透明度或底板不透明度），并重映射 `--dsw-alias-bg-base`、`--dsw-alias-bg-layer-1/2/3`；内部 `.cm-stat` 根背景清空，让弹窗内面板透出包材质。
+- **用户历史发言预览卡片**：dsh-rewind 的 `.dsh-rewind-popover` 直接 append 到 `body`，使用宿主菜单色与 backdrop-filter，未被任何包底板规则命中。现使用 `--easy-surface-base` + `--easy-surface-menu-plate` 固定 100% 菜单底板，并关闭 `backdrop-filter`。
+- **验证**：`check.mjs` 新增 2 条材质断言 + 1 条不透明 dialog trigger 行为断言（原有透明 trigger 测试保留），总数 1627；新增静态/运行时测试全部通过。
+
+### 左侧栏插件页底板：上下文洞察与会话管理
+
+- **上下文洞察**：该插件从左侧栏进入时，主栏 `main` 页的根节点是 `.lc-ov-page`，并非对话区 `_viewArea` 下的 `.lc-root`。其 `background: var(--lc-canvas, var(--dsw-alias-bg-base))` 为不透明底；同时 `lc-` 前缀被总清底规则整体豁免，原有 dsh-context 材质规则也只匹配 `[class*='_viewArea'] .lc-root`，因此左侧栏入口的整页与卡片仍使用宿主原生不透明填充。现新增 `[data-global-panel] .lc-ov-page` 规则：清空根背景，重映射 `--dsw-alias-bg-layer-1/2`、`--lc-subpanel-bg`、`--lc-control-track` 为包底板材质，卡片按深色 18% / 浅色 82% 上色，并将该子树排除在通用表面扫描之外。
+- **会话管理**：页面根 `.dms_panelPage` 本身透明，但会话卡片是 `<div role="button" class="dmss_row">`。在插件页上，通用扫描会先调用 `actionControlKind()`，未命中任何语义的按钮被归为 `ghost` 并直接跳过；清底后卡片背景被清掉却没有得到 `[data-easy-surface]`，于是只剩边框、壁纸直接透出。现新增 `cardLikeButton()`：仅当 button / `role="button"` 具有至少 2 个内容块、宽 ≥160px 且高 ≥40px、且类名未命中 ghost 语义时，让该卡片型按钮继续走通用表面扫描；小按钮、图标按钮、标签页和短动作按钮保持原分类。
+- **验证**：`check.mjs` 新增 3 条断言（上下文主栏材质、lc-ov-page 子树免除通用扫描、卡片型按钮重新进入通用扫描），总数 1624；需完整重启宿主后实测两页。
+
+### 对话区选中页签的主色名称与下划线
+
+- 宿主对话区页签（`[data-conversation-tabs]` 下的 `[role='tab']`）选中时，用 `--dsw-alias-state-business-primary` 同时给页签名称和 `::after` 横杠上色。现改为使用当前风格包的 `var(--easy-accent)`，选中名称与下方横杠同色；未选中页签保持宿主样式，无风格包时保持原生蓝色。
+- 规则按激活包变量取色，不写死包名或数量，所有已安装及以后新增的风格包自动生效；未改框架或包分片。
+- 验证：`check.mjs` 新增 1 条断言，总数 1621。
+
+### 误报「会话行」：结构检查把条件元素当成常驻元素
+
+- **含义**：这是构建结构探针的警告：主题会按带哈希前缀的类名定位宿主组件，探针找不到时提示选择器可能需要随 DSH 升级同步。
+- **实际原因**：不是当前 DSH 构建失效；此版本宿主仍使用 `wnFoaW_sessionRow`。但会话行只在工作区列表实际渲染出会话时存在，启动瞬间、侧栏收起或列表被筛选为空时都可能不在 DOM 中；原探针把它当作常驻结构，一次查不到就把「会话行」永久记入缺失列表，产生误报。
+- **修复**：把 `_sessionRow` 从 `SHELL_PROBES` 移到 `CONDITIONAL_ANCHORS`（与 `_notice` / `_toast` 同类），不再参与一次性结构告警；会话行的选中、悬停、底纹样式规则保持不变，仍针对 `[class*='_sessionRow']`。
+- **验证**：`check.mjs` 增加断言确认 `_sessionRow` 不再出现在常驻探针中且被登记为条件锚点；总数 1618。
+
+### 左上角小鲸鱼上的小方框
+
+- **根因**：方框是宿主 Windows 标题栏的「收起侧边栏」按钮图标（`[data-sidebar-toggle]`，panel-left 图标），被宿主固定在 `left:12px`，恰好叠在 Logo 行的鲸鱼上；风格包的 `sidebarChrome` 把 `[class*='_sidebarCol'] svg` 全部染成主色，赛博朋克为黄、真红为红，于是原本不显眼的原生控件成了显眼小方框。
+- **修复**：hub 新增规则——激活任意风格包且侧栏展开时，把该按钮改为 `position: static` 并放到 Logo 行右端（`margin-left:auto`）；收起态（`_collapsed`）保持宿主原来的固定位置；不改包配色与开关。
+- **图标原生风格**：`[data-sidebar-toggle] svg` 单独锁定宿主原生墨色（`color: inherit`，即展开态宿主次要色、收起态宿主主色）并去掉滤镜；不再被各包 `sidebarChrome` 的侧栏 SVG 染色影响。
+- **验证**：`check.mjs` 新增 1 条断言，总数 1614；仅改 hub 共享 CSS 与文档，未改框架及包分片；需完整重启宿主后目检。
+
+### 「新会话」按钮的主色发光亮边
+
+- 展开态侧栏 Logo 下方的 `新会话` 按钮新增风格包主色亮边：以当前包的 `--easy-accent` 给 0.5px 边框、1px 内描边、12px 内发光与 14px 外光晕着色；悬停时提亮边框并增强外发光。
+- 收起态的侧栏图标按钮不由该规则处理；无风格包时保持宿主原生样式，不新增开关。规则只按激活状态与 `--easy-accent` 取色，不写死包名或数量，当前 5 个已安装风格包（清宵、赛博朋克、冰皇、蕾米埃尔、真红）及以后新增包自动生效。
+- 验证：`check.mjs` 从 `lib/client.*.js` 已安装分片动态枚举风格包（排除壁纸分片），校验每个包都定义 `--easy-accent` 且已登记 `PACK_ROSTER`；新增 2 条断言，总数 1617。
+
+### 任务栏标签页：可自定义的「生成中」前缀
+
+- 五个风格包（清宵、赛博朋克、冰皇、蕾米埃尔、真红）的 `FIELDS` 新增 `tabTitleWorking`（生成中标签文字），位于「任务栏标签页 → 标签页标题」下方；默认值分别为 `运功中 // `、`▶ NC-JOB // `、`加护中 // `、`生成中 // `、`龙炎中 // `，maxLength 48。
+- 各包 `mount()` 的 `paintTitle()` 与定时器标题路径统一改为 `titleWorking()`，读取 `api.value("tabTitleWorking")`；保留末尾空格作为标题分隔符，空白输入不显示前缀，思考中修改立即重绘。移除硬编码 `TITLE_WORKING` / 字面量前缀。
+- 标签页标题开关的说明更新为提示可在下方自定义「生成中标签文字」。
+
+### 切换风格包后标题默认文案不更新
+
+- **根因**：`PackFieldRow` 的文本输入是非受控 input（`defaultValue`），切包时整个风格设置 section 的 key 固定为 `"pack"`、字段行 key 固定为 `spec.key`，React 复用旧 DOM 节点而不更新 `defaultValue`，所以输入框仍显示上一个包的标题文字；各包实际默认值本身是正确的。
+- **修复**：激活包 section 的 key 改为 `"pack-" + activePackId`，`PackFieldRow` 行 key 改为 `packId + ":" + spec.key`，切包时重新挂载输入框并显示对应包的默认文案；「恢复默认」按钮同时把默认值写回非受控 input 节点。
+- 运行时每个包各自从 `api.value("tabTitleText")` / `api.value("tabTitleWorking")` 读取本包配置，不共享全局值。
+- 断言 1606→1613；`DEVELOPMENT.md` 文本框数量更新为 2 并加入生成中标签文字说明。
+- 同步到 `easy-style-pack-forge` 1.13.1：生成包同样输出 `tabTitleWorking` 并按包读取；`spec.copy.tabWorking` 增加 48 字符上限，`from-image` 模板和 `FRAMEWORK.md` 补上逐包个性化要求，validate 增加两条标题字段契约。
+
+
+### 新增风格包：真红（ZHENHONG · 月夜红龙 · 光属性）
+
+- 新增 `lib/client.zhenhong.js`：主色 `#e02040`、副色 `#633cbe`，身份符号 `✦`，卡片 motif 为龙牙 `fang`；标签页默认 `✦ 真红 · 桀骜斗志`，生成中前缀 `威慑凝视 `，空状态 `— 月夜红龙·外冷内热 —`。
+- 设计轴：topEdge curtain、hover single、buttonMotion pulse、logoMotion aura、edges chamfer、type display、spin diamond、tempo fast、rowMark outline、light glow、reveal pupil、focusFx halo、blockMark cap、surface slant、extras glance。
+- 注册进 hub `PACK_ROSTER`、`PACK_CARD_CLASS` 与卡片 CSS，插件 `check.mjs` 更新断言总数与各包列表，CJK 清单同步。
+
+### 新增风格包：挽昼（SUNBRINGER · 长夜破晓）
+
+- 新增 `lib/client.wanzhou.js`：主色 `#ecc46a`、副色 `#6fb8ca`，身份符号 `☀`，三曜 motif `tristar`，展示字体思源黑体 600（`displayWeight: 600`）；标签页默认 `☀ 挽昼 · 长夜破晓`，生成中前缀 `破晓中 `，空状态 `— 以「挽昼」之名，照见黎明 —`。
+- 设计轴：topEdge curtain、hover loop、buttonMotion breath、logoMotion aura、edges horizon、type serif、spin sunrise、tempo dawn、rowMark rise、light rim、reveal blush、focusFx trail（呼吸流光晕）、blockMark diagonal、surface twilight、extras skylight。
+- 焦点外框呼吸流光晕覆盖 `:focus-visible` 与宿主输入框 `[data-composer-seat] [class*='_card']:has([contenteditable]:focus-visible)`；hover 循环改为行背景扫描线，避免覆盖 sessionTint 色条。
+- 同步写入 `easy-style-pack-forge` 新取值与 `tristar` motif。
+
+### 清宵风格包重设计
+
+- 15 条设计轴全部重选：topEdge `thread`（游光剑丝）、hover `slash`（横向剑光）、buttonMotion `blade`（呼吸外环 + 悬停寒光）、logoMotion `sheen`（寒光）、edges `micro`（微切角）、type `kaiti`（本地楷体）、spin `array`（八道剑芒旋转剑阵）、tempo `blade`、rowMark `unsheathe`（出鞘剑光）、light `sharp`（锐利冷光）、reveal `quake`（震闪 + 青边）、focusFx `ring`（扩散剑环）、blockMark `spine`（剑脊光柱）、surface `moon`（月华行底）、extras `cloud`（流云）。
+- 生成器新增对应分支与 `TEMPO_MS.blade`；修复进度条 `@keyframes` 落在 spin 分支内导致非旋转 spin 缺 keyframes 的问题；spin array 改为原地旋转（去掉重复的 translate）。
+- 清宵卡片重做：新 motif `inkblade`（水墨剑痕 + 墨点飞溅 + 方印「宵」），卡片名改用楷体并叠 4 层墨色描边，hub 卡片 CSS 段与 `PACK_ROSTER` 底板同步替换。
+- 个性符号改为 `☾⸸`（月下竖剑）；标签页默认 `☾⸸ 清宵 · 尘外客`，生成中前缀 `运功中 `（去掉 `//`）。
+- 说明文案全部同步：`lib/describe.js` 补齐新取值分支，`spec.labels` 更名（楷体标题、剑丝游光、Logo 寒光、月华行色、主按钮剑鸣、剑环焦点），重 forge 后装回插件；CJK 清单更新至 823。
+
+### Logo 本体使用个性主色
+
+- `easy-style-pack-forge` 的 `logo()` 将 Logo 本体颜色由 `V.highlight` 改为 `V.primary`；清宵 `logoRow` 与 `svg/path` 现用 `var(--easy-cyan)`。其他风格包在下次 forge 后生效。
+
+### 框架 1.18.3：改包必同步说明文案
+
+- 新增硬规则并写入 `FRAMEWORK.md`、`SKILL.md`、`确认门禁.md`：任何风格包修改或优化后必须同步更新 `lib/describe.js` 与 `spec.labels`，再 forge，不得手改生成后的 chunk。
+
 ## 0.37.0
 
 ### 插件市场预览截图

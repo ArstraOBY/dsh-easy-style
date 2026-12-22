@@ -1,6 +1,6 @@
 {
   "name": "dsh-easy-style",
-  "version": "0.37.0",
+  "version": "0.37.1",
   "description": "Three style packs (Qingxiao, Cyberpunk, Frostcrown), dynamic wallpapers, zoom, readability controls, and Windows desktop conveniences for the DeepSeek Harness Web UI.",
   "type": "module",
   "main": "lib/index.js",
