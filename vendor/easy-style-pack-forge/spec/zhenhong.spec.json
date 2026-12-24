@@ -1,0 +1,210 @@
+{
+  "_note": "真红（《异环》Neverness to Everness，1.2 版本角色）。取色自官方 PV/短片帧；配色与设计轴由用户逐项确认。",
+  "id": "zhenhong",
+  "name": "真红",
+  "en": "ZHENHONG",
+  "tagline": "月夜红龙 · 光属性",
+  "prefix": "zh",
+  "palette": {
+    "ink": "#0e0a15",
+    "accent": "#e02040",
+    "accent3": "#633cbe",
+    "text": "#f1e6ec",
+    "textDim": "#a894a0",
+    "paper": "#f6eef2",
+    "danger": "#ff4d5f"
+  },
+  "roles": {
+    "primary": {
+      "name": "primary",
+      "hex": "#e02040"
+    },
+    "secondary": {
+      "name": "secondary",
+      "hex": "#633cbe"
+    },
+    "tertiary": {
+      "name": "tertiary",
+      "hex": "#836ac0"
+    },
+    "quaternary": {
+      "name": "quaternary",
+      "hex": "#c5a35f"
+    },
+    "highlight": {
+      "name": "highlight",
+      "hex": "#ffd9e0"
+    }
+  },
+  "swatches": [
+    "#e02040",
+    "#633cbe",
+    "#836ac0",
+    "#c5a35f"
+  ],
+  "design": {
+    "topEdge": "curtain",
+    "hover": "single",
+    "buttonMotion": "pulse",
+    "logoMotion": "aura",
+    "edges": "chamfer",
+    "type": "display",
+    "spin": "diamond",
+    "tempo": "fast",
+    "rowMark": "outline",
+    "light": "glow",
+    "reveal": "pupil",
+    "focusFx": "halo",
+    "blockMark": "cap",
+    "surface": "slant",
+    "extras": [
+      "glance"
+    ]
+  },
+  "copy": {
+    "tabBase": "{{identity.glyphs.main}} 真红 · 桀骜斗志",
+    "tabWorking": "威慑凝视 ",
+    "emptyLine": "— 月夜红龙·外冷内热 —",
+    "workingLabel": "龙炎中",
+    "dockGlyph": "✦",
+    "sendHint": "龙炎爆发 ⏎",
+    "tabGlyphs": "月夜红龙真红",
+    "tabGlyphDelay": 10000
+  },
+  "identity": {
+    "glyphs": {
+      "main": "✦"
+    },
+    "motif": "fang"
+  },
+  "confirmation": {
+    "version": 2,
+    "references": [
+      "remielle"
+    ],
+    "decisions": {
+      "fonts": {
+        "kind": "custom",
+        "note": "改为展示体（type: display），用偏锐利的本地无衬线字体栈，不联网",
+        "at": "2026-12-21T15:16:58.478Z"
+      },
+      "darkLock": {
+        "kind": "keep",
+        "note": "",
+        "at": "2026-12-21T15:16:58.536Z",
+        "against": "remielle"
+      },
+      "plate": {
+        "kind": "custom",
+        "note": "surfaceGlow 0.10，比默认 0.16 克制，避免红晕在小字后糊成色雾",
+        "at": "2026-12-21T15:16:58.590Z"
+      },
+      "scrollbar": {
+        "kind": "custom",
+        "note": "红 → 紫红渐变滑块，与主色副色呼应",
+        "at": "2026-12-21T15:16:58.639Z"
+      },
+      "focusRing": {
+        "kind": "custom",
+        "note": "红色外环加锐利外晕，像龙瞳锁定目标",
+        "at": "2026-12-21T15:16:58.688Z"
+      },
+      "topEdge": {
+        "kind": "custom",
+        "note": "龙焰幕布：从顶边中线向两侧炸开（curtain）",
+        "at": "2026-12-21T15:16:58.738Z"
+      },
+      "headingGlow": {
+        "kind": "custom",
+        "note": "红焰辉光 + 极细亮边，边缘勾一道亮线",
+        "at": "2026-12-21T15:29:58.804Z"
+      },
+      "logo": {
+        "kind": "custom",
+        "note": "明暗呼吸 aura，主色染色，像龙瞳明灭",
+        "at": "2026-12-21T15:29:58.858Z"
+      },
+      "sessionTint": {
+        "kind": "custom",
+        "note": "极淡红向紫红渐变，alpha ≤ 0.03",
+        "at": "2026-12-21T15:29:58.906Z"
+      },
+      "selectedRow": {
+        "kind": "custom",
+        "note": "红色描边 + 内发光，像龙瞳一线定住",
+        "at": "2026-12-21T15:29:58.982Z"
+      },
+      "sidebarChrome": {
+        "kind": "custom",
+        "note": "图标染红，分组标题前后加 ✦ 装饰符",
+        "at": "2026-12-21T15:29:59.046Z"
+      },
+      "rowHover": {
+        "kind": "diff",
+        "note": "原创竖瞳：悬停时行左缘 3px 竖缝从 0 拉开，停顿后收窄再定格；红芯亮线加外光晕，像龙瞳睁开（A 版）",
+        "at": "2026-12-21T15:30:04.752Z"
+      },
+      "composer": {
+        "kind": "custom",
+        "note": "聚焦时底部一道红色扫描线扫过，红描边加外晕",
+        "at": "2026-12-21T15:35:20.021Z"
+      },
+      "primaryButton": {
+        "kind": "custom",
+        "note": "红->紫红渐变底配深色字，悬停时渐变流动",
+        "at": "2026-12-21T15:35:20.088Z"
+      },
+      "workingHud": {
+        "kind": "custom",
+        "note": "去掉旋转环，换成红色脉动菱形 + 状态标签",
+        "at": "2026-12-21T15:35:20.149Z"
+      },
+      "emptyLine": {
+        "kind": "custom",
+        "note": "空状态文案改为「— 月夜红龙·外冷内热 —」",
+        "at": "2026-12-21T15:35:20.208Z"
+      },
+      "codeBlock": {
+        "kind": "custom",
+        "note": "上下端帽 + 极淡斜纹（blockMark: cap）",
+        "at": "2026-12-21T15:35:20.273Z"
+      },
+      "progressBar": {
+        "kind": "custom",
+        "note": "横瞳扫光：一道红色细线从左向右掠过一次，尾端留残光",
+        "at": "2026-12-21T15:38:02.573Z"
+      },
+      "missionDock": {
+        "kind": "custom",
+        "note": "渐变底 + ✦ 前缀 + 切角，字距放大",
+        "at": "2026-12-21T15:38:02.636Z"
+      },
+      "sendHint": {
+        "kind": "custom",
+        "note": "提示小牌（牌面红边 + 一道光掠过），文案改为「龙炎爆发」",
+        "at": "2026-12-21T15:38:02.688Z"
+      },
+      "notices": {
+        "kind": "custom",
+        "note": "左侧 3px 渐变竖条 + ✦ 前缀",
+        "at": "2026-12-21T15:38:02.739Z"
+      },
+      "errorAlert": {
+        "kind": "custom",
+        "note": "赤色细斜纹 + ✦ 标记",
+        "at": "2026-12-21T15:38:02.795Z"
+      },
+      "tabTitle": {
+        "kind": "custom",
+        "note": "✦ DSH · 真红",
+        "at": "2026-12-21T15:38:02.858Z"
+      }
+    },
+    "summaryApproved": true,
+    "approvedAt": "2026-12-21T15:46:07.360Z",
+    "structure": "{\"count\":23,\"keys\":[\"fonts\",\"darkLock\",\"scrollbar\",\"plate\",\"focusRing\",\"topEdge\",\"headingGlow\",\"logo\",\"sessionTint\",\"selectedRow\",\"rowHover\",\"sidebarChrome\",\"composer\",\"primaryButton\",\"workingHud\",\"progressBar\",\"emptyLine\",\"codeBlock\",\"missionDock\",\"sendHint\",\"notices\",\"errorAlert\",\"tabTitle\"]}",
+    "pluginVersionAtApproval": "0.37.0",
+    "fingerprint": "{\"decisions\":[{\"against\":null,\"kind\":\"custom\",\"note\":\"上下端帽 + 极淡斜纹（blockMark: cap）\",\"slot\":\"codeBlock\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"聚焦时底部一道红色扫描线扫过，红描边加外晕\",\"slot\":\"composer\"},{\"against\":\"remielle\",\"kind\":\"keep\",\"note\":\"\",\"slot\":\"darkLock\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"空状态文案改为「— 月夜红龙·外冷内热 —」\",\"slot\":\"emptyLine\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"赤色细斜纹 + ✦ 标记\",\"slot\":\"errorAlert\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"红色外环加锐利外晕，像龙瞳锁定目标\",\"slot\":\"focusRing\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"改为展示体（type: display），用偏锐利的本地无衬线字体栈，不联网\",\"slot\":\"fonts\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"红焰辉光 + 极细亮边，边缘勾一道亮线\",\"slot\":\"headingGlow\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"明暗呼吸 aura，主色染色，像龙瞳明灭\",\"slot\":\"logo\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"渐变底 + ✦ 前缀 + 切角，字距放大\",\"slot\":\"missionDock\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"左侧 3px 渐变竖条 + ✦ 前缀\",\"slot\":\"notices\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"surfaceGlow 0.10，比默认 0.16 克制，避免红晕在小字后糊成色雾\",\"slot\":\"plate\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"红->紫红渐变底配深色字，悬停时渐变流动\",\"slot\":\"primaryButton\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"横瞳扫光：一道红色细线从左向右掠过一次，尾端留残光\",\"slot\":\"progressBar\"},{\"against\":null,\"kind\":\"diff\",\"note\":\"原创竖瞳：悬停时行左缘 3px 竖缝从 0 拉开，停顿后收窄再定格；红芯亮线加外光晕，像龙瞳睁开（A 版）\",\"slot\":\"rowHover\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"红 → 紫红渐变滑块，与主色副色呼应\",\"slot\":\"scrollbar\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"红色描边 + 内发光，像龙瞳一线定住\",\"slot\":\"selectedRow\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"提示小牌（牌面红边 + 一道光掠过），文案改为「龙炎爆发」\",\"slot\":\"sendHint\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"极淡红向紫红渐变，alpha ≤ 0.03\",\"slot\":\"sessionTint\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"图标染红，分组标题前后加 ✦ 装饰符\",\"slot\":\"sidebarChrome\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"✦ DSH · 真红\",\"slot\":\"tabTitle\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"龙焰幕布：从顶边中线向两侧炸开（curtain）\",\"slot\":\"topEdge\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"去掉旋转环，换成红色脉动菱形 + 状态标签\",\"slot\":\"workingHud\"}],\"design\":{\"blockMark\":\"cap\",\"buttonMotion\":\"pulse\",\"edges\":\"chamfer\",\"extras\":[\"glance\"],\"focusFx\":\"halo\",\"hover\":\"single\",\"light\":\"glow\",\"logoMotion\":\"aura\",\"reveal\":\"pupil\",\"rowMark\":\"outline\",\"spin\":\"diamond\",\"surface\":\"slant\",\"tempo\":\"fast\",\"topEdge\":\"curtain\",\"type\":\"display\"},\"enabled\":{\"codeBlock\":true,\"composer\":true,\"darkLock\":true,\"emptyLine\":true,\"errorAlert\":true,\"focusRing\":true,\"fonts\":true,\"headingGlow\":true,\"logo\":true,\"missionDock\":true,\"notices\":true,\"plate\":true,\"primaryButton\":true,\"progressBar\":true,\"rowHover\":true,\"scrollbar\":true,\"selectedRow\":true,\"sendHint\":true,\"sessionTint\":true,\"sidebarChrome\":true,\"tabTitle\":true,\"topEdge\":true,\"workingHud\":true},\"keys\":{\"codeBlock\":\"codeBlock\",\"composer\":\"composer\",\"darkLock\":\"darkLock\",\"emptyLine\":\"emptyLine\",\"errorAlert\":\"errorAlert\",\"focusRing\":\"focusRing\",\"fonts\":\"fonts\",\"headingGlow\":\"headingGlow\",\"logo\":\"logo\",\"missionDock\":\"missionDock\",\"notices\":\"notices\",\"plate\":\"plate\",\"primaryButton\":\"primaryButton\",\"progressBar\":\"progressBar\",\"rowHover\":\"rowHover\",\"scrollbar\":\"scrollbar\",\"selectedRow\":\"selectedRow\",\"sendHint\":\"sendHint\",\"sessionTint\":\"sessionTint\",\"sidebarChrome\":\"sidebarChrome\",\"tabTitle\":\"tabTitle\",\"topEdge\":\"topEdge\",\"workingHud\":\"workingHud\"}}"
+  },
+  "surfaceGlow": 0.1
+}

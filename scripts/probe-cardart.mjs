@@ -131,27 +131,27 @@ const PAGE = `<!doctype html>
 </head><body>
 <div class="easy-packs-grid" id="grid">
   <button class="easy-packcard is-plain easy-packcard-none" id="c-none">
-    <span class="easy-packcard-name">默认</span>
+    <span class="easy-packcard-name" data-name-len="2">默认</span>
     <span class="easy-packcard-en">DEFAULT</span>
   </button>
   <button class="easy-packcard easy-packcard-qx" id="c-qx"
     style="background-color:#061019;background-image:radial-gradient(130% 90% at 10% 0%, rgba(30,111,168,0.24), transparent 66%),linear-gradient(180deg, rgba(8,22,31,0.985), rgba(6,16,25,1) 80%);background-size:cover;">
-    <span class="easy-packcard-name">清宵</span>
+    <span class="easy-packcard-name" data-name-len="2">清宵</span>
     <span class="easy-packcard-en">QINGXIAO</span>
   </button>
   <button class="easy-packcard easy-packcard-cp" id="c-cp"
     style="background-color:#05070d;background-image:radial-gradient(130% 90% at 10% 0%, rgba(0,240,255,0.12), transparent 66%),linear-gradient(180deg, rgba(5,7,13,0.985), rgba(8,11,19,1) 80%);background-size:cover;">
-    <span class="easy-packcard-name">赛博朋克</span>
+    <span class="easy-packcard-name" data-name-len="4">赛博朋克</span>
     <span class="easy-packcard-en">CYBERPUNK</span>
   </button>
   <button class="easy-packcard easy-packcard-fc" id="c-fc"
     style="background-color:#060b1e;background-image:radial-gradient(130% 90% at 10% 0%, rgba(143,208,238,0.24), transparent 66%),linear-gradient(180deg, rgba(8,14,38,0.985), rgba(6,11,30,1) 80%);background-size:cover;">
-    <span class="easy-packcard-name">冰之女皇</span>
+    <span class="easy-packcard-name" data-name-len="4">冰之女皇</span>
     <span class="easy-packcard-en">ANASTASYA</span>
   </button>
   <button class="easy-packcard easy-packcard-rm" id="c-rm"
     style="background-color:#0d0a16;background-image:radial-gradient(130% 90% at 10% 0%, rgba(240,140,174,0.24), transparent 66%),linear-gradient(180deg, rgba(11,9,19,0.985), #0d0a16 80%);background-size:cover;">
-    <span class="easy-packcard-name">蕾米埃尔</span>
+    <span class="easy-packcard-name" data-name-len="4">蕾米埃尔</span>
     <span class="easy-packcard-en">REMIELLE</span>
   </button>
 </div>
@@ -285,10 +285,14 @@ for (const [name, card, hex] of [
 // because the mark now spans the whole tile.
 const scales = [data.qx, data.cp, data.fc, data.rm]
 	.map((c) => c.nameSize + "/" + c.nameLine + "/" + c.enSize);
-need(new Set(scales).size === 1, "the type scale differs between cards: " + scales.join(" / "));
-need(data.qx.nameSize === "14px", "the card name is not 14px: " + data.qx.nameSize);
-need(data.qx.nameLine === "16px", "the card name line-height is not 16px: " + data.qx.nameLine);
-need(data.qx.enSize === "12px", "the English row is not 12px: " + data.qx.enSize);
+const sx = data.qx;
+const near = (v, target) => Math.abs(parseFloat(v) - target) < 0.05;
+need([data.cp, data.fc, data.rm].every((c) => near(c.nameSize, parseFloat(sx.nameSize))
+	&& near(c.nameLine, parseFloat(sx.nameLine)) && near(c.enSize, parseFloat(sx.enSize))),
+	"the type scale differs between cards: " + scales.join(" / "));
+need(near(sx.nameSize, 14), "the card name is not 14px: " + sx.nameSize);
+need(near(sx.nameLine, 16), "the card name line-height is not 16px: " + sx.nameLine);
+need(near(sx.enSize, 12), "the English row is not 12px: " + sx.enSize);
 
 // Both rows centred on the card's vertical axis, and each on the other's.
 const centring = [data.none, data.qx, data.cp, data.fc, data.rm];

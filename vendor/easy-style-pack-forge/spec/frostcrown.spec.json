@@ -1,0 +1,337 @@
+{
+  "_note": "原神 7.3 冰之女皇「霜冕昭苏」安娜丝塔夏。配色取自官方立绘《安娜丝塔夏_奇迹》（深至冬蓝 + 冰白）与抽卡立绘（冰晶蓝 + 金色圣纹）；设计轴按人设判断：威严凛冽、慈爱与冷酷并存，所以是冰晶切割的几何感 + 缓慢的极光呼吸，而不是赛博的抖动或清宵的剑气。",
+  "id": "frostcrown",
+  "name": "冰之女皇",
+  "en": "ANASTASYA",
+  "tagline": "霜冕昭苏 · 慈爱与冷酷并存",
+  "prefix": "fc",
+  "palette": {
+    "ink": "#080e26",
+    "accent": "#8fd0ee",
+    "accent3": "#e8c87a",
+    "text": "#e2eefa",
+    "textDim": "#8ea8c6",
+    "paper": "#eef4fb",
+    "danger": "#e2607f",
+    "displayStack": "'Candara', 'Noto Sans SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif"
+  },
+  "roles": {
+    "primary": {
+      "name": "frost",
+      "hex": "#8fd0ee"
+    },
+    "secondary": {
+      "name": "gold",
+      "hex": "#e8c87a"
+    },
+    "tertiary": {
+      "name": "snow",
+      "hex": "#c8e8fb"
+    },
+    "quaternary": {
+      "name": "glacier",
+      "hex": "#5b8fd4"
+    },
+    "highlight": {
+      "name": "halo",
+      "hex": "#eef8ff"
+    }
+  },
+  "swatches": [
+    "#8fd0ee",
+    "#e8c87a",
+    "#c8e8fb",
+    "#5b8fd4"
+  ],
+  "design": {
+    "topEdge": "hairline",
+    "hover": "single",
+    "buttonMotion": "pulse",
+    "logoMotion": "aura",
+    "edges": "bracket",
+    "type": "display",
+    "spin": "counter",
+    "tempo": "medium",
+    "rowMark": "spine",
+    "light": "glow",
+    "reveal": "sweep",
+    "extras": [
+      "freeze",
+      "crack",
+      "corner",
+      "lattice"
+    ]
+  },
+  "labels": {
+    "fonts": {
+      "label": "极夜无衬线",
+      "en": "POLAR SANS"
+    },
+    "darkLock": {
+      "label": "锁定至冬夜色",
+      "en": "LOCK POLAR NIGHT"
+    },
+    "scrollbar": {
+      "label": "滚动条与选区",
+      "en": "SCROLLBAR & SELECTION"
+    },
+    "plate": {
+      "label": "极夜底色",
+      "en": "POLAR PLATE"
+    },
+    "focusRing": {
+      "label": "霜色焦点环",
+      "en": "FROST FOCUS RING"
+    },
+    "topEdge": {
+      "label": "极光掠顶",
+      "en": "AURORA EDGE"
+    },
+    "headingGlow": {
+      "label": "标题霜光",
+      "en": "HEADING GLOW"
+    },
+    "logo": {
+      "label": "Logo 霜息",
+      "en": "FROST AURA"
+    },
+    "sessionTint": {
+      "label": "冰穗配色",
+      "en": "FROST TASSELS"
+    },
+    "selectedRow": {
+      "label": "选中会话强化",
+      "en": "SELECTED ROW"
+    },
+    "rowHover": {
+      "label": "霜刃滑过",
+      "en": "FROST GLIDE"
+    },
+    "sidebarChrome": {
+      "label": "侧栏细节",
+      "en": "SIDEBAR CHROME"
+    },
+    "composer": {
+      "label": "输入框（冰座）",
+      "en": "COMPOSER"
+    },
+    "primaryButton": {
+      "label": "主按钮呼吸",
+      "en": "BUTTON BREATH"
+    },
+    "workingHud": {
+      "label": "加护态 HUD",
+      "en": "BLESSING HUD"
+    },
+    "progressBar": {
+      "label": "苍星圣裁",
+      "en": "STARCALL BAR"
+    },
+    "emptyLine": {
+      "label": "空状态誓文",
+      "en": "EMPTY OATH"
+    },
+    "codeBlock": {
+      "label": "代码冰阶",
+      "en": "CODE FROST"
+    },
+    "missionDock": {
+      "label": "圣谕目标栏",
+      "en": "MISSION DOCK"
+    },
+    "sendHint": {
+      "label": "圣裁提示",
+      "en": "VERDICT HINT"
+    },
+    "notices": {
+      "label": "通知与 Toast",
+      "en": "NOTICES"
+    },
+    "errorAlert": {
+      "label": "错误告警",
+      "en": "ERROR ALERT"
+    },
+    "tabTitle": {
+      "label": "标签页标题",
+      "en": "TAB TITLE"
+    }
+  },
+  "enabled": {
+    "fonts": true,
+    "sendHint": true
+  },
+  "groups": {
+    "base": {
+      "note": "字体、至冬夜色锁定、极夜底色与全局交互色。关掉这一组，霜冕的底子就没了。"
+    },
+    "overlay": {
+      "note": "盖在所有内容之上的极光掠影与霜息辉光。"
+    },
+    "sidebar": {
+      "note": "会话列表的冰穗配色、霜冕选中与侧栏外框。"
+    },
+    "chat": {
+      "note": "冰座输入框、主按钮、加护态、苍星圣裁与圣谕目标栏。"
+    },
+    "notice": {
+      "note": "Toast、错误告警、确认弹窗的外观。"
+    },
+    "motion": {
+      "note": "对浏览器标签页标题的接管。"
+    }
+  },
+  "copy": {
+    "tabBase": "{{identity.glyphs.main}} 冰之女皇 · 至冬",
+    "tabWorking": "加护中 ",
+    "emptyLine": "— 霜冕昭苏 · 慈爱与冷酷并存 —",
+    "workingLabel": "加护中",
+    "dockGlyph": "❄",
+    "sendHint": "降下圣裁 ⏎",
+    "tabGlyphs": "冰雪霜冕至冬昭苏",
+    "tabGlyphDelay": 11000
+  },
+  "slider": {
+    "label": "底板不透明度",
+    "en": "PLATE OPACITY",
+    "def": 0
+  },
+  "confirmation": {
+    "version": 2,
+    "reference": "qingxiao",
+    "decisions": {
+      "fonts": {
+        "kind": "custom",
+        "note": "改为无衬线展示体（type: display），与清宵宋体彻底分开",
+        "at": "2026-12-19T15:20:00.000Z"
+      },
+      "darkLock": {
+        "kind": "keep",
+        "note": "",
+        "at": "2026-12-19T15:20:00.000Z",
+        "against": "qingxiao"
+      },
+      "plate": {
+        "kind": "keep",
+        "note": "",
+        "at": "2026-12-19T15:20:00.000Z",
+        "against": "qingxiao"
+      },
+      "scrollbar": {
+        "kind": "custom",
+        "note": "结构不变，颜色与质感改为冰霜系",
+        "at": "2026-12-19T15:20:00.000Z"
+      },
+      "focusRing": {
+        "kind": "custom",
+        "note": "结构不变，颜色与质感改为冰霜系",
+        "at": "2026-12-19T15:20:00.000Z"
+      },
+      "topEdge": {
+        "kind": "custom",
+        "note": "改回清宵的光带样式，只把扫光颜色与质感换成冰霜",
+        "at": "2026-12-19T15:20:00.000Z"
+      },
+      "headingGlow": {
+        "kind": "custom",
+        "note": "改回宽柔双层光晕（12px + 28px），色改冰霜",
+        "at": "2026-12-19T15:20:00.000Z"
+      },
+      "logo": {
+        "kind": "custom",
+        "note": "呼吸改回 7s，并加一层极淡的冰霜外发光",
+        "at": "2026-12-19T15:20:00.000Z"
+      },
+      "sessionTint": {
+        "kind": "custom",
+        "note": "保持实心无光晕，颜色与质感改为冰霜",
+        "at": "2026-12-19T15:20:00.000Z"
+      },
+      "selectedRow": {
+        "kind": "custom",
+        "note": "硬边竖条改冰霜色，整行加冰晶冻结效果（晶格纹理 + 内发光）",
+        "at": "2026-12-19T15:20:00.000Z"
+      },
+      "rowHover": {
+        "kind": "custom",
+        "note": "改回光带自上而下扫过一次",
+        "at": "2026-12-19T15:20:00.000Z"
+      },
+      "sidebarChrome": {
+        "kind": "custom",
+        "note": "结构不变，图标颜色与质感改为冰霜",
+        "at": "2026-12-19T15:20:00.000Z"
+      },
+      "composer": {
+        "kind": "custom",
+        "note": "保持 + 聚焦四角括号 + 冰面内阴影",
+        "at": "2026-12-19T15:20:00.000Z"
+      },
+      "primaryButton": {
+        "kind": "custom",
+        "note": "保持双色脉冲：冰霜内环 + 圣金外晕",
+        "at": "2026-12-19T15:20:00.000Z"
+      },
+      "workingHud": {
+        "kind": "custom",
+        "note": "改为逆时针平滑旋转（spin: counter）",
+        "at": "2026-12-19T15:20:00.000Z"
+      },
+      "progressBar": {
+        "kind": "custom",
+        "note": "1.4s 节奏，中点向两端展开（冰裂），中段高亮白",
+        "at": "2026-12-19T15:20:00.000Z"
+      },
+      "emptyLine": {
+        "kind": "custom",
+        "note": "改为无衬线 + 冰霜光晕",
+        "at": "2026-12-19T15:20:00.000Z"
+      },
+      "codeBlock": {
+        "kind": "custom",
+        "note": "直角 + CSS 六边形冰晶纹理（alpha 0.035，实测对比度 15.27:1）",
+        "at": "2026-12-19T15:20:00.000Z"
+      },
+      "missionDock": {
+        "kind": "custom",
+        "note": "直角左线 + 顶部 1px 冰霜线",
+        "at": "2026-12-19T15:20:00.000Z"
+      },
+      "sendHint": {
+        "kind": "keep",
+        "note": "",
+        "at": "2026-12-19T15:20:00.000Z",
+        "against": "qingxiao"
+      },
+      "notices": {
+        "kind": "custom",
+        "note": "直角 + 顶部 1px 冰霜线",
+        "at": "2026-12-19T15:20:00.000Z"
+      },
+      "errorAlert": {
+        "kind": "custom",
+        "note": "改回 2px 渐变扫光，色改冰霜系",
+        "at": "2026-12-19T15:20:00.000Z"
+      },
+      "tabTitle": {
+        "kind": "keep",
+        "note": "",
+        "at": "2026-12-19T15:20:00.000Z",
+        "against": "qingxiao"
+      }
+    },
+    "summaryApproved": true,
+    "approvedAt": "2026-12-19T17:06:25.753Z",
+    "references": [
+      "qingxiao"
+    ],
+    "structure": "{\"count\":23,\"keys\":[\"fonts\",\"darkLock\",\"inkPaper\",\"scrollbar\",\"focusRing\",\"swordLight\",\"headingGlow\",\"logoAura\",\"sessionJade\",\"selectedInk\",\"hoverBlade\",\"sidebarChrome\",\"composer\",\"primaryBreath\",\"workingHud\",\"qiBar\",\"emptyVerse\",\"codeScroll\",\"missionDock\",\"qiHint\",\"notices\",\"errorAlert\",\"tabTitle\"]}",
+    "fingerprint": "{\"decisions\":[{\"against\":null,\"kind\":\"custom\",\"note\":\"直角 + CSS 六边形冰晶纹理（alpha 0.035，实测对比度 15.27:1）\",\"slot\":\"codeBlock\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"保持 + 聚焦四角括号 + 冰面内阴影\",\"slot\":\"composer\"},{\"against\":\"qingxiao\",\"kind\":\"keep\",\"note\":\"\",\"slot\":\"darkLock\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"改为无衬线 + 冰霜光晕\",\"slot\":\"emptyLine\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"改回 2px 渐变扫光，色改冰霜系\",\"slot\":\"errorAlert\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"结构不变，颜色与质感改为冰霜系\",\"slot\":\"focusRing\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"改为无衬线展示体（type: display），与清宵宋体彻底分开\",\"slot\":\"fonts\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"改回宽柔双层光晕（12px + 28px），色改冰霜\",\"slot\":\"headingGlow\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"呼吸改回 7s，并加一层极淡的冰霜外发光\",\"slot\":\"logo\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"直角左线 + 顶部 1px 冰霜线\",\"slot\":\"missionDock\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"直角 + 顶部 1px 冰霜线\",\"slot\":\"notices\"},{\"against\":\"qingxiao\",\"kind\":\"keep\",\"note\":\"\",\"slot\":\"plate\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"保持双色脉冲：冰霜内环 + 圣金外晕\",\"slot\":\"primaryButton\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"1.4s 节奏，中点向两端展开（冰裂），中段高亮白\",\"slot\":\"progressBar\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"改回光带自上而下扫过一次\",\"slot\":\"rowHover\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"结构不变，颜色与质感改为冰霜系\",\"slot\":\"scrollbar\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"硬边竖条改冰霜色，整行加冰晶冻结效果（晶格纹理 + 内发光）\",\"slot\":\"selectedRow\"},{\"against\":\"qingxiao\",\"kind\":\"keep\",\"note\":\"\",\"slot\":\"sendHint\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"保持实心无光晕，颜色与质感改为冰霜\",\"slot\":\"sessionTint\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"结构不变，图标颜色与质感改为冰霜\",\"slot\":\"sidebarChrome\"},{\"against\":\"qingxiao\",\"kind\":\"keep\",\"note\":\"\",\"slot\":\"tabTitle\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"改回清宵的光带样式，只把扫光颜色与质感换成冰霜\",\"slot\":\"topEdge\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"改为逆时针平滑旋转（spin: counter）\",\"slot\":\"workingHud\"}],\"design\":{\"buttonMotion\":\"pulse\",\"edges\":\"bracket\",\"extras\":[\"freeze\",\"crack\",\"corner\",\"lattice\"],\"hover\":\"single\",\"light\":\"glow\",\"logoMotion\":\"aura\",\"reveal\":\"sweep\",\"rowMark\":\"spine\",\"spin\":\"counter\",\"tempo\":\"medium\",\"topEdge\":\"hairline\",\"type\":\"display\"},\"enabled\":{\"codeBlock\":true,\"composer\":true,\"darkLock\":true,\"emptyLine\":true,\"errorAlert\":true,\"focusRing\":true,\"fonts\":true,\"headingGlow\":true,\"logo\":true,\"missionDock\":true,\"notices\":true,\"plate\":true,\"primaryButton\":true,\"progressBar\":true,\"rowHover\":true,\"scrollbar\":true,\"selectedRow\":true,\"sendHint\":true,\"sessionTint\":true,\"sidebarChrome\":true,\"tabTitle\":true,\"topEdge\":true,\"workingHud\":true},\"keys\":{\"codeBlock\":\"codeFrost\",\"composer\":\"composer\",\"darkLock\":\"darkLock\",\"emptyLine\":\"emptyOath\",\"errorAlert\":\"errorAlert\",\"focusRing\":\"focusRing\",\"fonts\":\"fonts\",\"headingGlow\":\"headingGlow\",\"logo\":\"frostAura\",\"missionDock\":\"missionDock\",\"notices\":\"notices\",\"plate\":\"polarPlate\",\"primaryButton\":\"crownBreath\",\"progressBar\":\"starcall\",\"rowHover\":\"frostGlide\",\"scrollbar\":\"scrollbar\",\"selectedRow\":\"selectedCrown\",\"sendHint\":\"verdictHint\",\"sessionTint\":\"frostTassel\",\"sidebarChrome\":\"sidebarChrome\",\"tabTitle\":\"tabTitle\",\"topEdge\":\"aurora\",\"workingHud\":\"workingHud\"}}",
+    "pluginVersionAtApproval": "0.36.32"
+  },
+  "identity": {
+    "glyphs": {
+      "main": "❄"
+    },
+    "motif": "snowflake"
+  }
+}

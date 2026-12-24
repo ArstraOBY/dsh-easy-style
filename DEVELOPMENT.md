@@ -304,7 +304,7 @@ Relic 干扰、标签页图标），并把焦点环与发送键提示分别并�
 
 - 用户决定：套用风格包时无视 `prefers-reduced-motion`，不准备降级方案，所有效果始终展示。框架生成器移除 `reducedMotion()` 输出；四个插件分片（清宵/赛博/冰皇/蕾米埃尔）移除各自 `@media (prefers-reduced-motion: reduce)` 块；hub 通用 `[data-easy-overlay]`/`[data-easy-motion]` 降级块也移除。壁纸自己的 reduced-motion 播放策略不改。
 - 顶边新增 `topEdge: "wings"`（方案 B）：左右各 32% 宽镜像短光带，贴左上/右上角从外侧对称呼吸，中心留空；蕾米埃尔 `spec/remielle.spec.json` 改为 `wings`，`forge --regenerate` 重新生成并同步插件 `lib/client.remielle.js`。生成器保留旧 `curtain` 能力，但不再被任何包使用；能力矩阵为蕾米埃尔登记“顶边双翼”。
-- 验证：服务端框架 1.9.0（selfcheck 52 项、accept/forge 50 项；wings 双半幅/对称原点/无 reduced-motion 生成检查）；插件 check.mjs 改为断言四包都不含 `prefers-reduced-motion`（1629 条断言）并断言蕾米埃尔 wings；旧清宵 reduced-motion 断言与 cyberpunk squash 变异的对应旧断言已移除。
+- 验证：服务端框架 1.9.0（selfcheck 52 项、accept/forge 50 项；wings 双半幅/对称原点/无 reduced-motion 生成检查）；插件 check.mjs 改为断言四包都不含 `prefers-reduced-motion`（1654 条断言）并断言蕾米埃尔 wings；旧清宵 reduced-motion 断言与 cyberpunk squash 变异的对应旧断言已移除。
 
 ## 0.36.36 修订：蕾米埃尔回退 cut 前的 rail 样式
 
@@ -1054,7 +1054,7 @@ pre, code, kbd, samp, textarea, [contenteditable], [class*='monaco']
 npm run check
 ```
 
-**1. 离线契约检查**（1629 条断言，不需要浏览器）：加载真实的四个 chunk，在 DOM stub 上
+**1. 离线契约检查**（1654 条断言，不需要浏览器）：加载真实的四个 chunk，在 DOM stub 上
 断言样式包导出契约、分组与开关完整性、`api.guard` 的每一个逗号分支、token 契约的双向一致、
 卸载对称性、README 与代码的计数一致、五种重置作用域恰好覆盖每个键一次、
 以及**中心规则里不含任何风格色值**。
@@ -1123,7 +1123,7 @@ npm run check:cjk -- --write   # 确认无误后写入快照
 
 ### README 自己也被守着一部分
 
-`1629 条断言` 这个数字是断言的一部分：改测试数量必须同步开发文档，否则套件红。
+`1654 条断言` 这个数字是断言的一部分：改测试数量必须同步开发文档，否则套件红。
 这条规则的理由很实在——版本记录里写的每个数都被人读过，写错一次就要重新解释一遍。
 
 但**文字内容本身没有护栏**。这一页曾经被一次 `Set-Content` 重写成 GBK 乱码：把 UTF-8 文件

@@ -1,0 +1,7 @@
+{
+  "name": "@local/material-collector",
+  "version": "0.11.0",
+  "files": 25,
+  "mode": "framework",
+  "override": "FRAMEWORK_MODE.md"
+}

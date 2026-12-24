@@ -1,0 +1,291 @@
+{
+  "id": "qingxiao",
+  "name": "清宵",
+  "en": "QINGXIAO",
+  "tagline": "尘外客 · 剑心通明",
+  "prefix": "qx",
+  "palette": {
+    "ink": "#08161f",
+    "accent": "#7fe3f0",
+    "accent3": "#d9b46a",
+    "text": "#dfeaf5",
+    "textDim": "#8ba3bd",
+    "paper": "#f2efe6",
+    "danger": "#f0728d",
+    "displayStack": "'KaiTi', 'STKaiti', 'Kaiti SC', 'Source Han Serif SC', 'Songti SC', Georgia, serif"
+  },
+  "roles": {
+    "primary": {
+      "name": "cyan",
+      "hex": "#7fe3f0"
+    },
+    "secondary": {
+      "name": "jade",
+      "hex": "#c8ecdf"
+    },
+    "tertiary": {
+      "name": "gold",
+      "hex": "#d9b46a"
+    },
+    "quaternary": {
+      "name": "blossom",
+      "hex": "#f2b8c6"
+    },
+    "highlight": {
+      "name": "gold-lt",
+      "hex": "#f0d79a"
+    }
+  },
+  "swatches": [
+    "#7fe3f0",
+    "#c8ecdf",
+    "#d9b46a",
+    "#f2b8c6"
+  ],
+  "design": {
+    "topEdge": "thread",
+    "hover": "slash",
+    "buttonMotion": "blade",
+    "logoMotion": "sheen",
+    "edges": "micro",
+    "type": "kaiti",
+    "spin": "array",
+    "tempo": "blade",
+    "rowMark": "unsheathe",
+    "light": "sharp",
+    "reveal": "quake",
+    "focusFx": "ring",
+    "blockMark": "spine",
+    "surface": "moon",
+    "extras": [
+      "cloud"
+    ]
+  },
+  "labels": {
+    "topEdge": {
+      "label": "剑丝游光",
+      "en": "SWORD THREAD"
+    },
+    "logo": {
+      "label": "Logo 寒光",
+      "en": "LOGO SHEEN"
+    },
+    "sessionTint": {
+      "label": "月华行色",
+      "en": "MOONLIT ROWS"
+    },
+    "selectedRow": {
+      "label": "选中会话强化",
+      "en": "SELECTED ROW"
+    },
+    "rowHover": {
+      "label": "剑光锁定",
+      "en": "BLADE HOVER"
+    },
+    "primaryButton": {
+      "label": "主按钮剑鸣",
+      "en": "BLADE BUTTON"
+    },
+    "workingHud": {
+      "label": "运功态 HUD",
+      "en": "WORKING HUD"
+    },
+    "progressBar": {
+      "label": "剑气条",
+      "en": "QI BAR"
+    },
+    "emptyLine": {
+      "label": "空状态诗句",
+      "en": "EMPTY VERSE"
+    },
+    "codeBlock": {
+      "label": "代码卷轴",
+      "en": "CODE SCROLL"
+    },
+    "missionDock": {
+      "label": "剑令目标栏",
+      "en": "MISSION DOCK"
+    },
+    "sendHint": {
+      "label": "出剑提示",
+      "en": "SEND HINT"
+    },
+    "composer": {
+      "label": "输入框（砚台）",
+      "en": "COMPOSER"
+    },
+    "fonts": {
+      "label": "楷体标题",
+      "en": "KAITI HEADINGS"
+    },
+    "focusRing": {
+      "label": "剑环焦点",
+      "en": "RING FOCUS"
+    },
+    "plate": {
+      "label": "宣纸底纹",
+      "en": "PAPER GRAIN"
+    },
+    "tabTitle": {
+      "label": "标签页标题",
+      "en": "TAB TITLE"
+    }
+  },
+  "enabled": {
+    "fonts": true,
+    "sendHint": true
+  },
+  "copy": {
+    "tabBase": "{{identity.glyphs.main}} 清宵 · 尘外客",
+    "tabWorking": "运功中 ",
+    "emptyLine": "— 尘外客 · 剑心通明 —",
+    "workingLabel": "运功中",
+    "dockGlyph": "☾⸸",
+    "sendHint": "出剑 ⏎",
+    "tabGlyphs": "墨青玉白尘外",
+    "tabGlyphDelay": 11000
+  },
+  "slider": {
+    "label": "底板不透明度",
+    "en": "PLATE OPACITY",
+    "def": 0
+  },
+  "transcription": true,
+  "_transcriptionNote": "从插件已发布包反推的转写，不是新设计，因此不参与逐项确认门禁",
+  "identity": {
+    "glyphs": {
+      "main": "☾⸸"
+    },
+    "motif": "inkblade"
+  },
+  "confirmation": {
+    "version": 2,
+    "references": [
+      "wanzhou",
+      "remielle"
+    ],
+    "decisions": {
+      "fonts": {
+        "kind": "custom",
+        "note": "type=kaiti：标题、分组名与 Logo 用本地楷体栈（KaiTi / STKaiti / Kaiti SC），不联网",
+        "at": "2026-12-22T15:33:12.858Z"
+      },
+      "darkLock": {
+        "kind": "keep",
+        "note": "",
+        "at": "2026-12-22T15:33:12.913Z",
+        "against": "remielle"
+      },
+      "plate": {
+        "kind": "custom",
+        "note": "保持原底板配置（surfaceGlow 默认 0.16），底色墨青 #08161f",
+        "at": "2026-12-22T15:33:12.983Z"
+      },
+      "scrollbar": {
+        "kind": "custom",
+        "note": "半透明滚动条、文本选区与勾选框强调色按本包主色 #7fe3f0 / 副色 #c8ecdf 渲染",
+        "at": "2026-12-22T15:33:13.042Z"
+      },
+      "focusRing": {
+        "kind": "custom",
+        "note": "focusFx=ring：聚焦瞬间一圈亮青光环从控件边缘向外爆开扩散并消散，控件留下细亮边",
+        "at": "2026-12-22T15:33:13.106Z"
+      },
+      "topEdge": {
+        "kind": "custom",
+        "note": "topEdge=thread：一条青白剑丝自左向右划过（约 3.2s），尾端拖渐隐余光",
+        "at": "2026-12-22T15:33:13.199Z"
+      },
+      "headingGlow": {
+        "kind": "custom",
+        "note": "light=sharp：标题边缘一线锐利的青白/金冷光，外面只留极淡晕",
+        "at": "2026-12-22T15:33:13.260Z"
+      },
+      "logo": {
+        "kind": "custom",
+        "note": "logoMotion=sheen：侧栏 Logo 每隔数秒亮一下寒光",
+        "at": "2026-12-22T15:33:13.322Z"
+      },
+      "sessionTint": {
+        "kind": "custom",
+        "note": "surface=moon：会话行底色顶部一抹柔白月光向深青过渡；左侧 2px 四色竖线",
+        "at": "2026-12-22T15:33:13.385Z"
+      },
+      "selectedRow": {
+        "kind": "custom",
+        "note": "rowMark=unsheathe：选中行左侧 3px 亮线，向右射出渐隐剑光，整行被照亮",
+        "at": "2026-12-22T15:33:13.462Z"
+      },
+      "rowHover": {
+        "kind": "custom",
+        "note": "hover=slash + reveal=quake：悬停时一道横向剑光扫过一次（slash），同时整行闪亮一次后定格青边（quake）",
+        "at": "2026-12-22T15:33:13.524Z"
+      },
+      "sidebarChrome": {
+        "kind": "custom",
+        "note": "沿用默认侧栏外框：右缘内阴影分隔、栏内图标与 Logo 一并着色",
+        "at": "2026-12-22T15:33:13.586Z"
+      },
+      "composer": {
+        "kind": "custom",
+        "note": "按本包配色：透明底+角色色光标；聚焦时 1px 主色描边与外晕",
+        "at": "2026-12-22T15:33:13.642Z"
+      },
+      "primaryButton": {
+        "kind": "custom",
+        "note": "buttonMotion=blade：保持呼吸外环，并在悬停时沿按钮上缘掠过一道寒光（剑鸣）",
+        "at": "2026-12-22T15:33:13.709Z"
+      },
+      "workingHud": {
+        "kind": "custom",
+        "note": "spin=array：生成态旋转为八道放射剑芒的剑阵；状态标签「运功中」",
+        "at": "2026-12-22T15:33:13.766Z"
+      },
+      "progressBar": {
+        "kind": "custom",
+        "note": "生成时输入框上方 108×2px 青/玉双色流光",
+        "at": "2026-12-22T15:33:13.827Z"
+      },
+      "emptyLine": {
+        "kind": "custom",
+        "note": "空状态文案「— 尘外客 · 剑心通明 —」，500 13px，字距 0.34em",
+        "at": "2026-12-22T15:33:13.897Z"
+      },
+      "codeBlock": {
+        "kind": "custom",
+        "note": "edges=micro + blockMark=spine：代码块 3px 微切角 + 极细内描边，左缘剑脊光柱",
+        "at": "2026-12-22T15:33:13.956Z"
+      },
+      "missionDock": {
+        "kind": "custom",
+        "note": "edges=micro：目标栏微切角 + 细边 + ◆ 前缀 + 放大字距",
+        "at": "2026-12-22T15:33:14.016Z"
+      },
+      "sendHint": {
+        "kind": "custom",
+        "note": "提示小牌文案「出剑 ⏎」，金边加一道光掠过",
+        "at": "2026-12-22T15:33:14.082Z"
+      },
+      "notices": {
+        "kind": "custom",
+        "note": "edges=micro：通知与 Toast 微切角、角色色边、渐变底，从左侧滑入",
+        "at": "2026-12-22T15:33:14.143Z"
+      },
+      "errorAlert": {
+        "kind": "custom",
+        "note": "错误通知赤边赤纹，与普通通知一眼分得开",
+        "at": "2026-12-22T15:33:14.199Z"
+      },
+      "tabTitle": {
+        "kind": "custom",
+        "note": "tabBase「◆ 清宵 · 尘外客」、tabWorking「运功中 // 」，不支持乱码",
+        "at": "2026-12-22T15:33:14.257Z"
+      }
+    },
+    "summaryApproved": true,
+    "approvedAt": "2026-12-22T15:34:00.987Z",
+    "structure": "{\"count\":23,\"keys\":[\"fonts\",\"darkLock\",\"scrollbar\",\"plate\",\"focusRing\",\"topEdge\",\"headingGlow\",\"logo\",\"sessionTint\",\"selectedRow\",\"rowHover\",\"sidebarChrome\",\"composer\",\"primaryButton\",\"workingHud\",\"progressBar\",\"emptyLine\",\"codeBlock\",\"missionDock\",\"sendHint\",\"notices\",\"errorAlert\",\"tabTitle\"]}",
+    "pluginVersionAtApproval": "0.37.1",
+    "fingerprint": "{\"decisions\":[{\"against\":null,\"kind\":\"custom\",\"note\":\"edges=micro + blockMark=spine：代码块 3px 微切角 + 极细内描边，左缘剑脊光柱\",\"slot\":\"codeBlock\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"按本包配色：透明底+角色色光标；聚焦时 1px 主色描边与外晕\",\"slot\":\"composer\"},{\"against\":\"remielle\",\"kind\":\"keep\",\"note\":\"\",\"slot\":\"darkLock\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"空状态文案「— 尘外客 · 剑心通明 —」，500 13px，字距 0.34em\",\"slot\":\"emptyLine\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"错误通知赤边赤纹，与普通通知一眼分得开\",\"slot\":\"errorAlert\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"focusFx=ring：聚焦瞬间一圈亮青光环从控件边缘向外爆开扩散并消散，控件留下细亮边\",\"slot\":\"focusRing\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"type=kaiti：标题、分组名与 Logo 用本地楷体栈（KaiTi / STKaiti / Kaiti SC），不联网\",\"slot\":\"fonts\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"light=sharp：标题边缘一线锐利的青白/金冷光，外面只留极淡晕\",\"slot\":\"headingGlow\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"logoMotion=sheen：侧栏 Logo 每隔数秒亮一下寒光\",\"slot\":\"logo\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"edges=micro：目标栏微切角 + 细边 + ◆ 前缀 + 放大字距\",\"slot\":\"missionDock\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"edges=micro：通知与 Toast 微切角、角色色边、渐变底，从左侧滑入\",\"slot\":\"notices\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"保持原底板配置（surfaceGlow 默认 0.16），底色墨青 #08161f\",\"slot\":\"plate\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"buttonMotion=blade：保持呼吸外环，并在悬停时沿按钮上缘掠过一道寒光（剑鸣）\",\"slot\":\"primaryButton\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"生成时输入框上方 108×2px 青/玉双色流光\",\"slot\":\"progressBar\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"hover=slash + reveal=quake：悬停时一道横向剑光扫过一次（slash），同时整行闪亮一次后定格青边（quake）\",\"slot\":\"rowHover\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"半透明滚动条、文本选区与勾选框强调色按本包主色 #7fe3f0 / 副色 #c8ecdf 渲染\",\"slot\":\"scrollbar\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"rowMark=unsheathe：选中行左侧 3px 亮线，向右射出渐隐剑光，整行被照亮\",\"slot\":\"selectedRow\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"提示小牌文案「出剑 ⏎」，金边加一道光掠过\",\"slot\":\"sendHint\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"surface=moon：会话行底色顶部一抹柔白月光向深青过渡；左侧 2px 四色竖线\",\"slot\":\"sessionTint\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"沿用默认侧栏外框：右缘内阴影分隔、栏内图标与 Logo 一并着色\",\"slot\":\"sidebarChrome\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"tabBase「◆ 清宵 · 尘外客」、tabWorking「运功中 // 」，不支持乱码\",\"slot\":\"tabTitle\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"topEdge=thread：一条青白剑丝自左向右划过（约 3.2s），尾端拖渐隐余光\",\"slot\":\"topEdge\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"spin=array：生成态旋转为八道放射剑芒的剑阵；状态标签「运功中」\",\"slot\":\"workingHud\"}],\"design\":{\"blockMark\":\"spine\",\"buttonMotion\":\"blade\",\"edges\":\"micro\",\"extras\":[\"cloud\"],\"focusFx\":\"ring\",\"hover\":\"slash\",\"light\":\"sharp\",\"logoMotion\":\"sheen\",\"reveal\":\"quake\",\"rowMark\":\"unsheathe\",\"spin\":\"array\",\"surface\":\"moon\",\"tempo\":\"blade\",\"topEdge\":\"thread\",\"type\":\"kaiti\"},\"enabled\":{\"codeBlock\":true,\"composer\":true,\"darkLock\":true,\"emptyLine\":true,\"errorAlert\":true,\"focusRing\":true,\"fonts\":true,\"headingGlow\":true,\"logo\":true,\"missionDock\":true,\"notices\":true,\"plate\":true,\"primaryButton\":true,\"progressBar\":true,\"rowHover\":true,\"scrollbar\":true,\"selectedRow\":true,\"sendHint\":true,\"sessionTint\":true,\"sidebarChrome\":true,\"tabTitle\":true,\"topEdge\":true,\"workingHud\":true},\"keys\":{\"codeBlock\":\"codeBlock\",\"composer\":\"composer\",\"darkLock\":\"darkLock\",\"emptyLine\":\"emptyLine\",\"errorAlert\":\"errorAlert\",\"focusRing\":\"focusRing\",\"fonts\":\"fonts\",\"headingGlow\":\"headingGlow\",\"logo\":\"logo\",\"missionDock\":\"missionDock\",\"notices\":\"notices\",\"plate\":\"plate\",\"primaryButton\":\"primaryButton\",\"progressBar\":\"progressBar\",\"rowHover\":\"rowHover\",\"scrollbar\":\"scrollbar\",\"selectedRow\":\"selectedRow\",\"sendHint\":\"sendHint\",\"sessionTint\":\"sessionTint\",\"sidebarChrome\":\"sidebarChrome\",\"tabTitle\":\"tabTitle\",\"topEdge\":\"topEdge\",\"workingHud\":\"workingHud\"}}"
+  }
+}

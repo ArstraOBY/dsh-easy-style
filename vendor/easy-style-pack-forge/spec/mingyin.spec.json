@@ -1,0 +1,304 @@
+{
+  "_note": "明音（《异环》1.4 版本 S 级限定 · 相属性主力输出 · 猫头音！！！！主唱 / Star Sign Livehouse 店员）。金发粉瞳、舞台聚光灯与吉他的金粉配色。 快速制作模式自动选定配色、设计轴与文案。",
+  "id": "mingyin",
+  "name": "明音",
+  "en": "AKANE",
+  "tagline": "空白之星 · 为歌而燃",
+  "prefix": "my",
+  "palette": {
+    "ink": "#1a1220",
+    "accent": "#ffcf5c",
+    "accent3": "#ff8fb3",
+    "text": "#fff2e0",
+    "textDim": "#c2a99b",
+    "paper": "#fff8ec",
+    "danger": "#ff6b7a"
+  },
+  "displayWeight": 600,
+  "roles": {
+    "primary": {
+      "name": "primary",
+      "hex": "#ffcf5c"
+    },
+    "secondary": {
+      "name": "secondary",
+      "hex": "#ff8fb3"
+    },
+    "tertiary": {
+      "name": "tertiary",
+      "hex": "#a78bfa"
+    },
+    "quaternary": {
+      "name": "quaternary",
+      "hex": "#7fe3d4"
+    },
+    "highlight": {
+      "name": "highlight",
+      "hex": "#fff7e0"
+    }
+  },
+  "swatches": [
+    "#ffcf5c",
+    "#ff8fb3",
+    "#a78bfa",
+    "#7fe3d4"
+  ],
+  "design": {
+    "topEdge": "curtain",
+    "hover": "single",
+    "buttonMotion": "pulse",
+    "logoMotion": "heartbeat",
+    "edges": "chamfer",
+    "type": "display",
+    "spin": "strobe",
+    "tempo": "fast",
+    "rowMark": "frame",
+    "light": "glow",
+    "reveal": "quake",
+    "focusFx": "corner",
+    "blockMark": "cap",
+    "surface": "twilight",
+    "extras": [
+      "skylight",
+      "glance"
+    ]
+  },
+  "surfaceGlow": 0.14,
+  "labels": {
+    "fonts": {
+      "label": "舞台字体",
+      "en": "STAGE TYPE"
+    },
+    "darkLock": {
+      "label": "锁定暗场",
+      "en": "LOCK INK DARK"
+    },
+    "scrollbar": {
+      "label": "谱面滚动条",
+      "en": "SCORE SCROLLBAR"
+    },
+    "plate": {
+      "label": "舞台底板",
+      "en": "STAGE PLATE"
+    },
+    "focusRing": {
+      "label": "四角舞台灯",
+      "en": "STAGE CORNERS"
+    },
+    "topEdge": {
+      "label": "舞台幕启",
+      "en": "STAGE CURTAIN"
+    },
+    "headingGlow": {
+      "label": "应援标题光",
+      "en": "CHEER GLOW"
+    },
+    "logo": {
+      "label": "Logo 聚光心跳",
+      "en": "LOGO HEARTBEAT"
+    },
+    "sessionTint": {
+      "label": "暮金舞台行色",
+      "en": "TWILIGHT STAGE ROWS"
+    },
+    "selectedRow": {
+      "label": "聚光选中框",
+      "en": "SPOTLIGHT FRAME"
+    },
+    "rowHover": {
+      "label": "聚光骤闪",
+      "en": "SPOTLIGHT FLASH"
+    },
+    "sidebarChrome": {
+      "label": "后台侧栏",
+      "en": "BACKSTAGE CHROME"
+    },
+    "composer": {
+      "label": "麦克风输入框",
+      "en": "MIC COMPOSER"
+    },
+    "primaryButton": {
+      "label": "主按钮脉冲",
+      "en": "BUTTON PULSE"
+    },
+    "workingHud": {
+      "label": "灯球频闪 HUD",
+      "en": "STROBE HUD"
+    },
+    "progressBar": {
+      "label": "音浪进度条",
+      "en": "SOUND BAR"
+    },
+    "emptyLine": {
+      "label": "空状态歌词",
+      "en": "EMPTY LINE"
+    },
+    "codeBlock": {
+      "label": "切角乐谱块",
+      "en": "CUT-CORNER SCORE"
+    },
+    "missionDock": {
+      "label": "演出目标栏",
+      "en": "MISSION DOCK"
+    },
+    "sendHint": {
+      "label": "开唱提示",
+      "en": "SEND HINT"
+    },
+    "notices": {
+      "label": "谢幕通知",
+      "en": "CURTAIN CALL NOTICES"
+    },
+    "errorAlert": {
+      "label": "走音告警",
+      "en": "OFF-KEY ALERT"
+    },
+    "tabTitle": {
+      "label": "演出标题",
+      "en": "SHOW TITLE"
+    }
+  },
+  "copy": {
+    "tabBase": "{{identity.glyphs.main}} 明音 · 空白之星",
+    "tabWorking": "华彩连段 ",
+    "emptyLine": "— 空白之星 · 为谁而诵 —",
+    "workingLabel": "献唱中",
+    "dockGlyph": "♪",
+    "sendHint": "开唱 ⏎",
+    "tabGlyphs": "音弦星舞台光",
+    "tabGlyphDelay": 10000
+  },
+  "identity": {
+    "glyphs": {
+      "main": "♪"
+    },
+    "motif": "note"
+  },
+  "confirmation": {
+    "version": 2,
+    "references": [],
+    "decisions": {
+      "fonts": {
+        "kind": "original",
+        "note": "标题、分组名与 Logo 换成本地字体栈。不联网、不加载任何字体文件；机器上没有对应字体时回退到默认无衬线。",
+        "at": "2026-12-23T14:18:40.191Z"
+      },
+      "darkLock": {
+        "kind": "original",
+        "note": "写死 color-scheme: dark 并回写 data-ds-dark-theme。这套风格是深色调，浅色模式下对比会偏低，所以默认锁定。",
+        "at": "2026-12-23T14:18:40.264Z"
+      },
+      "plate": {
+        "kind": "original",
+        "note": "在应用根节点铺一层底色，让文字对比更足。用动态壁纸时关掉它，壁纸就能透出来——这层底会盖在壁纸之上，关掉比调低不透明度更彻底。",
+        "at": "2026-12-23T14:18:40.343Z"
+      },
+      "scrollbar": {
+        "kind": "original",
+        "note": "半透明滚动条、文本选区、复选框与单选框的强调色。作用域限定在应用外框，不碰全局。",
+        "at": "2026-12-23T14:18:40.411Z"
+      },
+      "focusRing": {
+        "kind": "original",
+        "note": "键盘导航时，焦点元素四角亮起短线刻度。校验失败的控件仍归宿主。",
+        "at": "2026-12-23T14:18:40.481Z"
+      },
+      "topEdge": {
+        "kind": "original",
+        "note": "画在应用外框顶部的幕布：两半从中间向两侧拉开，像天光破幕。",
+        "at": "2026-12-23T14:18:40.545Z"
+      },
+      "headingGlow": {
+        "kind": "original",
+        "note": "一级与二级标题的双层文字辉光。",
+        "at": "2026-12-23T14:18:40.609Z"
+      },
+      "logo": {
+        "kind": "diff",
+        "note": "聚光心跳：侧栏 Logo 转为个性主色，双拍明暗心跳，一下亮起一回落，像被舞台追光点亮。",
+        "at": "2026-12-23T14:18:40.684Z"
+      },
+      "sessionTint": {
+        "kind": "original",
+        "note": "会话行底色自上而下由深蓝过渡到暖金；左侧 2px 竖线按位置循环四种角色色，带一层同色光晕。与语义无关，置顶或分组后会跳色。",
+        "at": "2026-12-23T14:18:40.759Z"
+      },
+      "selectedRow": {
+        "kind": "original",
+        "note": "选中会话行：整圈 1.5px 边框加内发光；行标题一并着色。",
+        "at": "2026-12-23T14:18:40.823Z"
+      },
+      "rowHover": {
+        "kind": "original",
+        "note": "悬停未选中的会话行时，整行闪亮一下（描边加浅底）后定格为青色细边。",
+        "at": "2026-12-23T14:18:40.901Z"
+      },
+      "sidebarChrome": {
+        "kind": "original",
+        "note": "侧栏外框本身：右缘一道内阴影作分隔，底部区域上方压一条细线，栏内图标与 Logo 一并着色。",
+        "at": "2026-12-23T14:18:40.977Z"
+      },
+      "composer": {
+        "kind": "original",
+        "note": "输入框透明底加角色色光标；聚焦时 1px 描边与外晕。",
+        "at": "2026-12-23T14:18:41.042Z"
+      },
+      "primaryButton": {
+        "kind": "original",
+        "note": "主按钮改成角色色底配深色字，并做一次双色脉冲：内圈实心环，外圈柔光。",
+        "at": "2026-12-23T14:18:41.105Z"
+      },
+      "workingHud": {
+        "kind": "diff",
+        "note": "灯球频闪：生成态圆点换成随舞台节拍双闪的灯球，并追加等宽状态标签。",
+        "at": "2026-12-23T14:18:41.186Z"
+      },
+      "progressBar": {
+        "kind": "original",
+        "note": "生成时在输入框上方加一条 108×2px 的双色流光。",
+        "at": "2026-12-23T14:18:41.254Z"
+      },
+      "emptyLine": {
+        "kind": "original",
+        "note": "空状态下那行界面文案。",
+        "at": "2026-12-23T14:18:41.332Z"
+      },
+      "codeBlock": {
+        "kind": "original",
+        "note": "代码块切角加左侧边线、行内代码角色色、引用块次级色边。",
+        "at": "2026-12-23T14:18:41.414Z"
+      },
+      "missionDock": {
+        "kind": "original",
+        "note": "目标栏渐变底、菱形前缀、切角与放大的字距。",
+        "at": "2026-12-23T14:18:41.489Z"
+      },
+      "sendHint": {
+        "kind": "original",
+        "note": "悬停发送键时，按钮左侧浮出提示小牌，牌面里有一道光自左掠向右侧。元素沿用同一条渐变，不新增任何节点。",
+        "at": "2026-12-23T14:18:41.554Z"
+      },
+      "notices": {
+        "kind": "original",
+        "note": "通知与 Toast 换角色色边、切角与渐变底，并从左侧滑入。",
+        "at": "2026-12-23T14:18:41.618Z"
+      },
+      "errorAlert": {
+        "kind": "original",
+        "note": "错误通知改赤边赤纹，与普通通知一眼分得开。",
+        "at": "2026-12-23T14:18:41.689Z"
+      },
+      "tabTitle": {
+        "kind": "original",
+        "note": "接管浏览器标签页的标题文字，并在生成中自动加状态前缀。",
+        "at": "2026-12-23T14:18:41.817Z"
+      }
+    },
+    "summaryApproved": true,
+    "approvedAt": "2026-12-23T14:22:31.950Z",
+    "structure": "{\"count\":23,\"keys\":[\"fonts\",\"darkLock\",\"plate\",\"scrollbar\",\"focusRing\",\"topEdge\",\"headingGlow\",\"logo\",\"sessionTint\",\"selectedRow\",\"rowHover\",\"sidebarChrome\",\"composer\",\"primaryButton\",\"workingHud\",\"progressBar\",\"emptyLine\",\"codeBlock\",\"missionDock\",\"sendHint\",\"notices\",\"errorAlert\",\"tabTitle\"]}",
+    "pluginVersionAtApproval": "0.37.1",
+    "freeCreation": true,
+    "fingerprint": "{\"decisions\":[{\"against\":null,\"kind\":\"original\",\"note\":\"代码块切角加左侧边线、行内代码角色色、引用块次级色边。\",\"slot\":\"codeBlock\"},{\"against\":null,\"kind\":\"original\",\"note\":\"输入框透明底加角色色光标；聚焦时 1px 描边与外晕。\",\"slot\":\"composer\"},{\"against\":null,\"kind\":\"original\",\"note\":\"写死 color-scheme: dark 并回写 data-ds-dark-theme。这套风格是深色调，浅色模式下对比会偏低，所以默认锁定。\",\"slot\":\"darkLock\"},{\"against\":null,\"kind\":\"original\",\"note\":\"空状态下那行界面文案。\",\"slot\":\"emptyLine\"},{\"against\":null,\"kind\":\"original\",\"note\":\"错误通知改赤边赤纹，与普通通知一眼分得开。\",\"slot\":\"errorAlert\"},{\"against\":null,\"kind\":\"original\",\"note\":\"键盘导航时，焦点元素四角亮起短线刻度。校验失败的控件仍归宿主。\",\"slot\":\"focusRing\"},{\"against\":null,\"kind\":\"original\",\"note\":\"标题、分组名与 Logo 换成本地字体栈。不联网、不加载任何字体文件；机器上没有对应字体时回退到默认无衬线。\",\"slot\":\"fonts\"},{\"against\":null,\"kind\":\"original\",\"note\":\"一级与二级标题的双层文字辉光。\",\"slot\":\"headingGlow\"},{\"against\":null,\"kind\":\"diff\",\"note\":\"聚光心跳：侧栏 Logo 转为个性主色，双拍明暗心跳，一下亮起一回落，像被舞台追光点亮。\",\"slot\":\"logo\"},{\"against\":null,\"kind\":\"original\",\"note\":\"目标栏渐变底、菱形前缀、切角与放大的字距。\",\"slot\":\"missionDock\"},{\"against\":null,\"kind\":\"original\",\"note\":\"通知与 Toast 换角色色边、切角与渐变底，并从左侧滑入。\",\"slot\":\"notices\"},{\"against\":null,\"kind\":\"original\",\"note\":\"在应用根节点铺一层底色，让文字对比更足。用动态壁纸时关掉它，壁纸就能透出来——这层底会盖在壁纸之上，关掉比调低不透明度更彻底。\",\"slot\":\"plate\"},{\"against\":null,\"kind\":\"original\",\"note\":\"主按钮改成角色色底配深色字，并做一次双色脉冲：内圈实心环，外圈柔光。\",\"slot\":\"primaryButton\"},{\"against\":null,\"kind\":\"original\",\"note\":\"生成时在输入框上方加一条 108×2px 的双色流光。\",\"slot\":\"progressBar\"},{\"against\":null,\"kind\":\"original\",\"note\":\"悬停未选中的会话行时，整行闪亮一下（描边加浅底）后定格为青色细边。\",\"slot\":\"rowHover\"},{\"against\":null,\"kind\":\"original\",\"note\":\"半透明滚动条、文本选区、复选框与单选框的强调色。作用域限定在应用外框，不碰全局。\",\"slot\":\"scrollbar\"},{\"against\":null,\"kind\":\"original\",\"note\":\"选中会话行：整圈 1.5px 边框加内发光；行标题一并着色。\",\"slot\":\"selectedRow\"},{\"against\":null,\"kind\":\"original\",\"note\":\"悬停发送键时，按钮左侧浮出提示小牌，牌面里有一道光自左掠向右侧。元素沿用同一条渐变，不新增任何节点。\",\"slot\":\"sendHint\"},{\"against\":null,\"kind\":\"original\",\"note\":\"会话行底色自上而下由深蓝过渡到暖金；左侧 2px 竖线按位置循环四种角色色，带一层同色光晕。与语义无关，置顶或分组后会跳色。\",\"slot\":\"sessionTint\"},{\"against\":null,\"kind\":\"original\",\"note\":\"侧栏外框本身：右缘一道内阴影作分隔，底部区域上方压一条细线，栏内图标与 Logo 一并着色。\",\"slot\":\"sidebarChrome\"},{\"against\":null,\"kind\":\"original\",\"note\":\"接管浏览器标签页的标题文字，并在生成中自动加状态前缀。\",\"slot\":\"tabTitle\"},{\"against\":null,\"kind\":\"original\",\"note\":\"画在应用外框顶部的幕布：两半从中间向两侧拉开，像天光破幕。\",\"slot\":\"topEdge\"},{\"against\":null,\"kind\":\"diff\",\"note\":\"灯球频闪：生成态圆点换成随舞台节拍双闪的灯球，并追加等宽状态标签。\",\"slot\":\"workingHud\"}],\"design\":{\"blockMark\":\"cap\",\"buttonMotion\":\"pulse\",\"edges\":\"chamfer\",\"extras\":[\"skylight\",\"glance\"],\"focusFx\":\"corner\",\"hover\":\"single\",\"light\":\"glow\",\"logoMotion\":\"heartbeat\",\"reveal\":\"quake\",\"rowMark\":\"frame\",\"spin\":\"strobe\",\"surface\":\"twilight\",\"tempo\":\"fast\",\"topEdge\":\"curtain\",\"type\":\"display\"},\"enabled\":{\"codeBlock\":true,\"composer\":true,\"darkLock\":true,\"emptyLine\":true,\"errorAlert\":true,\"focusRing\":true,\"fonts\":true,\"headingGlow\":true,\"logo\":true,\"missionDock\":true,\"notices\":true,\"plate\":true,\"primaryButton\":true,\"progressBar\":true,\"rowHover\":true,\"scrollbar\":true,\"selectedRow\":true,\"sendHint\":true,\"sessionTint\":true,\"sidebarChrome\":true,\"tabTitle\":true,\"topEdge\":true,\"workingHud\":true},\"keys\":{\"codeBlock\":\"codeBlock\",\"composer\":\"composer\",\"darkLock\":\"darkLock\",\"emptyLine\":\"emptyLine\",\"errorAlert\":\"errorAlert\",\"focusRing\":\"focusRing\",\"fonts\":\"fonts\",\"headingGlow\":\"headingGlow\",\"logo\":\"logo\",\"missionDock\":\"missionDock\",\"notices\":\"notices\",\"plate\":\"plate\",\"primaryButton\":\"primaryButton\",\"progressBar\":\"progressBar\",\"rowHover\":\"rowHover\",\"scrollbar\":\"scrollbar\",\"selectedRow\":\"selectedRow\",\"sendHint\":\"sendHint\",\"sessionTint\":\"sessionTint\",\"sidebarChrome\":\"sidebarChrome\",\"tabTitle\":\"tabTitle\",\"topEdge\":\"topEdge\",\"workingHud\":\"workingHud\"}}"
+  }
+}

@@ -1,0 +1,205 @@
+{
+  "id": "remielle",
+  "name": "蕾米埃尔",
+  "en": "REMIELLE",
+  "tagline": "虚狩 · 时隙流明",
+  "prefix": "rm",
+  "palette": {
+    "ink": "#0d0a16",
+    "accent": "#f08cae",
+    "accent3": "#8f7fd4",
+    "text": "#eae6f2",
+    "textDim": "#a49bbd",
+    "paper": "#f6f2f8",
+    "danger": "#ff6b8a"
+  },
+  "roles": {
+    "primary": {
+      "name": "primary",
+      "hex": "#f08cae"
+    },
+    "secondary": {
+      "name": "secondary",
+      "hex": "#8f7fd4"
+    },
+    "tertiary": {
+      "name": "tertiary",
+      "hex": "#bdfafb"
+    },
+    "quaternary": {
+      "name": "quaternary",
+      "hex": "#e8c87a"
+    },
+    "highlight": {
+      "name": "highlight",
+      "hex": "#ffd9e6"
+    }
+  },
+  "swatches": [
+    "#f08cae",
+    "#8f7fd4",
+    "#bdfafb",
+    "#e8c87a"
+  ],
+  "design": {
+    "topEdge": "wings",
+    "hover": "single",
+    "buttonMotion": "pulse",
+    "logoMotion": "aura",
+    "edges": "bracket",
+    "type": "display",
+    "spin": "dual",
+    "tempo": "medium",
+    "rowMark": "frame",
+    "light": "glow",
+    "reveal": "slide",
+    "extras": [],
+    "focusFx": "underline",
+    "blockMark": "rail",
+    "surface": "slant"
+  },
+  "copy": {
+    "tabBase": "{{identity.glyphs.main}} 蕾米埃尔 · 虚狩",
+    "tabWorking": "片羽新生 ",
+    "emptyLine": "— 保持神秘感，是为了给下一场重逢预留余地 —",
+    "workingLabel": "PHASE_FLOW",
+    "dockGlyph": "❖",
+    "sendHint": "共犯 ⏎"
+  },
+  "confirmation": {
+    "version": 2,
+    "references": [
+      "qingxiao"
+    ],
+    "decisions": {
+      "fonts": {
+        "kind": "custom",
+        "note": "改为无衬线展示体（type: display），与冰皇的宋体、清宵的宋体都拉开",
+        "at": "2026-12-20T15:03:25.061Z"
+      },
+      "darkLock": {
+        "kind": "keep",
+        "note": "",
+        "at": "2026-12-20T15:03:25.155Z",
+        "against": "qingxiao"
+      },
+      "plate": {
+        "kind": "keep",
+        "note": "",
+        "at": "2026-12-20T15:03:25.211Z",
+        "against": "qingxiao"
+      },
+      "scrollbar": {
+        "kind": "custom",
+        "note": "粉紫渐变滑块，与主色副色呼应",
+        "at": "2026-12-20T15:03:25.278Z"
+      },
+      "focusRing": {
+        "kind": "custom",
+        "note": "粉色外环加流光内晕，像流明光晕扩散",
+        "at": "2026-12-20T15:03:25.340Z"
+      },
+      "topEdge": {
+        "kind": "custom",
+        "note": "光带从中线向两侧分开，像幕布拉开",
+        "at": "2026-12-20T15:07:07.977Z"
+      },
+      "headingGlow": {
+        "kind": "custom",
+        "note": "外发光加文字描边，边缘勾一道亮线，舞台灯牌感",
+        "at": "2026-12-20T15:07:08.048Z"
+      },
+      "logo": {
+        "kind": "custom",
+        "note": "呼吸加羽翼开合，左右两侧光晕交替涨落",
+        "at": "2026-12-20T15:07:08.098Z"
+      },
+      "sessionTint": {
+        "kind": "custom",
+        "note": "极淡的粉紫斜向渐变，像舞台侧光，alpha 控制在 0.03 以内",
+        "at": "2026-12-20T15:23:49.275Z"
+      },
+      "selectedRow": {
+        "kind": "custom",
+        "note": "整行描边加内发光，像被灯圈住",
+        "at": "2026-12-20T15:23:49.339Z"
+      },
+      "rowHover": {
+        "kind": "custom",
+        "note": "从左侧滑入的渐隐底，像有人从侧面拉开一道光",
+        "at": "2026-12-20T15:23:49.400Z"
+      },
+      "sidebarChrome": {
+        "kind": "custom",
+        "note": "图标换色，分组标题前后加 ❖ 装饰符",
+        "at": "2026-12-20T15:23:49.461Z"
+      },
+      "composer": {
+        "kind": "custom",
+        "note": "聚焦时底部一道流光扫过，像舞台脚灯",
+        "at": "2026-12-20T15:33:21.200Z"
+      },
+      "primaryButton": {
+        "kind": "custom",
+        "note": "粉到紫渐变底，悬停时渐变缓慢流动",
+        "at": "2026-12-20T15:33:21.266Z"
+      },
+      "workingHud": {
+        "kind": "custom",
+        "note": "双环反向旋转，内环顺时针外环逆时针，相位流",
+        "at": "2026-12-20T15:33:21.319Z"
+      },
+      "progressBar": {
+        "kind": "custom",
+        "note": "三段式错峰流动，三道光依次追尾",
+        "at": "2026-12-20T15:33:21.382Z"
+      },
+      "emptyLine": {
+        "kind": "custom",
+        "note": "文案两侧加 ❖ 与极细横线，像节目单条目",
+        "at": "2026-12-20T15:33:21.448Z"
+      },
+      "codeBlock": {
+        "kind": "custom",
+        "note": "左侧 3px 渐变竖条加极淡斜纹，像舞台侧幕",
+        "at": "2026-12-20T15:33:21.506Z"
+      },
+      "missionDock": {
+        "kind": "custom",
+        "note": "左线加两端渐隐加 ❖ 前缀",
+        "at": "2026-12-20T15:33:21.571Z"
+      },
+      "sendHint": {
+        "kind": "custom",
+        "note": "文案加极细下划线流动",
+        "at": "2026-12-20T15:33:21.634Z"
+      },
+      "notices": {
+        "kind": "custom",
+        "note": "左侧 3px 渐变竖条加 ❖ 前缀，与代码块、目标栏统一语言",
+        "at": "2026-12-20T15:38:02.172Z"
+      },
+      "errorAlert": {
+        "kind": "custom",
+        "note": "警示色细斜纹加左端 ❖ 标记",
+        "at": "2026-12-20T15:38:02.250Z"
+      },
+      "tabTitle": {
+        "kind": "custom",
+        "note": "改为 ❖ DSH · 蕾米埃尔，符号加间隔点",
+        "at": "2026-12-20T15:38:02.311Z"
+      }
+    },
+    "summaryApproved": true,
+    "approvedAt": "2026-12-21T01:20:59.715Z",
+    "structure": "{\"count\":23,\"keys\":[\"fonts\",\"darkLock\",\"inkPaper\",\"scrollbar\",\"focusRing\",\"swordLight\",\"headingGlow\",\"logoAura\",\"sessionJade\",\"selectedInk\",\"hoverBlade\",\"sidebarChrome\",\"composer\",\"primaryBreath\",\"workingHud\",\"qiBar\",\"emptyVerse\",\"codeScroll\",\"missionDock\",\"qiHint\",\"notices\",\"errorAlert\",\"tabTitle\"]}",
+    "pluginVersionAtApproval": "0.36.36",
+    "fingerprint": "{\"decisions\":[{\"against\":null,\"kind\":\"custom\",\"note\":\"左侧 3px 渐变竖条加极淡斜纹，像舞台侧幕\",\"slot\":\"codeBlock\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"聚焦时底部一道流光扫过，像舞台脚灯\",\"slot\":\"composer\"},{\"against\":\"qingxiao\",\"kind\":\"keep\",\"note\":\"\",\"slot\":\"darkLock\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"文案两侧加 ❖ 与极细横线，像节目单条目\",\"slot\":\"emptyLine\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"警示色细斜纹加左端 ❖ 标记\",\"slot\":\"errorAlert\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"粉色外环加流光内晕，像流明光晕扩散\",\"slot\":\"focusRing\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"改为无衬线展示体（type: display），与冰皇的宋体、清宵的宋体都拉开\",\"slot\":\"fonts\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"外发光加文字描边，边缘勾一道亮线，舞台灯牌感\",\"slot\":\"headingGlow\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"呼吸加羽翼开合，左右两侧光晕交替涨落\",\"slot\":\"logo\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"左线加两端渐隐加 ❖ 前缀\",\"slot\":\"missionDock\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"左侧 3px 渐变竖条加 ❖ 前缀，与代码块、目标栏统一语言\",\"slot\":\"notices\"},{\"against\":\"qingxiao\",\"kind\":\"keep\",\"note\":\"\",\"slot\":\"plate\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"粉到紫渐变底，悬停时渐变缓慢流动\",\"slot\":\"primaryButton\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"三段式错峰流动，三道光依次追尾\",\"slot\":\"progressBar\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"从左侧滑入的渐隐底，像有人从侧面拉开一道光\",\"slot\":\"rowHover\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"粉紫渐变滑块，与主色副色呼应\",\"slot\":\"scrollbar\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"整行描边加内发光，像被灯圈住\",\"slot\":\"selectedRow\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"文案加极细下划线流动\",\"slot\":\"sendHint\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"极淡的粉紫斜向渐变，像舞台侧光，alpha 控制在 0.03 以内\",\"slot\":\"sessionTint\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"图标换色，分组标题前后加 ❖ 装饰符\",\"slot\":\"sidebarChrome\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"改为 ❖ DSH · 蕾米埃尔，符号加间隔点\",\"slot\":\"tabTitle\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"光带从中线向两侧分开，像幕布拉开\",\"slot\":\"topEdge\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"双环反向旋转，内环顺时针外环逆时针，相位流\",\"slot\":\"workingHud\"}],\"design\":{\"blockMark\":\"rail\",\"buttonMotion\":\"pulse\",\"edges\":\"bracket\",\"extras\":[],\"focusFx\":\"underline\",\"hover\":\"single\",\"light\":\"glow\",\"logoMotion\":\"aura\",\"reveal\":\"slide\",\"rowMark\":\"frame\",\"spin\":\"dual\",\"surface\":\"slant\",\"tempo\":\"medium\",\"topEdge\":\"curtain\",\"type\":\"display\"},\"enabled\":{\"codeBlock\":true,\"composer\":true,\"darkLock\":true,\"emptyLine\":true,\"errorAlert\":true,\"focusRing\":true,\"fonts\":true,\"headingGlow\":true,\"logo\":true,\"missionDock\":true,\"notices\":true,\"plate\":true,\"primaryButton\":true,\"progressBar\":true,\"rowHover\":true,\"scrollbar\":true,\"selectedRow\":true,\"sendHint\":true,\"sessionTint\":true,\"sidebarChrome\":true,\"tabTitle\":true,\"topEdge\":true,\"workingHud\":true},\"keys\":{\"codeBlock\":\"codeBlock\",\"composer\":\"composer\",\"darkLock\":\"darkLock\",\"emptyLine\":\"emptyLine\",\"errorAlert\":\"errorAlert\",\"focusRing\":\"focusRing\",\"fonts\":\"fonts\",\"headingGlow\":\"headingGlow\",\"logo\":\"logo\",\"missionDock\":\"missionDock\",\"notices\":\"notices\",\"plate\":\"plate\",\"primaryButton\":\"primaryButton\",\"progressBar\":\"progressBar\",\"rowHover\":\"rowHover\",\"scrollbar\":\"scrollbar\",\"selectedRow\":\"selectedRow\",\"sendHint\":\"sendHint\",\"sessionTint\":\"sessionTint\",\"sidebarChrome\":\"sidebarChrome\",\"tabTitle\":\"tabTitle\",\"topEdge\":\"topEdge\",\"workingHud\":\"workingHud\"}}"
+  },
+  "identity": {
+    "glyphs": {
+      "main": "❖"
+    },
+    "motif": "wings"
+  }
+}

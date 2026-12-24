@@ -1,0 +1,304 @@
+{
+  "_note": "青丘氏（《诛仙世界》S5 赛季「雾隐长生」新门派 · 妖族狐族 · 翎/狐双形态）。艳红、狐火橙金、雪白、青绿与山野深褐。 快速制作模式自动选定配色、设计轴与文案。",
+  "id": "qingqiu",
+  "name": "青丘",
+  "en": "QINGQIU",
+  "tagline": "狐火照山野 · 知恩必报",
+  "prefix": "qq",
+  "palette": {
+    "ink": "#17100d",
+    "accent": "#ff8a3d",
+    "accent3": "#7fd4a6",
+    "text": "#f8eee2",
+    "textDim": "#bda391",
+    "paper": "#fff8ef",
+    "danger": "#e04a5a"
+  },
+  "displayWeight": 600,
+  "roles": {
+    "primary": {
+      "name": "primary",
+      "hex": "#ff8a3d"
+    },
+    "secondary": {
+      "name": "secondary",
+      "hex": "#7fd4a6"
+    },
+    "tertiary": {
+      "name": "tertiary",
+      "hex": "#f5d06f"
+    },
+    "quaternary": {
+      "name": "quaternary",
+      "hex": "#e0483c"
+    },
+    "highlight": {
+      "name": "highlight",
+      "hex": "#fff6e4"
+    }
+  },
+  "swatches": [
+    "#ff8a3d",
+    "#7fd4a6",
+    "#f5d06f",
+    "#e0483c"
+  ],
+  "design": {
+    "topEdge": "thread",
+    "hover": "loop",
+    "buttonMotion": "pulse",
+    "logoMotion": "foxfire",
+    "edges": "rule",
+    "type": "kaiti",
+    "spin": "petal",
+    "tempo": "dawn",
+    "rowMark": "rise",
+    "light": "glow",
+    "reveal": "blush",
+    "focusFx": "trail",
+    "blockMark": "spine",
+    "surface": "moon",
+    "extras": [
+      "cloud",
+      "crack"
+    ]
+  },
+  "surfaceGlow": 0.14,
+  "labels": {
+    "fonts": {
+      "label": "古卷楷体",
+      "en": "SCROLL KAITI"
+    },
+    "darkLock": {
+      "label": "锁定月夜",
+      "en": "LOCK INK DARK"
+    },
+    "scrollbar": {
+      "label": "狐尾滚动条",
+      "en": "FOXTAIL SCROLLBAR"
+    },
+    "plate": {
+      "label": "山野底板",
+      "en": "MOUNTAIN PLATE"
+    },
+    "focusRing": {
+      "label": "流光焦点晕",
+      "en": "TRAIL FOCUS"
+    },
+    "topEdge": {
+      "label": "狐火游丝",
+      "en": "FOXFIRE THREAD"
+    },
+    "headingGlow": {
+      "label": "狐火标题光",
+      "en": "FOXFIRE GLOW"
+    },
+    "logo": {
+      "label": "狐火吐息",
+      "en": "FOXFIRE BREATH"
+    },
+    "sessionTint": {
+      "label": "月下狐行",
+      "en": "MOONLIT ROWS"
+    },
+    "selectedRow": {
+      "label": "狐火升腾",
+      "en": "FOXFIRE RISE"
+    },
+    "rowHover": {
+      "label": "狐火叠燃",
+      "en": "FOXFIRE BLOOM"
+    },
+    "sidebarChrome": {
+      "label": "青丘侧栏",
+      "en": "QINGQIU CHROME"
+    },
+    "composer": {
+      "label": "引灵输入框",
+      "en": "SPIRIT COMPOSER"
+    },
+    "primaryButton": {
+      "label": "狐火明灭",
+      "en": "FOXFIRE PULSE"
+    },
+    "workingHud": {
+      "label": "灵火双瓣 HUD",
+      "en": "DUAL-PETAL HUD"
+    },
+    "progressBar": {
+      "label": "灵火进度条",
+      "en": "SPIRIT BAR"
+    },
+    "emptyLine": {
+      "label": "空状态诗句",
+      "en": "EMPTY LINE"
+    },
+    "codeBlock": {
+      "label": "狐纹代码块",
+      "en": "CODE BLOCK"
+    },
+    "missionDock": {
+      "label": "青丘目标栏",
+      "en": "MISSION DOCK"
+    },
+    "sendHint": {
+      "label": "引弓提示",
+      "en": "SEND HINT"
+    },
+    "notices": {
+      "label": "山灵通知",
+      "en": "SPIRIT NOTICES"
+    },
+    "errorAlert": {
+      "label": "妖灵告警",
+      "en": "SPIRIT ALERT"
+    },
+    "tabTitle": {
+      "label": "青丘标题",
+      "en": "QINGQIU TITLE"
+    }
+  },
+  "copy": {
+    "tabBase": "{{identity.glyphs.main}} 青丘 · 狐火照野",
+    "tabWorking": "蓄焰中 ",
+    "emptyLine": "— 狐有报恩之心 —",
+    "workingLabel": "燃火中",
+    "dockGlyph": "❁",
+    "sendHint": "引弓 ⏎",
+    "tabGlyphs": "狐火灵桃山野",
+    "tabGlyphDelay": 10000
+  },
+  "identity": {
+    "glyphs": {
+      "main": "❁"
+    },
+    "motif": "fox"
+  },
+  "confirmation": {
+    "version": 2,
+    "references": [],
+    "decisions": {
+      "fonts": {
+        "kind": "original",
+        "note": "标题、分组名与 Logo 换成本地楷体（KaiTi / STKaiti / Kaiti SC）。不联网、不加载字体文件；缺字体时回退衬线。",
+        "at": "2026-12-23T14:51:15.694Z"
+      },
+      "darkLock": {
+        "kind": "original",
+        "note": "写死 color-scheme: dark 并回写 data-ds-dark-theme。这套风格是深色调，浅色模式下对比会偏低，所以默认锁定。",
+        "at": "2026-12-23T14:51:15.767Z"
+      },
+      "plate": {
+        "kind": "original",
+        "note": "在应用根节点铺一层底色，让文字对比更足。用动态壁纸时关掉它，壁纸就能透出来——这层底会盖在壁纸之上，关掉比调低不透明度更彻底。",
+        "at": "2026-12-23T14:51:15.843Z"
+      },
+      "scrollbar": {
+        "kind": "original",
+        "note": "半透明滚动条、文本选区、复选框与单选框的强调色。作用域限定在应用外框，不碰全局。",
+        "at": "2026-12-23T14:51:15.926Z"
+      },
+      "focusRing": {
+        "kind": "original",
+        "note": "键盘导航时，焦点元素外圈 1px 金细环，外晕在 金→象牙白→青 之间 2.4 秒缓呼吸。校验失败的控件仍归宿主。",
+        "at": "2026-12-23T14:51:16.003Z"
+      },
+      "topEdge": {
+        "kind": "original",
+        "note": "只画在应用外框顶部：一条青白剑丝自左向右划过，尾端拖着渐隐余光，约 3 秒一趟。另在对话区顶部浮着一层缓慢漂移的流云淡光。",
+        "at": "2026-12-23T14:51:16.078Z"
+      },
+      "headingGlow": {
+        "kind": "original",
+        "note": "一级与二级标题的双层文字辉光。",
+        "at": "2026-12-23T14:51:16.150Z"
+      },
+      "logo": {
+        "kind": "diff",
+        "note": "狐火吐息：侧栏 Logo 像狐火一样双拍明灭，尾焰随光轻轻上浮。",
+        "at": "2026-12-23T14:51:16.222Z"
+      },
+      "sessionTint": {
+        "kind": "original",
+        "note": "会话行底色顶部一抹柔白月光、向下过渡到深青；左侧 2px 竖线按位置循环四种角色色，带一层同色光晕。与语义无关，置顶或分组后会跳色。",
+        "at": "2026-12-23T14:51:16.293Z"
+      },
+      "selectedRow": {
+        "kind": "original",
+        "note": "选中会话行：底边一道金色亮线，金晕从底部向上溢出；行标题一并着色。",
+        "at": "2026-12-23T14:51:16.373Z"
+      },
+      "rowHover": {
+        "kind": "original",
+        "note": "悬停未选中的会话行时，行底先浮起一层青色，紧接着一层金色从下方叠上来，像天光由暗转明。",
+        "at": "2026-12-23T14:51:16.492Z"
+      },
+      "sidebarChrome": {
+        "kind": "original",
+        "note": "侧栏外框本身：右缘一道内阴影作分隔，底部区域上方压一条细线，栏内图标与 Logo 一并着色。",
+        "at": "2026-12-23T14:51:16.616Z"
+      },
+      "composer": {
+        "kind": "original",
+        "note": "输入框透明底加角色色光标；聚焦时 1px 描边与外晕。",
+        "at": "2026-12-23T14:51:16.781Z"
+      },
+      "primaryButton": {
+        "kind": "original",
+        "note": "主按钮改成角色色底配深色字，并做一次双色脉冲：内圈实心环，外圈柔光。",
+        "at": "2026-12-23T14:51:16.924Z"
+      },
+      "workingHud": {
+        "kind": "diff",
+        "note": "灵火双瓣：生成态圆点换成两瓣交替明灭、向内合拢的灵火，并追加等宽状态标签。",
+        "at": "2026-12-23T14:51:17.036Z"
+      },
+      "progressBar": {
+        "kind": "original",
+        "note": "生成时在输入框上方加一条 108×2px 的双色流光。",
+        "at": "2026-12-23T14:51:17.116Z"
+      },
+      "emptyLine": {
+        "kind": "original",
+        "note": "空状态下那行界面文案。",
+        "at": "2026-12-23T14:51:17.195Z"
+      },
+      "codeBlock": {
+        "kind": "original",
+        "note": "代码块加左侧边线、行内代码角色色、引用块次级色边。",
+        "at": "2026-12-23T14:51:17.270Z"
+      },
+      "missionDock": {
+        "kind": "original",
+        "note": "目标栏左边线加渐变底、菱形前缀与放大的字距。",
+        "at": "2026-12-23T14:51:17.350Z"
+      },
+      "sendHint": {
+        "kind": "original",
+        "note": "悬停发送键时，按钮左侧浮出提示小牌，牌面里有一道光自左掠向右侧。元素沿用同一条渐变，不新增任何节点。",
+        "at": "2026-12-23T14:51:17.429Z"
+      },
+      "notices": {
+        "kind": "original",
+        "note": "通知与 Toast 换角色色边与渐变底，并从左侧滑入。",
+        "at": "2026-12-23T14:51:17.501Z"
+      },
+      "errorAlert": {
+        "kind": "original",
+        "note": "错误通知改赤边赤纹，与普通通知一眼分得开。",
+        "at": "2026-12-23T14:51:17.580Z"
+      },
+      "tabTitle": {
+        "kind": "original",
+        "note": "接管浏览器标签页的标题文字，并在生成中自动加状态前缀。",
+        "at": "2026-12-23T14:51:17.652Z"
+      }
+    },
+    "summaryApproved": true,
+    "approvedAt": "2026-12-23T14:51:45.212Z",
+    "structure": "{\"count\":23,\"keys\":[\"fonts\",\"darkLock\",\"plate\",\"scrollbar\",\"focusRing\",\"topEdge\",\"headingGlow\",\"logo\",\"sessionTint\",\"selectedRow\",\"rowHover\",\"sidebarChrome\",\"composer\",\"primaryButton\",\"workingHud\",\"progressBar\",\"emptyLine\",\"codeBlock\",\"missionDock\",\"sendHint\",\"notices\",\"errorAlert\",\"tabTitle\"]}",
+    "pluginVersionAtApproval": "0.37.1",
+    "freeCreation": true,
+    "fingerprint": "{\"decisions\":[{\"against\":null,\"kind\":\"original\",\"note\":\"代码块加左侧边线、行内代码角色色、引用块次级色边。\",\"slot\":\"codeBlock\"},{\"against\":null,\"kind\":\"original\",\"note\":\"输入框透明底加角色色光标；聚焦时 1px 描边与外晕。\",\"slot\":\"composer\"},{\"against\":null,\"kind\":\"original\",\"note\":\"写死 color-scheme: dark 并回写 data-ds-dark-theme。这套风格是深色调，浅色模式下对比会偏低，所以默认锁定。\",\"slot\":\"darkLock\"},{\"against\":null,\"kind\":\"original\",\"note\":\"空状态下那行界面文案。\",\"slot\":\"emptyLine\"},{\"against\":null,\"kind\":\"original\",\"note\":\"错误通知改赤边赤纹，与普通通知一眼分得开。\",\"slot\":\"errorAlert\"},{\"against\":null,\"kind\":\"original\",\"note\":\"键盘导航时，焦点元素外圈 1px 金细环，外晕在 金→象牙白→青 之间 2.4 秒缓呼吸。校验失败的控件仍归宿主。\",\"slot\":\"focusRing\"},{\"against\":null,\"kind\":\"original\",\"note\":\"标题、分组名与 Logo 换成本地楷体（KaiTi / STKaiti / Kaiti SC）。不联网、不加载字体文件；缺字体时回退衬线。\",\"slot\":\"fonts\"},{\"against\":null,\"kind\":\"original\",\"note\":\"一级与二级标题的双层文字辉光。\",\"slot\":\"headingGlow\"},{\"against\":null,\"kind\":\"diff\",\"note\":\"狐火吐息：侧栏 Logo 像狐火一样双拍明灭，尾焰随光轻轻上浮。\",\"slot\":\"logo\"},{\"against\":null,\"kind\":\"original\",\"note\":\"目标栏左边线加渐变底、菱形前缀与放大的字距。\",\"slot\":\"missionDock\"},{\"against\":null,\"kind\":\"original\",\"note\":\"通知与 Toast 换角色色边与渐变底，并从左侧滑入。\",\"slot\":\"notices\"},{\"against\":null,\"kind\":\"original\",\"note\":\"在应用根节点铺一层底色，让文字对比更足。用动态壁纸时关掉它，壁纸就能透出来——这层底会盖在壁纸之上，关掉比调低不透明度更彻底。\",\"slot\":\"plate\"},{\"against\":null,\"kind\":\"original\",\"note\":\"主按钮改成角色色底配深色字，并做一次双色脉冲：内圈实心环，外圈柔光。\",\"slot\":\"primaryButton\"},{\"against\":null,\"kind\":\"original\",\"note\":\"生成时在输入框上方加一条 108×2px 的双色流光。\",\"slot\":\"progressBar\"},{\"against\":null,\"kind\":\"original\",\"note\":\"悬停未选中的会话行时，行底先浮起一层青色，紧接着一层金色从下方叠上来，像天光由暗转明。\",\"slot\":\"rowHover\"},{\"against\":null,\"kind\":\"original\",\"note\":\"半透明滚动条、文本选区、复选框与单选框的强调色。作用域限定在应用外框，不碰全局。\",\"slot\":\"scrollbar\"},{\"against\":null,\"kind\":\"original\",\"note\":\"选中会话行：底边一道金色亮线，金晕从底部向上溢出；行标题一并着色。\",\"slot\":\"selectedRow\"},{\"against\":null,\"kind\":\"original\",\"note\":\"悬停发送键时，按钮左侧浮出提示小牌，牌面里有一道光自左掠向右侧。元素沿用同一条渐变，不新增任何节点。\",\"slot\":\"sendHint\"},{\"against\":null,\"kind\":\"original\",\"note\":\"会话行底色顶部一抹柔白月光、向下过渡到深青；左侧 2px 竖线按位置循环四种角色色，带一层同色光晕。与语义无关，置顶或分组后会跳色。\",\"slot\":\"sessionTint\"},{\"against\":null,\"kind\":\"original\",\"note\":\"侧栏外框本身：右缘一道内阴影作分隔，底部区域上方压一条细线，栏内图标与 Logo 一并着色。\",\"slot\":\"sidebarChrome\"},{\"against\":null,\"kind\":\"original\",\"note\":\"接管浏览器标签页的标题文字，并在生成中自动加状态前缀。\",\"slot\":\"tabTitle\"},{\"against\":null,\"kind\":\"original\",\"note\":\"只画在应用外框顶部：一条青白剑丝自左向右划过，尾端拖着渐隐余光，约 3 秒一趟。另在对话区顶部浮着一层缓慢漂移的流云淡光。\",\"slot\":\"topEdge\"},{\"against\":null,\"kind\":\"diff\",\"note\":\"灵火双瓣：生成态圆点换成两瓣交替明灭、向内合拢的灵火，并追加等宽状态标签。\",\"slot\":\"workingHud\"}],\"design\":{\"blockMark\":\"spine\",\"buttonMotion\":\"pulse\",\"edges\":\"rule\",\"extras\":[\"cloud\",\"crack\"],\"focusFx\":\"trail\",\"hover\":\"loop\",\"light\":\"glow\",\"logoMotion\":\"foxfire\",\"reveal\":\"blush\",\"rowMark\":\"rise\",\"spin\":\"petal\",\"surface\":\"moon\",\"tempo\":\"dawn\",\"topEdge\":\"thread\",\"type\":\"kaiti\"},\"enabled\":{\"codeBlock\":true,\"composer\":true,\"darkLock\":true,\"emptyLine\":true,\"errorAlert\":true,\"focusRing\":true,\"fonts\":true,\"headingGlow\":true,\"logo\":true,\"missionDock\":true,\"notices\":true,\"plate\":true,\"primaryButton\":true,\"progressBar\":true,\"rowHover\":true,\"scrollbar\":true,\"selectedRow\":true,\"sendHint\":true,\"sessionTint\":true,\"sidebarChrome\":true,\"tabTitle\":true,\"topEdge\":true,\"workingHud\":true},\"keys\":{\"codeBlock\":\"codeBlock\",\"composer\":\"composer\",\"darkLock\":\"darkLock\",\"emptyLine\":\"emptyLine\",\"errorAlert\":\"errorAlert\",\"focusRing\":\"focusRing\",\"fonts\":\"fonts\",\"headingGlow\":\"headingGlow\",\"logo\":\"logo\",\"missionDock\":\"missionDock\",\"notices\":\"notices\",\"plate\":\"plate\",\"primaryButton\":\"primaryButton\",\"progressBar\":\"progressBar\",\"rowHover\":\"rowHover\",\"scrollbar\":\"scrollbar\",\"selectedRow\":\"selectedRow\",\"sendHint\":\"sendHint\",\"sessionTint\":\"sessionTint\",\"sidebarChrome\":\"sidebarChrome\",\"tabTitle\":\"tabTitle\",\"topEdge\":\"topEdge\",\"workingHud\":\"workingHud\"}}"
+  }
+}

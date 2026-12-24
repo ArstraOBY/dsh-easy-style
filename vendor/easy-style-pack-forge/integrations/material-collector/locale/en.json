@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Material collector",
+    "description": "Collects and curates game/animation asset packs. First configure this machine's material root directory (required before use); includes official-first sourcing, quotas, dedupe, source-aware naming, cleanup flow and delivery checks.",
+    "detail": "README.md"
+  }
+}

@@ -1074,10 +1074,20 @@ async function main() {
 		const packExpectations = [
 			["client.qingxiao.js", "运功中 "],
 			["client.cyberpunk.js", "▶ NC-JOB // "],
-			["client.frostcrown.js", "加护中 // "],
+			["client.frostcrown.js", "加护中 "],
 			["client.remielle.js", "片羽新生 "],
 			["client.zhenhong.js", "威慑凝视 "],
-			["client.wanzhou.js", "破晓中 "]
+			["client.wanzhou.js", "破晓中 "],
+	["client.yermu.js", "接线中 "],
+	["client.mingyin.js", "华彩连段 "],
+	["client.canhong.js", "惑心谲影 "],
+	["client.qingqiu.js", "蓄焰中 "],
+	["client.cartethyia.js", "风潮轻舞 "],
+	["client.aemeath.js", "小小奇迹 "],
+	["client.suikai.js", "充能中 "],
+	["client.hanli.js", "催熟中 "],
+	["client.nangong.js", "月华流转 "],
+	["client.xuangu.js", "炼魂中 "],
 		];
 		for (const [file, prefix] of packExpectations) {
 			const src = readFileSync(join(LIB, file), "utf8");
@@ -1094,6 +1104,50 @@ async function main() {
 			HUB_SRC.includes('key: "pack-" + activePackId')
 				&& HUB_SRC.includes('key: packId + ":" + spec.key')
 				&& HUB_SRC.includes('input.value = spec.def'));
+	}
+
+	// ── pack title ownership survives host session switches ──
+	{
+		const titleRules = hub.__test__;
+		const expectedTitle = "☾⸸ 清宵 · 尘外客";
+		check("the active pack title is applied on mount",
+			document.title === expectedTitle && titleRules.__expectedPackTitle("qingxiao") === expectedTitle,
+			"document.title=" + document.title + " expected=" + expectedTitle);
+		const savedTitle = document.title;
+		document.title = "另一个会话 — DeepSeek Harness";
+		titleRules.__titleGuardCheck();
+		check("a host session-title rewrite is repaired by the style pack title",
+			document.title === expectedTitle,
+			"document.title=" + document.title);
+		document.title = savedTitle;
+		check("the hub installs a title guard for the active pack",
+			HUB_SRC.includes("push(startTitleGuard())")
+				&& HUB_SRC.includes("function startTitleGuard()")
+				&& HUB_SRC.includes("observer.observe(document.head, { childList: true, subtree: true, characterData: true })")
+				&& HUB_SRC.includes("const TITLE_GUARD_MS = 220")
+				&& HUB_SRC.includes("function repaintPackTitleIfHostChanged()"));
+	}
+	{
+		const legacyAt = HUB_SRC.indexOf("const PACK_FIELD_LEGACY = {");
+		const legacyEnd = HUB_SRC.indexOf("};", legacyAt);
+		const legacy = legacyAt === -1 || legacyEnd === -1 ? "" : HUB_SRC.slice(legacyAt, legacyEnd);
+		const oldDefaults = ["◆ 清宵 · DSH", "DSH // 尘外客", "DSH // 至冬", "❄ 冰之女皇 · DSH",
+			"❖ 蕾米埃尔 · DSH", "❖ DSH · 蕾米埃尔", "✦ 真红 · DSH", "✦ DSH · 真红", "生成中 // ", "龙炎中 // "];
+		check("legacy title defaults cover older pack releases",
+			oldDefaults.every((text) => legacy.includes(JSON.stringify(text))),
+			oldDefaults.filter((text) => !legacy.includes(JSON.stringify(text))).join(", "));
+	}
+	{
+		const installed = readdirSync(LIB).filter((name) => /^client\.[a-z0-9-]+\.js$/.test(name) && name !== "client.wallpaper.js");
+		const mismatches = [];
+		for (const file of installed) {
+			const src = readFileSync(join(LIB, file), "utf8");
+			const def = /key: "tabTitleText"[\s\S]{0,260}?def: "([^"]*)"/.exec(src);
+			const base = /const TITLE_BASE = "([^"]*)"/.exec(src);
+			if (def === null || base === null || def[1] !== base[1]) mismatches.push(file);
+		}
+		check("every installed pack's title fallback matches its field default",
+			mismatches.length === 0, mismatches.join(", "));
 	}
 
 	// ── guard semantics: every gated rule is fully scoped AND fully gated ──
@@ -1224,7 +1278,7 @@ async function main() {
 	// ── style packs ignore prefers-reduced-motion ──
 	// User decision: applying a style pack shows every effect in every motion
 	// preference state. No pack may ship a reduced-motion degradation block.
-	for (const [name, file] of [["清宵", "client.qingxiao.js"], ["赛博朋克", "client.cyberpunk.js"], ["冰皇", "client.frostcrown.js"], ["蕾米埃尔", "client.remielle.js"], ["真红", "client.zhenhong.js"], ["挽昼", "client.wanzhou.js"]]) {
+	for (const [name, file] of [["清宵", "client.qingxiao.js"], ["赛博朋克", "client.cyberpunk.js"], ["冰皇", "client.frostcrown.js"], ["蕾米埃尔", "client.remielle.js"], ["真红", "client.zhenhong.js"], ["挽昼", "client.wanzhou.js"], ["曳尔沐", "client.yermu.js"], ["明音", "client.mingyin.js"], ["残虹", "client.canhong.js"], ["青丘", "client.qingqiu.js"], ["卡提希娅", "client.cartethyia.js"], ["爱弥斯", "client.aemeath.js"], ["隧铠", "client.suikai.js"], ["韩立", "client.hanli.js"], ["南宫婉", "client.nangong.js"], ["玄骨上人", "client.xuangu.js"]]) {
 		const src = readFileSync(join(ROOT, "lib", file), "utf8");
 		check(name + " ignores prefers-reduced-motion", !src.includes("prefers-reduced-motion"));
 	}
@@ -1563,7 +1617,7 @@ async function main() {
 		check("no preset buttons rendered", !flat.includes("easy-set-preset"));
 
 		// ── the guide bar ──
-		// Five tabs, in the order the user asked for. Each one is a real WAI-ARIA
+		// Six tabs, in the order the user asked for. Each one is a real WAI-ARIA
 		// tab: it owns an id, its panel points back at it, and only the selected
 		// tab is in the tab order so Tab leaves the strip in one press.
 		{
@@ -1585,14 +1639,14 @@ async function main() {
 				if (typeof n.type === "function") walkTabs(n.type(n.props || {}));
 			};
 			walkTabs(tree);
-			check("the guide bar declares five tabs", labels.length === 5, JSON.stringify(labels));
-			check("the guide bar order is 全局设置 / 风格包 / 壁纸 / 播放 / 个性化",
-				labels.join(",") === "全局设置,风格包,壁纸,播放,个性化", labels.join(","));
+			check("the guide bar declares six tabs", labels.length === 6, JSON.stringify(labels));
+			check("the guide bar order is 全局设置 / 风格包 / 创作 / 壁纸 / 播放 / 个性化",
+				labels.join(",") === "全局设置,风格包,创作,壁纸,播放,个性化", labels.join(","));
 			check("the tab strip renders", flat.includes("easy-tabs"));
 			check("exactly one tab is selected", (flat.match(/\bis-on\b/g) || []).length >= 1);
 			// ── WAI-ARIA tabs ──
 			check("every tab button carries its own id",
-				tabs.length === 5 && tabs.every((p) => typeof p.id === "string" && p.id.startsWith("easy-tab-")),
+				tabs.length === 6 && tabs.every((p) => typeof p.id === "string" && p.id.startsWith("easy-tab-")),
 				JSON.stringify(tabs.map((p) => p.id)));
 			check("every tab points at a panel through aria-controls",
 				tabs.every((p) => typeof p["aria-controls"] === "string" && p["aria-controls"].startsWith("easy-panel-")));
@@ -1671,15 +1725,15 @@ async function main() {
 				focusRule !== null && focusRule[0].includes("outline-offset: 2px"));
 		}
 
-		// ── the console says five tabs, and says it everywhere ──
+		// ── the console says six tabs, and says it everywhere ──
 		{
-			check("the console never says four tabs",
-				!HUB_SRC.includes("四个分页签"),
+			check("the console never says four or five tabs",
+				!HUB_SRC.includes("四个分页签") && !HUB_SRC.includes("五个分页签"),
 				((/[^\n]*四个分页签[^\n]*/.exec(HUB_SRC) || [""])[0]).trim().slice(0, 120));
-			check("the subtitle describes what the five tabs hold",
-				HUB_SRC.includes("五个分页签分开管理风格、壁纸、播放与个性化"));
-			check("the reset confirmation counts five tabs",
-				HUB_SRC.includes("已全部重置：五个分页签回到默认"));
+			check("the subtitle describes what the six tabs hold",
+				HUB_SRC.includes("六个分页签分开管理全局、风格包、创作、壁纸、播放与个性化"));
+			check("the reset confirmation counts six tabs",
+				HUB_SRC.includes("已全部重置：六个分页签回到默认"));
 		}
 
 		// ── the footer talks to the user, not to the developer ──
@@ -3100,7 +3154,7 @@ async function main() {
 	{
 		const inventoryPath = join(ROOT, "scripts", "cjk-inventory.json");
 		// Every shipped bundle, so a new pack cannot arrive unscrutinised.
-		const BUNDLES = ["lib/client.js", "lib/client.qingxiao.js", "lib/client.cyberpunk.js", "lib/client.frostcrown.js", "lib/client.remielle.js", "lib/client.zhenhong.js", "lib/client.wanzhou.js"];
+		const BUNDLES = ["lib/client.js", "lib/client.qingxiao.js", "lib/client.cyberpunk.js", "lib/client.frostcrown.js", "lib/client.remielle.js", "lib/client.zhenhong.js", "lib/client.wanzhou.js", "lib/client.yermu.js", "lib/client.mingyin.js", "lib/client.canhong.js", "lib/client.qingqiu.js", "lib/client.cartethyia.js", "lib/client.aemeath.js", "lib/client.suikai.js", "lib/client.hanli.js", "lib/client.nangong.js", "lib/client.xuangu.js"];
 		let inventory = null;
 		try { inventory = JSON.parse(readFileSync(inventoryPath, "utf8")); } catch (error) { inventory = null; }
 		check("the CJK inventory is readable", inventory !== null && typeof inventory.chars === "string");
@@ -3536,7 +3590,7 @@ check("all packs scope primaryButton to the composer send button",
 		const broad = /g\("primaryButton", "\[class\*='_primary'\]"\)/;
 		return [["清宵", "client.qingxiao.js"], ["赛博朋克", "client.cyberpunk.js"],
 			["冰皇", "client.frostcrown.js"], ["蕾米埃尔", "client.remielle.js"],
-			["真红", "client.zhenhong.js"], ["挽昼", "client.wanzhou.js"]].every(([name, file]) => {
+			["真红", "client.zhenhong.js"], ["挽昼", "client.wanzhou.js"], ["曳尔沐", "client.yermu.js"], ["明音", "client.mingyin.js"], ["残虹", "client.canhong.js"], ["青丘", "client.qingqiu.js"], ["卡提希娅", "client.cartethyia.js"], ["爱弥斯", "client.aemeath.js"], ["隧铠", "client.suikai.js"], ["韩立", "client.hanli.js"], ["南宫婉", "client.nangong.js"], ["玄骨上人", "client.xuangu.js"]].every(([name, file]) => {
 			const src = readFileSync(join(ROOT, "lib", file), "utf8");
 			return scoped.test(src) && !broad.test(src);
 		});

@@ -1,0 +1,330 @@
+{
+  "_note": "卡提希娅（《鸣潮》2.4 限定五星共鸣者 · 气动/迅刀 · 昔日圣女芙露德莉斯）。金发蓝瞳、月桂花环、风潮与麦浪。 快速制作模式自动选定配色、设计轴与文案。",
+  "id": "cartethyia",
+  "name": "卡提希娅",
+  "en": "CARTETHYIA",
+  "tagline": "逆潮而行 · 流浪骑士",
+  "prefix": "ct",
+  "palette": {
+    "ink": "#101a19",
+    "accent": "#8fd7a8",
+    "accent3": "#8fb8ff",
+    "text": "#e9f5ef",
+    "textDim": "#93aaa5",
+    "paper": "#f4fbf6",
+    "danger": "#ff7a7a"
+  },
+  "displayWeight": 600,
+  "roles": {
+    "primary": {
+      "name": "primary",
+      "hex": "#8fd7a8"
+    },
+    "secondary": {
+      "name": "secondary",
+      "hex": "#8fb8ff"
+    },
+    "tertiary": {
+      "name": "tertiary",
+      "hex": "#f2cf7a"
+    },
+    "quaternary": {
+      "name": "quaternary",
+      "hex": "#d9b8ff"
+    },
+    "highlight": {
+      "name": "highlight",
+      "hex": "#ffffff"
+    }
+  },
+  "swatches": [
+    "#8fd7a8",
+    "#8fb8ff",
+    "#f2cf7a",
+    "#d9b8ff"
+  ],
+  "design": {
+    "topEdge": "wings",
+    "hover": "loop",
+    "buttonMotion": "blade",
+    "logoMotion": "sheen",
+    "edges": "horizon",
+    "type": "serif",
+    "spin": "dual",
+    "tempo": "medium",
+    "rowMark": "rise",
+    "light": "frost",
+    "reveal": "sweep",
+    "focusFx": "halo",
+    "blockMark": "diagonal",
+    "surface": "twilight",
+    "extras": [
+      "lattice",
+      "cloud"
+    ]
+  },
+  "surfaceGlow": 0.14,
+  "labels": {
+    "fonts": {
+      "label": "骑士衬线",
+      "en": "KNIGHT SERIF"
+    },
+    "darkLock": {
+      "label": "锁定暮色",
+      "en": "LOCK INK DARK"
+    },
+    "scrollbar": {
+      "label": "潮线滚动条",
+      "en": "TIDE SCROLLBAR"
+    },
+    "plate": {
+      "label": "潮汐底板",
+      "en": "TIDE PLATE"
+    },
+    "focusRing": {
+      "label": "风环焦点",
+      "en": "HALO FOCUS"
+    },
+    "topEdge": {
+      "label": "风翼光带",
+      "en": "WIND WINGS"
+    },
+    "headingGlow": {
+      "label": "风潮标题光",
+      "en": "WIND GLOW"
+    },
+    "logo": {
+      "label": "风辉 Logo",
+      "en": "WIND SHEEN"
+    },
+    "sessionTint": {
+      "label": "麦浪行色",
+      "en": "WHEAT ROWS"
+    },
+    "selectedRow": {
+      "label": "加冕选中行",
+      "en": "CROWNED ROW"
+    },
+    "rowHover": {
+      "label": "微风轮回",
+      "en": "BREEZE LOOP"
+    },
+    "sidebarChrome": {
+      "label": "骑士侧栏",
+      "en": "KNIGHT CHROME"
+    },
+    "composer": {
+      "label": "风语输入框",
+      "en": "WIND COMPOSER"
+    },
+    "primaryButton": {
+      "label": "风刃主按钮",
+      "en": "WIND-BLADE BUTTON"
+    },
+    "workingHud": {
+      "label": "御风态 HUD",
+      "en": "WORKING HUD"
+    },
+    "progressBar": {
+      "label": "风潮进度条",
+      "en": "WIND BAR"
+    },
+    "emptyLine": {
+      "label": "空状态诗句",
+      "en": "EMPTY LINE"
+    },
+    "codeBlock": {
+      "label": "花环代码块",
+      "en": "CODE BLOCK"
+    },
+    "missionDock": {
+      "label": "骑士目标栏",
+      "en": "MISSION DOCK"
+    },
+    "sendHint": {
+      "label": "挥剑提示",
+      "en": "SEND HINT"
+    },
+    "notices": {
+      "label": "潮讯通知",
+      "en": "TIDE NOTICES"
+    },
+    "errorAlert": {
+      "label": "逆潮告警",
+      "en": "RIPTIDE ALERT"
+    },
+    "tabTitle": {
+      "label": "征途标题",
+      "en": "JOURNEY TITLE"
+    }
+  },
+  "copy": {
+    "tabBase": "{{identity.glyphs.main}} 卡提希娅 · 逆潮",
+    "tabWorking": "风潮轻舞 ",
+    "emptyLine": "— 却也在风潮后轻舞 —",
+    "workingLabel": "御风中",
+    "dockGlyph": "✧",
+    "sendHint": "挥剑 ⏎",
+    "tabGlyphs": "风潮花环月桂",
+    "tabGlyphDelay": 10000
+  },
+  "identity": {
+    "glyphs": {
+      "main": "✧"
+    },
+    "motif": "laurel"
+  },
+  "confirmation": {
+    "version": 2,
+    "references": [
+      "zhenhong",
+      "wanzhou",
+      "qingxiao"
+    ],
+    "decisions": {
+      "fonts": {
+        "kind": "custom",
+        "note": "标题、分组名与 Logo 换成本地字体栈。不联网、不加载任何字体文件；机器上没有对应字体时回退到默认无衬线。",
+        "at": "2026-12-23T13:29:52.230Z"
+      },
+      "darkLock": {
+        "kind": "custom",
+        "note": "写死 color-scheme: dark 并回写 data-ds-dark-theme。这套风格是深色调，浅色模式下对比会偏低，所以默认锁定。",
+        "at": "2026-12-23T13:29:52.230Z"
+      },
+      "plate": {
+        "kind": "custom",
+        "note": "在应用根节点铺一层底色，让文字对比更足。用动态壁纸时关掉它，壁纸就能透出来——这层底会盖在壁纸之上，关掉比调低不透明度更彻底。",
+        "at": "2026-12-23T13:29:52.230Z"
+      },
+      "scrollbar": {
+        "kind": "custom",
+        "note": "半透明滚动条、文本选区、复选框与单选框的强调色。作用域限定在应用外框，不碰全局。",
+        "at": "2026-12-23T13:29:52.230Z"
+      },
+      "focusRing": {
+        "kind": "custom",
+        "note": "键盘导航时用一圈细线加外晕替代宿主自带的焦点框。校验失败的控件（aria-invalid）仍归宿主，避免盖掉红色的错误提示。",
+        "at": "2026-12-23T13:29:52.230Z"
+      },
+      "topEdge": {
+        "kind": "custom",
+        "note": "只画在应用外框顶部：左右两段短光带从外侧向中心呼吸。",
+        "at": "2026-12-23T13:29:52.230Z"
+      },
+      "headingGlow": {
+        "kind": "custom",
+        "note": "标题用紧致的高光勾边，没有彩色光晕。",
+        "at": "2026-12-23T13:29:52.230Z"
+      },
+      "logo": {
+        "kind": "custom",
+        "note": "侧栏 Logo 转为个性主色，每隔数秒闪一下寒光。",
+        "at": "2026-12-23T13:29:52.230Z"
+      },
+      "sessionTint": {
+        "kind": "custom",
+        "note": "会话行底色自上而下由深蓝过渡到暖金；左侧 2px 竖线按位置循环四种角色色，带一层同色光晕。与语义无关，置顶或分组后会跳色。",
+        "at": "2026-12-23T13:29:52.230Z"
+      },
+      "selectedRow": {
+        "kind": "custom",
+        "note": "选中会话行：底边一道金色亮线，金晕从底部向上溢出；行标题一并着色。",
+        "at": "2026-12-23T13:29:52.230Z"
+      },
+      "rowHover": {
+        "kind": "custom",
+        "note": "悬停未选中的会话行时，一条扫描线自上而下反复扫过。",
+        "at": "2026-12-23T13:29:52.230Z"
+      },
+      "sidebarChrome": {
+        "kind": "custom",
+        "note": "侧栏外框本身：右缘一道内阴影作分隔，底部区域上方压一条细线，栏内图标与 Logo 一并着色。",
+        "at": "2026-12-23T13:29:52.230Z"
+      },
+      "composer": {
+        "kind": "custom",
+        "note": "输入框透明底加角色色光标；聚焦时 1px 描边与外晕。",
+        "at": "2026-12-23T13:29:52.230Z"
+      },
+      "primaryButton": {
+        "kind": "custom",
+        "note": "主按钮角色色底配深色字，常驻呼吸外环；悬停时沿上缘掠过一道寒光。",
+        "at": "2026-12-23T13:29:52.230Z"
+      },
+      "workingHud": {
+        "kind": "custom",
+        "note": "生成时把 pending 圆点换成角色色平滑旋转环，并追加等宽状态标签。",
+        "at": "2026-12-23T13:29:52.230Z"
+      },
+      "progressBar": {
+        "kind": "custom",
+        "note": "生成时在输入框上方加一条 108×2px 的双色流光。",
+        "at": "2026-12-23T13:29:52.230Z"
+      },
+      "emptyLine": {
+        "kind": "custom",
+        "note": "空状态下那行界面文案。",
+        "at": "2026-12-23T13:29:52.230Z"
+      },
+      "codeBlock": {
+        "kind": "custom",
+        "note": "代码块上下各一条渐隐细线（上金下青），加左侧边线、行内代码角色色、引用块次级色边。",
+        "at": "2026-12-23T13:29:52.230Z"
+      },
+      "missionDock": {
+        "kind": "custom",
+        "note": "目标栏上下各一条渐隐细线、渐变底、菱形前缀与放大的字距。",
+        "at": "2026-12-23T13:29:52.230Z"
+      },
+      "sendHint": {
+        "kind": "custom",
+        "note": "悬停发送键时，按钮左侧浮出提示小牌，牌面里有一道光自左掠向右侧。元素沿用同一条渐变，不新增任何节点。",
+        "at": "2026-12-23T13:29:52.230Z"
+      },
+      "notices": {
+        "kind": "custom",
+        "note": "通知与 Toast 换角色色边、上下渐隐细线与渐变底，并从左侧滑入。",
+        "at": "2026-12-23T13:29:52.230Z"
+      },
+      "errorAlert": {
+        "kind": "custom",
+        "note": "错误通知改赤边赤纹，与普通通知一眼分得开。",
+        "at": "2026-12-23T13:29:52.230Z"
+      },
+      "tabTitle": {
+        "kind": "custom",
+        "note": "接管浏览器标签页的标题文字，并在生成中自动加状态前缀。",
+        "at": "2026-12-23T13:29:52.230Z"
+      }
+    },
+    "summaryApproved": true,
+    "approvedAt": "2026-12-23T13:29:52.251Z",
+    "structure": "{\"count\":23,\"keys\":[\"fonts\",\"darkLock\",\"scrollbar\",\"plate\",\"focusRing\",\"topEdge\",\"headingGlow\",\"logo\",\"sessionTint\",\"selectedRow\",\"rowHover\",\"sidebarChrome\",\"composer\",\"primaryButton\",\"workingHud\",\"progressBar\",\"emptyLine\",\"codeBlock\",\"missionDock\",\"sendHint\",\"notices\",\"errorAlert\",\"tabTitle\"]}",
+    "pluginVersionAtApproval": "0.37.1",
+    "fingerprint": "{\"decisions\":[{\"against\":null,\"kind\":\"custom\",\"note\":\"代码块上下各一条渐隐细线（上金下青），加左侧边线、行内代码角色色、引用块次级色边。\",\"slot\":\"codeBlock\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"输入框透明底加角色色光标；聚焦时 1px 描边与外晕。\",\"slot\":\"composer\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"写死 color-scheme: dark 并回写 data-ds-dark-theme。这套风格是深色调，浅色模式下对比会偏低，所以默认锁定。\",\"slot\":\"darkLock\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"空状态下那行界面文案。\",\"slot\":\"emptyLine\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"错误通知改赤边赤纹，与普通通知一眼分得开。\",\"slot\":\"errorAlert\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"键盘导航时用一圈细线加外晕替代宿主自带的焦点框。校验失败的控件（aria-invalid）仍归宿主，避免盖掉红色的错误提示。\",\"slot\":\"focusRing\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"标题、分组名与 Logo 换成本地字体栈。不联网、不加载任何字体文件；机器上没有对应字体时回退到默认无衬线。\",\"slot\":\"fonts\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"标题用紧致的高光勾边，没有彩色光晕。\",\"slot\":\"headingGlow\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"侧栏 Logo 转为个性主色，每隔数秒闪一下寒光。\",\"slot\":\"logo\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"目标栏上下各一条渐隐细线、渐变底、菱形前缀与放大的字距。\",\"slot\":\"missionDock\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"通知与 Toast 换角色色边、上下渐隐细线与渐变底，并从左侧滑入。\",\"slot\":\"notices\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"在应用根节点铺一层底色，让文字对比更足。用动态壁纸时关掉它，壁纸就能透出来——这层底会盖在壁纸之上，关掉比调低不透明度更彻底。\",\"slot\":\"plate\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"主按钮角色色底配深色字，常驻呼吸外环；悬停时沿上缘掠过一道寒光。\",\"slot\":\"primaryButton\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"生成时在输入框上方加一条 108×2px 的双色流光。\",\"slot\":\"progressBar\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"悬停未选中的会话行时，一条扫描线自上而下反复扫过。\",\"slot\":\"rowHover\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"半透明滚动条、文本选区、复选框与单选框的强调色。作用域限定在应用外框，不碰全局。\",\"slot\":\"scrollbar\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"选中会话行：底边一道金色亮线，金晕从底部向上溢出；行标题一并着色。\",\"slot\":\"selectedRow\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"悬停发送键时，按钮左侧浮出提示小牌，牌面里有一道光自左掠向右侧。元素沿用同一条渐变，不新增任何节点。\",\"slot\":\"sendHint\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"会话行底色自上而下由深蓝过渡到暖金；左侧 2px 竖线按位置循环四种角色色，带一层同色光晕。与语义无关，置顶或分组后会跳色。\",\"slot\":\"sessionTint\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"侧栏外框本身：右缘一道内阴影作分隔，底部区域上方压一条细线，栏内图标与 Logo 一并着色。\",\"slot\":\"sidebarChrome\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"接管浏览器标签页的标题文字，并在生成中自动加状态前缀。\",\"slot\":\"tabTitle\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"只画在应用外框顶部：左右两段短光带从外侧向中心呼吸。\",\"slot\":\"topEdge\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"生成时把 pending 圆点换成角色色平滑旋转环，并追加等宽状态标签。\",\"slot\":\"workingHud\"}],\"design\":{\"blockMark\":\"diagonal\",\"buttonMotion\":\"blade\",\"edges\":\"horizon\",\"extras\":[\"lattice\",\"cloud\"],\"focusFx\":\"halo\",\"hover\":\"loop\",\"light\":\"frost\",\"logoMotion\":\"sheen\",\"reveal\":\"sweep\",\"rowMark\":\"rise\",\"spin\":\"dual\",\"surface\":\"twilight\",\"tempo\":\"medium\",\"topEdge\":\"wings\",\"type\":\"serif\"},\"enabled\":{\"codeBlock\":true,\"composer\":true,\"darkLock\":true,\"emptyLine\":true,\"errorAlert\":true,\"focusRing\":true,\"fonts\":true,\"headingGlow\":true,\"logo\":true,\"missionDock\":true,\"notices\":true,\"plate\":true,\"primaryButton\":true,\"progressBar\":true,\"rowHover\":true,\"scrollbar\":true,\"selectedRow\":true,\"sendHint\":true,\"sessionTint\":true,\"sidebarChrome\":true,\"tabTitle\":true,\"topEdge\":true,\"workingHud\":true},\"keys\":{\"codeBlock\":\"codeBlock\",\"composer\":\"composer\",\"darkLock\":\"darkLock\",\"emptyLine\":\"emptyLine\",\"errorAlert\":\"errorAlert\",\"focusRing\":\"focusRing\",\"fonts\":\"fonts\",\"headingGlow\":\"headingGlow\",\"logo\":\"logo\",\"missionDock\":\"missionDock\",\"notices\":\"notices\",\"plate\":\"plate\",\"primaryButton\":\"primaryButton\",\"progressBar\":\"progressBar\",\"rowHover\":\"rowHover\",\"scrollbar\":\"scrollbar\",\"selectedRow\":\"selectedRow\",\"sendHint\":\"sendHint\",\"sessionTint\":\"sessionTint\",\"sidebarChrome\":\"sidebarChrome\",\"tabTitle\":\"tabTitle\",\"topEdge\":\"topEdge\",\"workingHud\":\"workingHud\"}}",
+    "fast": {
+      "enabled": true,
+      "target": "卡提希娅 · 逆潮而行：风潮骑士、潮汐与月桂，青绿蓝、风刃与流云，动态清晰",
+      "at": "2026-12-23T13:29:52.251Z",
+      "audit": [
+        "目标风格身份齐全：卡提希娅 / CARTETHYIA / 逆潮而行 · 流浪骑士",
+        "设计轴全部有值：15 轴",
+        "每个槽位的说明文案都由 describeSlot 生成：23 槽位",
+        "与每个参考包在 ≥6 条设计轴上不同：zhenhong:14, wanzhou:9, qingxiao:13",
+        "设计轴有实质取值：",
+        "卡片 motif 独占：laurel",
+        "个性符号独占：✧",
+        "主色与其它包不重复：#8fd7a8",
+        "个性化文案齐全（标签页/生成中/空状态/目标栏/发送提示）：✧ 卡提希娅 · 逆潮 | 风潮轻舞  | — 却也在风潮后轻舞 — | 御风中 | ✧ | 挥剑 ⏎",
+        "生成中前缀保留末尾空格分隔：\"风潮轻舞 \"",
+        "标签页默认文案包含个性符号：✧ 卡提希娅 · 逆潮",
+        "功能项名称按本包改写 ≥10 项：23 项",
+        "带至少一项附加效果：lattice,cloud",
+        "配色有墨底/强调色/纸面：#101a19 / #8fd7a8",
+        "全部槽位都有决定：23 / 23",
+        "确认门禁无失败项："
+      ]
+    }
+  }
+}

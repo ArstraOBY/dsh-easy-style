@@ -1,0 +1,304 @@
+{
+  "_note": "曳尔沐（《异环》Neverness to Everness / NTE，1.5 版本「致电，空想迷数」S 级限定 · 光属性 · E.T.D 六队副队长）。取色自官方 PV 帧与角色视觉：深蓝墨底、信号青、全息紫、珍珠白；配色与设计轴由快速制作模式按目标风格自动选定。",
+  "id": "yermu",
+  "name": "曳尔沐",
+  "en": "ELYMS",
+  "tagline": "接通，抵达，投影到现场",
+  "prefix": "ym",
+  "palette": {
+    "ink": "#0a1424",
+    "accent": "#79d8ff",
+    "accent3": "#b49bff",
+    "text": "#e8f2ff",
+    "textDim": "#8ea4c4",
+    "paper": "#f4f8ff",
+    "danger": "#ff6b8e",
+    "displayStack": "'MiSans', 'Microsoft YaHei', 'PingFang SC', -apple-system, 'Segoe UI', sans-serif"
+  },
+  "displayWeight": 600,
+  "roles": {
+    "primary": {
+      "name": "primary",
+      "hex": "#79d8ff"
+    },
+    "secondary": {
+      "name": "secondary",
+      "hex": "#b49bff"
+    },
+    "tertiary": {
+      "name": "tertiary",
+      "hex": "#ffd27a"
+    },
+    "quaternary": {
+      "name": "quaternary",
+      "hex": "#8ff0c8"
+    },
+    "highlight": {
+      "name": "highlight",
+      "hex": "#ffffff"
+    }
+  },
+  "swatches": [
+    "#79d8ff",
+    "#b49bff",
+    "#ffd27a",
+    "#8ff0c8"
+  ],
+  "design": {
+    "topEdge": "wings",
+    "hover": "single",
+    "buttonMotion": "pulse",
+    "logoMotion": "holosweep",
+    "edges": "bracket",
+    "type": "display",
+    "spin": "signal",
+    "tempo": "fast",
+    "rowMark": "frame",
+    "light": "glow",
+    "reveal": "slide",
+    "focusFx": "corner",
+    "blockMark": "cap",
+    "surface": "vignette",
+    "extras": [
+      "glance"
+    ]
+  },
+  "surfaceGlow": 0.14,
+  "labels": {
+    "fonts": {
+      "label": "展示字体",
+      "en": "DISPLAY TYPE"
+    },
+    "darkLock": {
+      "label": "锁定深夜",
+      "en": "LOCK INK DARK"
+    },
+    "scrollbar": {
+      "label": "信号条与选区",
+      "en": "SIGNAL BAR"
+    },
+    "plate": {
+      "label": "全息底板",
+      "en": "HOLO PLATE"
+    },
+    "focusRing": {
+      "label": "四角讯号",
+      "en": "SIGNAL CORNERS"
+    },
+    "topEdge": {
+      "label": "双翼光带",
+      "en": "WING LIGHT"
+    },
+    "headingGlow": {
+      "label": "标题辉光",
+      "en": "HEADING GLOW"
+    },
+    "logo": {
+      "label": "全息扫频",
+      "en": "HOLO SWEEP"
+    },
+    "sessionTint": {
+      "label": "频道行色",
+      "en": "CHANNEL ROWS"
+    },
+    "selectedRow": {
+      "label": "选中频道框",
+      "en": "ACTIVE CHANNEL"
+    },
+    "rowHover": {
+      "label": "信号扫描",
+      "en": "SIGNAL SCAN"
+    },
+    "sidebarChrome": {
+      "label": "侧栏细节",
+      "en": "SIDEBAR CHROME"
+    },
+    "composer": {
+      "label": "输入框（讯号台）",
+      "en": "COMPOSER"
+    },
+    "primaryButton": {
+      "label": "主按钮脉冲",
+      "en": "BUTTON PULSE"
+    },
+    "workingHud": {
+      "label": "信号锁定 HUD",
+      "en": "SIGNAL LOCK HUD"
+    },
+    "progressBar": {
+      "label": "传输条",
+      "en": "TRANSFER BAR"
+    },
+    "emptyLine": {
+      "label": "空状态台词",
+      "en": "EMPTY LINE"
+    },
+    "codeBlock": {
+      "label": "代码终端",
+      "en": "CODE TERMINAL"
+    },
+    "missionDock": {
+      "label": "任务信令栏",
+      "en": "MISSION DOCK"
+    },
+    "sendHint": {
+      "label": "投影提示",
+      "en": "SEND HINT"
+    },
+    "notices": {
+      "label": "通知与 Toast",
+      "en": "NOTICES"
+    },
+    "errorAlert": {
+      "label": "错误告警",
+      "en": "ERROR ALERT"
+    },
+    "tabTitle": {
+      "label": "标签页标题",
+      "en": "TAB TITLE"
+    }
+  },
+  "copy": {
+    "tabBase": "{{identity.glyphs.main}} 曳尔沐 · 空号异象",
+    "tabWorking": "接线中 ",
+    "emptyLine": "— 接通，抵达 · 投影到现场 —",
+    "workingLabel": "通讯中",
+    "dockGlyph": "✆",
+    "sendHint": "投影 ⏎",
+    "tabGlyphs": "光通讯号梦回",
+    "tabGlyphDelay": 10000
+  },
+  "identity": {
+    "glyphs": {
+      "main": "✆"
+    },
+    "motif": "signal"
+  },
+  "confirmation": {
+    "version": 2,
+    "references": [],
+    "decisions": {
+      "fonts": {
+        "kind": "original",
+        "note": "标题、分组名与 Logo 换成本地字体栈。不联网、不加载任何字体文件；机器上没有对应字体时回退到默认无衬线。",
+        "at": "2026-12-23T14:51:17.814Z"
+      },
+      "darkLock": {
+        "kind": "original",
+        "note": "写死 color-scheme: dark 并回写 data-ds-dark-theme。这套风格是深色调，浅色模式下对比会偏低，所以默认锁定。",
+        "at": "2026-12-23T14:51:17.883Z"
+      },
+      "plate": {
+        "kind": "original",
+        "note": "在应用根节点铺一层底色，让文字对比更足。用动态壁纸时关掉它，壁纸就能透出来——这层底会盖在壁纸之上，关掉比调低不透明度更彻底。",
+        "at": "2026-12-23T14:51:17.950Z"
+      },
+      "scrollbar": {
+        "kind": "original",
+        "note": "半透明滚动条、文本选区、复选框与单选框的强调色。作用域限定在应用外框，不碰全局。",
+        "at": "2026-12-23T14:51:18.020Z"
+      },
+      "focusRing": {
+        "kind": "original",
+        "note": "键盘导航时，焦点元素四角亮起短线刻度。校验失败的控件仍归宿主。",
+        "at": "2026-12-23T14:51:18.108Z"
+      },
+      "topEdge": {
+        "kind": "original",
+        "note": "只画在应用外框顶部：左右两段短光带从外侧向中心呼吸。",
+        "at": "2026-12-23T14:51:18.182Z"
+      },
+      "headingGlow": {
+        "kind": "original",
+        "note": "一级与二级标题的双层文字辉光。",
+        "at": "2026-12-23T14:51:18.308Z"
+      },
+      "logo": {
+        "kind": "diff",
+        "note": "全息扫频：侧栏 Logo 一道青紫全息扫描线自左向右扫过，扫过时提亮，扫过后留存淡淡紫青余辉。",
+        "at": "2026-12-23T15:49:06.541Z"
+      },
+      "sessionTint": {
+        "kind": "original",
+        "note": "左侧 2px 竖线按位置循环四种角色色，带一层同色光晕。与语义无关，置顶或分组后会跳色。",
+        "at": "2026-12-23T14:51:18.479Z"
+      },
+      "selectedRow": {
+        "kind": "original",
+        "note": "选中会话行：整圈 1.5px 边框加内发光；行标题一并着色。",
+        "at": "2026-12-23T14:51:18.554Z"
+      },
+      "rowHover": {
+        "kind": "original",
+        "note": "悬停未选中的会话行时，一道柔光从左滑进来，最后停在行左缘。",
+        "at": "2026-12-23T14:51:18.635Z"
+      },
+      "sidebarChrome": {
+        "kind": "original",
+        "note": "侧栏外框本身：右缘一道内阴影作分隔，底部区域上方压一条细线，栏内图标与 Logo 一并着色。",
+        "at": "2026-12-23T14:51:18.713Z"
+      },
+      "composer": {
+        "kind": "original",
+        "note": "输入框透明底加角色色光标；聚焦时 1px 描边与外晕。",
+        "at": "2026-12-23T14:51:18.782Z"
+      },
+      "primaryButton": {
+        "kind": "original",
+        "note": "主按钮改成角色色底配深色字，并做一次双色脉冲：内圈实心环，外圈柔光。",
+        "at": "2026-12-23T14:51:18.849Z"
+      },
+      "workingHud": {
+        "kind": "diff",
+        "note": "信号锁定：生成态圆点换成逐格亮起的信号格，并追加等宽状态标签。",
+        "at": "2026-12-23T14:51:18.932Z"
+      },
+      "progressBar": {
+        "kind": "original",
+        "note": "生成时在输入框上方加一条 108×2px 的双色流光。",
+        "at": "2026-12-23T14:51:19.004Z"
+      },
+      "emptyLine": {
+        "kind": "original",
+        "note": "空状态下那行界面文案。",
+        "at": "2026-12-23T14:51:19.082Z"
+      },
+      "codeBlock": {
+        "kind": "original",
+        "note": "代码块加左侧边线、行内代码角色色、引用块次级色边。",
+        "at": "2026-12-23T14:51:19.162Z"
+      },
+      "missionDock": {
+        "kind": "original",
+        "note": "目标栏左边线加渐变底、菱形前缀与放大的字距。",
+        "at": "2026-12-23T14:51:19.232Z"
+      },
+      "sendHint": {
+        "kind": "original",
+        "note": "悬停发送键时，按钮左侧浮出提示小牌，牌面里有一道光自左掠向右侧。元素沿用同一条渐变，不新增任何节点。",
+        "at": "2026-12-23T14:51:19.317Z"
+      },
+      "notices": {
+        "kind": "original",
+        "note": "通知与 Toast 换角色色边与渐变底，并从左侧滑入。",
+        "at": "2026-12-23T14:51:19.391Z"
+      },
+      "errorAlert": {
+        "kind": "original",
+        "note": "错误通知改赤边赤纹，与普通通知一眼分得开。",
+        "at": "2026-12-23T14:51:19.538Z"
+      },
+      "tabTitle": {
+        "kind": "original",
+        "note": "接管浏览器标签页的标题文字，并在生成中自动加状态前缀。",
+        "at": "2026-12-23T14:51:19.627Z"
+      }
+    },
+    "summaryApproved": true,
+    "approvedAt": "2026-12-23T15:49:14.400Z",
+    "structure": "{\"count\":23,\"keys\":[\"fonts\",\"darkLock\",\"plate\",\"scrollbar\",\"focusRing\",\"topEdge\",\"headingGlow\",\"logo\",\"sessionTint\",\"selectedRow\",\"rowHover\",\"sidebarChrome\",\"composer\",\"primaryButton\",\"workingHud\",\"progressBar\",\"emptyLine\",\"codeBlock\",\"missionDock\",\"sendHint\",\"notices\",\"errorAlert\",\"tabTitle\"]}",
+    "pluginVersionAtApproval": "0.37.1",
+    "freeCreation": true,
+    "fingerprint": "{\"decisions\":[{\"against\":null,\"kind\":\"original\",\"note\":\"代码块加左侧边线、行内代码角色色、引用块次级色边。\",\"slot\":\"codeBlock\"},{\"against\":null,\"kind\":\"original\",\"note\":\"输入框透明底加角色色光标；聚焦时 1px 描边与外晕。\",\"slot\":\"composer\"},{\"against\":null,\"kind\":\"original\",\"note\":\"写死 color-scheme: dark 并回写 data-ds-dark-theme。这套风格是深色调，浅色模式下对比会偏低，所以默认锁定。\",\"slot\":\"darkLock\"},{\"against\":null,\"kind\":\"original\",\"note\":\"空状态下那行界面文案。\",\"slot\":\"emptyLine\"},{\"against\":null,\"kind\":\"original\",\"note\":\"错误通知改赤边赤纹，与普通通知一眼分得开。\",\"slot\":\"errorAlert\"},{\"against\":null,\"kind\":\"original\",\"note\":\"键盘导航时，焦点元素四角亮起短线刻度。校验失败的控件仍归宿主。\",\"slot\":\"focusRing\"},{\"against\":null,\"kind\":\"original\",\"note\":\"标题、分组名与 Logo 换成本地字体栈。不联网、不加载任何字体文件；机器上没有对应字体时回退到默认无衬线。\",\"slot\":\"fonts\"},{\"against\":null,\"kind\":\"original\",\"note\":\"一级与二级标题的双层文字辉光。\",\"slot\":\"headingGlow\"},{\"against\":null,\"kind\":\"diff\",\"note\":\"全息扫频：侧栏 Logo 一道青紫全息扫描线自左向右扫过，扫过时提亮，扫过后留存淡淡紫青余辉。\",\"slot\":\"logo\"},{\"against\":null,\"kind\":\"original\",\"note\":\"目标栏左边线加渐变底、菱形前缀与放大的字距。\",\"slot\":\"missionDock\"},{\"against\":null,\"kind\":\"original\",\"note\":\"通知与 Toast 换角色色边与渐变底，并从左侧滑入。\",\"slot\":\"notices\"},{\"against\":null,\"kind\":\"original\",\"note\":\"在应用根节点铺一层底色，让文字对比更足。用动态壁纸时关掉它，壁纸就能透出来——这层底会盖在壁纸之上，关掉比调低不透明度更彻底。\",\"slot\":\"plate\"},{\"against\":null,\"kind\":\"original\",\"note\":\"主按钮改成角色色底配深色字，并做一次双色脉冲：内圈实心环，外圈柔光。\",\"slot\":\"primaryButton\"},{\"against\":null,\"kind\":\"original\",\"note\":\"生成时在输入框上方加一条 108×2px 的双色流光。\",\"slot\":\"progressBar\"},{\"against\":null,\"kind\":\"original\",\"note\":\"悬停未选中的会话行时，一道柔光从左滑进来，最后停在行左缘。\",\"slot\":\"rowHover\"},{\"against\":null,\"kind\":\"original\",\"note\":\"半透明滚动条、文本选区、复选框与单选框的强调色。作用域限定在应用外框，不碰全局。\",\"slot\":\"scrollbar\"},{\"against\":null,\"kind\":\"original\",\"note\":\"选中会话行：整圈 1.5px 边框加内发光；行标题一并着色。\",\"slot\":\"selectedRow\"},{\"against\":null,\"kind\":\"original\",\"note\":\"悬停发送键时，按钮左侧浮出提示小牌，牌面里有一道光自左掠向右侧。元素沿用同一条渐变，不新增任何节点。\",\"slot\":\"sendHint\"},{\"against\":null,\"kind\":\"original\",\"note\":\"左侧 2px 竖线按位置循环四种角色色，带一层同色光晕。与语义无关，置顶或分组后会跳色。\",\"slot\":\"sessionTint\"},{\"against\":null,\"kind\":\"original\",\"note\":\"侧栏外框本身：右缘一道内阴影作分隔，底部区域上方压一条细线，栏内图标与 Logo 一并着色。\",\"slot\":\"sidebarChrome\"},{\"against\":null,\"kind\":\"original\",\"note\":\"接管浏览器标签页的标题文字，并在生成中自动加状态前缀。\",\"slot\":\"tabTitle\"},{\"against\":null,\"kind\":\"original\",\"note\":\"只画在应用外框顶部：左右两段短光带从外侧向中心呼吸。\",\"slot\":\"topEdge\"},{\"against\":null,\"kind\":\"diff\",\"note\":\"信号锁定：生成态圆点换成逐格亮起的信号格，并追加等宽状态标签。\",\"slot\":\"workingHud\"}],\"design\":{\"blockMark\":\"cap\",\"buttonMotion\":\"pulse\",\"edges\":\"bracket\",\"extras\":[\"glance\"],\"focusFx\":\"corner\",\"hover\":\"single\",\"light\":\"glow\",\"logoMotion\":\"holosweep\",\"reveal\":\"slide\",\"rowMark\":\"frame\",\"spin\":\"signal\",\"surface\":\"vignette\",\"tempo\":\"fast\",\"topEdge\":\"wings\",\"type\":\"display\"},\"enabled\":{\"codeBlock\":true,\"composer\":true,\"darkLock\":true,\"emptyLine\":true,\"errorAlert\":true,\"focusRing\":true,\"fonts\":true,\"headingGlow\":true,\"logo\":true,\"missionDock\":true,\"notices\":true,\"plate\":true,\"primaryButton\":true,\"progressBar\":true,\"rowHover\":true,\"scrollbar\":true,\"selectedRow\":true,\"sendHint\":true,\"sessionTint\":true,\"sidebarChrome\":true,\"tabTitle\":true,\"topEdge\":true,\"workingHud\":true},\"keys\":{\"codeBlock\":\"codeBlock\",\"composer\":\"composer\",\"darkLock\":\"darkLock\",\"emptyLine\":\"emptyLine\",\"errorAlert\":\"errorAlert\",\"focusRing\":\"focusRing\",\"fonts\":\"fonts\",\"headingGlow\":\"headingGlow\",\"logo\":\"logo\",\"missionDock\":\"missionDock\",\"notices\":\"notices\",\"plate\":\"plate\",\"primaryButton\":\"primaryButton\",\"progressBar\":\"progressBar\",\"rowHover\":\"rowHover\",\"scrollbar\":\"scrollbar\",\"selectedRow\":\"selectedRow\",\"sendHint\":\"sendHint\",\"sessionTint\":\"sessionTint\",\"sidebarChrome\":\"sidebarChrome\",\"tabTitle\":\"tabTitle\",\"topEdge\":\"topEdge\",\"workingHud\":\"workingHud\"}}"
+  }
+}

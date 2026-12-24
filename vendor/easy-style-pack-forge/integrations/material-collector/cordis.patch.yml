@@ -1,0 +1,4 @@
+# Bundle patch for material-collector
+- insert:
+    - id: material-collector
+      name: '@local/material-collector'

@@ -1,0 +1,213 @@
+{
+  "_note": "挽昼（《绝区零》ZZZ，3.4 版本角色 / Sunbringer）。取色自官方 PV / 角色展示帧；配色与设计轴由用户逐项确认。",
+  "id": "wanzhou",
+  "name": "挽昼",
+  "en": "SUNBRINGER",
+  "tagline": "若黎明不至，便踏碎长夜",
+  "prefix": "wz",
+  "palette": {
+    "ink": "#0b1424",
+    "accent": "#ecc46a",
+    "accent3": "#6fb8ca",
+    "text": "#e8f0f5",
+    "textDim": "#93a6b8",
+    "paper": "#f4ecd9",
+    "danger": "#c03a55",
+    "displayStack": "'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', sans-serif"
+  },
+  "displayWeight": 600,
+  "roles": {
+    "primary": {
+      "name": "primary",
+      "hex": "#ecc46a"
+    },
+    "secondary": {
+      "name": "secondary",
+      "hex": "#6fb8ca"
+    },
+    "tertiary": {
+      "name": "tertiary",
+      "hex": "#33549c"
+    },
+    "quaternary": {
+      "name": "quaternary",
+      "hex": "#a48bd0"
+    },
+    "highlight": {
+      "name": "highlight",
+      "hex": "#f7efd9"
+    }
+  },
+  "swatches": [
+    "#ecc46a",
+    "#6fb8ca",
+    "#33549c",
+    "#a48bd0"
+  ],
+  "design": {
+    "topEdge": "curtain",
+    "hover": "loop",
+    "buttonMotion": "breath",
+    "logoMotion": "aura",
+    "edges": "horizon",
+    "type": "serif",
+    "spin": "sunrise",
+    "tempo": "dawn",
+    "rowMark": "rise",
+    "light": "rim",
+    "reveal": "blush",
+    "focusFx": "trail",
+    "blockMark": "diagonal",
+    "surface": "twilight",
+    "extras": [
+      "skylight"
+    ]
+  },
+  "surfaceGlow": 0.14,
+  "copy": {
+    "tabBase": "☀ 挽昼 · 虚狩",
+    "tabWorking": "破晓中 ",
+    "emptyLine": "— 以「挽昼」之名，照见黎明 —",
+    "workingLabel": "燃夜中",
+    "dockGlyph": "☀",
+    "sendHint": "燃夜为昼 ⏎",
+    "tabGlyphs": "光晨曦曜昼",
+    "tabGlyphDelay": 10000
+  },
+  "identity": {
+    "glyphs": {
+      "main": "☀"
+    },
+    "motif": "tristar"
+  },
+  "confirmation": {
+    "version": 2,
+    "references": [
+      "remielle",
+      "zhenhong"
+    ],
+    "decisions": {
+      "fonts": {
+        "kind": "custom",
+        "note": "type=serif：标题、分组名与 Logo 用本地衬线字体栈，不联网",
+        "at": "2026-12-22T12:39:36.958Z"
+      },
+      "darkLock": {
+        "kind": "keep",
+        "note": "",
+        "at": "2026-12-22T12:39:54.094Z",
+        "against": "remielle"
+      },
+      "plate": {
+        "kind": "custom",
+        "note": "surfaceGlow 0.14：深蓝 #0b1424 基底 + 左上金光/右下青光双光晕",
+        "at": "2026-12-22T12:41:08.319Z"
+      },
+      "scrollbar": {
+        "kind": "custom",
+        "note": "半透明滚动条、文本选区、勾选框强调色按本包主色金/副色青渲染",
+        "at": "2026-12-22T12:42:26.955Z"
+      },
+      "focusRing": {
+        "kind": "custom",
+        "note": "focusFx=trail：聚焦时边沿一段金→青渐变亮弧顺时针绕行后停在边上",
+        "at": "2026-12-22T12:47:42.825Z"
+      },
+      "topEdge": {
+        "kind": "custom",
+        "note": "topEdge=curtain 幕布两半从中间向两侧拉开 + extras skylight 对话区顶部斜向金色天光带",
+        "at": "2026-12-22T12:48:42.678Z"
+      },
+      "headingGlow": {
+        "kind": "custom",
+        "note": "light=rim：标题边缘金到青的渐变光缕，只在边缘渗出",
+        "at": "2026-12-22T13:08:03.028Z"
+      },
+      "logo": {
+        "kind": "custom",
+        "note": "logoMotion=aura：侧栏 Logo 转角色色，极缓慢明暗呼吸",
+        "at": "2026-12-22T13:08:20.574Z"
+      },
+      "sessionTint": {
+        "kind": "custom",
+        "note": "surface=twilight：会话行底色自上而下深蓝渡向暖金，左侧 2px 竖线循环四种角色色",
+        "at": "2026-12-22T13:09:29.886Z"
+      },
+      "selectedRow": {
+        "kind": "custom",
+        "note": "rowMark=rise：选中行底边一道金色亮线，金晕从底部向上溢出；行标题一并着色",
+        "at": "2026-12-22T13:10:33.519Z"
+      },
+      "rowHover": {
+        "kind": "custom",
+        "note": "reveal=blush：悬停未选中的会话行时行底先浮起一层青色，紧接着一层金色从下方叠上来；hover=loop",
+        "at": "2026-12-22T13:10:33.573Z"
+      },
+      "sidebarChrome": {
+        "kind": "custom",
+        "note": "沿用默认侧栏外框：右缘内阴影分隔、栏内图标与 Logo 一并着色",
+        "at": "2026-12-22T13:10:33.626Z"
+      },
+      "composer": {
+        "kind": "custom",
+        "note": "按本包配色：透明底加角色色光标；聚焦时 1px 描边与外晕；focusFx=trail 的亮弧同样作用于输入框",
+        "at": "2026-12-22T13:10:33.677Z"
+      },
+      "primaryButton": {
+        "kind": "custom",
+        "note": "buttonMotion=breath：主按钮金→青渐变底配深色字，呼吸式外环",
+        "at": "2026-12-22T13:10:33.736Z"
+      },
+      "workingHud": {
+        "kind": "custom",
+        "note": "spin=sunrise 日出：日轮自地平线升起并淡出；状态标签「燃夜中」",
+        "at": "2026-12-22T13:10:33.797Z"
+      },
+      "progressBar": {
+        "kind": "custom",
+        "note": "生成时输入框上方 108×2px 金青双色流光",
+        "at": "2026-12-22T13:10:33.860Z"
+      },
+      "emptyLine": {
+        "kind": "custom",
+        "note": "空状态文案「— 以「挽昼」之名，照见黎明 —」，500 13px，字距 0.34em",
+        "at": "2026-12-22T13:10:33.921Z"
+      },
+      "codeBlock": {
+        "kind": "custom",
+        "note": "edges=horizon + blockMark=diagonal：代码块上下渐隐细线、左上金线右下青线、行内代码角色色",
+        "at": "2026-12-22T13:10:34.047Z"
+      },
+      "missionDock": {
+        "kind": "custom",
+        "note": "edges=horizon：目标栏上下渐隐细线 + 渐变底 + ☀ 前缀 + 放大字距",
+        "at": "2026-12-22T13:10:34.108Z"
+      },
+      "sendHint": {
+        "kind": "custom",
+        "note": "sendHint 文案「燃夜为昼 ⏎」，提示小牌金边加一道光掠过",
+        "at": "2026-12-22T13:10:34.170Z"
+      },
+      "notices": {
+        "kind": "custom",
+        "note": "edges=horizon：通知与 Toast 角色色边、上下渐隐细线与渐变底，从左侧滑入",
+        "at": "2026-12-22T13:10:34.231Z"
+      },
+      "errorAlert": {
+        "kind": "custom",
+        "note": "错误通知改赤边赤纹，与普通通知一眼分得开",
+        "at": "2026-12-22T13:10:34.294Z"
+      },
+      "tabTitle": {
+        "kind": "custom",
+        "note": "tabBase「☀ 挽昼 · 长夜破晓」、tabWorking「破晓中 」，tabScramble 关闭",
+        "at": "2026-12-22T13:10:34.356Z"
+      }
+    },
+    "summaryApproved": true,
+    "approvedAt": "2026-12-22T13:24:20.211Z",
+    "structure": "{\"count\":23,\"keys\":[\"fonts\",\"darkLock\",\"scrollbar\",\"plate\",\"focusRing\",\"topEdge\",\"headingGlow\",\"logo\",\"sessionTint\",\"selectedRow\",\"rowHover\",\"sidebarChrome\",\"composer\",\"primaryButton\",\"workingHud\",\"progressBar\",\"emptyLine\",\"codeBlock\",\"missionDock\",\"sendHint\",\"notices\",\"errorAlert\",\"tabTitle\"]}",
+    "pluginVersionAtApproval": "0.37.1",
+    "fingerprint": "{\"decisions\":[{\"against\":null,\"kind\":\"custom\",\"note\":\"edges=horizon + blockMark=diagonal：代码块上下渐隐细线、左上金线右下青线、行内代码角色色\",\"slot\":\"codeBlock\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"按本包配色：透明底加角色色光标；聚焦时 1px 描边与外晕；focusFx=trail 的亮弧同样作用于输入框\",\"slot\":\"composer\"},{\"against\":\"remielle\",\"kind\":\"keep\",\"note\":\"\",\"slot\":\"darkLock\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"空状态文案「— 以「挽昼」之名，照见黎明 —」，500 13px，字距 0.34em\",\"slot\":\"emptyLine\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"错误通知改赤边赤纹，与普通通知一眼分得开\",\"slot\":\"errorAlert\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"focusFx=trail：聚焦时边沿一段金→青渐变亮弧顺时针绕行后停在边上\",\"slot\":\"focusRing\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"type=serif：标题、分组名与 Logo 用本地衬线字体栈，不联网\",\"slot\":\"fonts\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"light=rim：标题边缘金到青的渐变光缕，只在边缘渗出\",\"slot\":\"headingGlow\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"logoMotion=aura：侧栏 Logo 转角色色，极缓慢明暗呼吸\",\"slot\":\"logo\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"edges=horizon：目标栏上下渐隐细线 + 渐变底 + ☀ 前缀 + 放大字距\",\"slot\":\"missionDock\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"edges=horizon：通知与 Toast 角色色边、上下渐隐细线与渐变底，从左侧滑入\",\"slot\":\"notices\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"surfaceGlow 0.14：深蓝 #0b1424 基底 + 左上金光/右下青光双光晕\",\"slot\":\"plate\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"buttonMotion=breath：主按钮金→青渐变底配深色字，呼吸式外环\",\"slot\":\"primaryButton\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"生成时输入框上方 108×2px 金青双色流光\",\"slot\":\"progressBar\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"reveal=blush：悬停未选中的会话行时行底先浮起一层青色，紧接着一层金色从下方叠上来；hover=loop\",\"slot\":\"rowHover\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"半透明滚动条、文本选区、勾选框强调色按本包主色金/副色青渲染\",\"slot\":\"scrollbar\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"rowMark=rise：选中行底边一道金色亮线，金晕从底部向上溢出；行标题一并着色\",\"slot\":\"selectedRow\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"sendHint 文案「燃夜为昼 ⏎」，提示小牌金边加一道光掠过\",\"slot\":\"sendHint\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"surface=twilight：会话行底色自上而下深蓝渡向暖金，左侧 2px 竖线循环四种角色色\",\"slot\":\"sessionTint\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"沿用默认侧栏外框：右缘内阴影分隔、栏内图标与 Logo 一并着色\",\"slot\":\"sidebarChrome\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"tabBase「☀ 挽昼 · 长夜破晓」、tabWorking「破晓中 」，tabScramble 关闭\",\"slot\":\"tabTitle\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"topEdge=curtain 幕布两半从中间向两侧拉开 + extras skylight 对话区顶部斜向金色天光带\",\"slot\":\"topEdge\"},{\"against\":null,\"kind\":\"custom\",\"note\":\"spin=sunrise 日出：日轮自地平线升起并淡出；状态标签「燃夜中」\",\"slot\":\"workingHud\"}],\"design\":{\"blockMark\":\"diagonal\",\"buttonMotion\":\"breath\",\"edges\":\"horizon\",\"extras\":[\"skylight\"],\"focusFx\":\"trail\",\"hover\":\"loop\",\"light\":\"rim\",\"logoMotion\":\"aura\",\"reveal\":\"blush\",\"rowMark\":\"rise\",\"spin\":\"sunrise\",\"surface\":\"twilight\",\"tempo\":\"dawn\",\"topEdge\":\"curtain\",\"type\":\"serif\"},\"enabled\":{\"codeBlock\":true,\"composer\":true,\"darkLock\":true,\"emptyLine\":true,\"errorAlert\":true,\"focusRing\":true,\"fonts\":true,\"headingGlow\":true,\"logo\":true,\"missionDock\":true,\"notices\":true,\"plate\":true,\"primaryButton\":true,\"progressBar\":true,\"rowHover\":true,\"scrollbar\":true,\"selectedRow\":true,\"sendHint\":true,\"sessionTint\":true,\"sidebarChrome\":true,\"tabTitle\":true,\"topEdge\":true,\"workingHud\":true},\"keys\":{\"codeBlock\":\"codeBlock\",\"composer\":\"composer\",\"darkLock\":\"darkLock\",\"emptyLine\":\"emptyLine\",\"errorAlert\":\"errorAlert\",\"focusRing\":\"focusRing\",\"fonts\":\"fonts\",\"headingGlow\":\"headingGlow\",\"logo\":\"logo\",\"missionDock\":\"missionDock\",\"notices\":\"notices\",\"plate\":\"plate\",\"primaryButton\":\"primaryButton\",\"progressBar\":\"progressBar\",\"rowHover\":\"rowHover\",\"scrollbar\":\"scrollbar\",\"selectedRow\":\"selectedRow\",\"sendHint\":\"sendHint\",\"sessionTint\":\"sessionTint\",\"sidebarChrome\":\"sidebarChrome\",\"tabTitle\":\"tabTitle\",\"topEdge\":\"topEdge\",\"workingHud\":\"workingHud\"}}"
+  }
+}

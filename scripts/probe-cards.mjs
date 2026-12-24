@@ -112,19 +112,19 @@ function buildPage(css) {
 </head><body>
 <div class="wrap">
   <button class="easy-packcard easy-packcard-qx" title="清宵 · 尘外客 · 剑心通明">
-    <span class="easy-packcard-name">清宵</span><span class="easy-packcard-en">QINGXIAO</span>
+    <span class="easy-packcard-name" data-name-len="2">清宵</span><span class="easy-packcard-en">QINGXIAO</span>
   </button>
 
   <button class="easy-packcard easy-packcard-qx is-active" title="清宵 · 尘外客 · 剑心通明（当前风格）">
-    <span class="easy-packcard-name">清宵</span><span class="easy-packcard-en">QINGXIAO</span>
+    <span class="easy-packcard-name" data-name-len="2">清宵</span><span class="easy-packcard-en">QINGXIAO</span>
   </button>
 
   <button class="easy-packcard is-plain easy-packcard-none" title="不加载任何风格包，只保留全局层；用于单独调试或排除风格包的问题">
-    <span class="easy-packcard-name">默认</span><span class="easy-packcard-en">DEFAULT</span>
+    <span class="easy-packcard-name" data-name-len="2">默认</span><span class="easy-packcard-en">DEFAULT</span>
   </button>
 
   <button class="easy-packcard is-plain easy-packcard-none is-active" title="不加载任何风格包，只保留全局层；用于单独调试或排除风格包的问题（当前风格）">
-    <span class="easy-packcard-name">默认</span><span class="easy-packcard-en">DEFAULT</span>
+    <span class="easy-packcard-name" data-name-len="2">默认</span><span class="easy-packcard-en">DEFAULT</span>
   </button>
 
   <div class="cap">left top: idle · right top: running · left bottom: 默认 · right bottom: 默认 running</div>

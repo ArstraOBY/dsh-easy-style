@@ -1,0 +1,40 @@
+{
+  "name": "@local/material-collector",
+  "version": "0.11.0",
+  "private": true,
+  "description": "Game/animation asset collection skill: official-first sourcing, image/video/text quotas, naming, dedupe, verification, human review memory and delivery.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "scripts": {
+    "test": "node scripts/selftest.mjs",
+    "check:root": "node scripts/check-root.mjs",
+    "test:docs": "node scripts/sync-docs.mjs --check",
+    "sync:docs": "node scripts/sync-docs.mjs --write",
+    "sync:docs:prune": "node scripts/sync-docs.mjs --write --prune",
+    "audit": "python scripts/audit_library.py"
+  },
+  "files": [
+    "index.js",
+    "scripts",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "SKILL.md",
+    "references",
+    "config.example.json"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "engines": {
+    "dsh": "^0.3.0-rc.4"
+  }
+}

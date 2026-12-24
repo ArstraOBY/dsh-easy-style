@@ -1,0 +1,303 @@
+{
+  "_note": "隧铠（《鸣潮》4.0 可穿戴式机甲载具 · 以隧者为原型 · 导电属性）。黑紫装甲、冷金属、炉心与苍龙伴飞。 快速制作模式自动选定配色、设计轴与文案。",
+  "id": "suikai",
+  "name": "隧铠",
+  "en": "SUIKAI",
+  "tagline": "以隧者为原型 · 苍龙伴飞",
+  "prefix": "sk",
+  "palette": {
+    "ink": "#0d0b17",
+    "accent": "#7b8cff",
+    "accent3": "#7fd8ff",
+    "text": "#e8eaf8",
+    "textDim": "#98a0c0",
+    "paper": "#f2f3ff",
+    "danger": "#ff6f7d"
+  },
+  "displayWeight": 600,
+  "roles": {
+    "primary": {
+      "name": "primary",
+      "hex": "#7b8cff"
+    },
+    "secondary": {
+      "name": "secondary",
+      "hex": "#7fd8ff"
+    },
+    "tertiary": {
+      "name": "tertiary",
+      "hex": "#b98cff"
+    },
+    "quaternary": {
+      "name": "quaternary",
+      "hex": "#ffd27a"
+    },
+    "highlight": {
+      "name": "highlight",
+      "hex": "#f0f3ff"
+    }
+  },
+  "swatches": [
+    "#7b8cff",
+    "#7fd8ff",
+    "#b98cff",
+    "#ffd27a"
+  ],
+  "design": {
+    "topEdge": "curtain",
+    "hover": "single",
+    "buttonMotion": "pulse",
+    "logoMotion": "ignite",
+    "edges": "chamfer",
+    "type": "mono",
+    "spin": "charge",
+    "tempo": "fast",
+    "rowMark": "spine",
+    "light": "frost",
+    "reveal": "bevel",
+    "focusFx": "corner",
+    "blockMark": "rail",
+    "surface": "slant",
+    "extras": [
+      "freeze"
+    ]
+  },
+  "surfaceGlow": 0.14,
+  "labels": {
+    "fonts": {
+      "label": "等宽字体",
+      "en": "MONO TYPE"
+    },
+    "darkLock": {
+      "label": "锁定深色",
+      "en": "LOCK INK DARK"
+    },
+    "scrollbar": {
+      "label": "滚动条与选区",
+      "en": "SCROLLBAR & SELECTION"
+    },
+    "plate": {
+      "label": "底板",
+      "en": "PLATE"
+    },
+    "focusRing": {
+      "label": "四角准星",
+      "en": "CORNER FOCUS"
+    },
+    "topEdge": {
+      "label": "装甲幕帘",
+      "en": "ARMOR CURTAIN"
+    },
+    "headingGlow": {
+      "label": "标题辉光",
+      "en": "HEADING GLOW"
+    },
+    "logo": {
+      "label": "炉心点火",
+      "en": "CORE IGNITION"
+    },
+    "sessionTint": {
+      "label": "装甲行色",
+      "en": "ARMOR ROWS"
+    },
+    "selectedRow": {
+      "label": "炉心选中脊",
+      "en": "CORE SPINE"
+    },
+    "rowHover": {
+      "label": "装甲扫描",
+      "en": "ARMOR SCAN"
+    },
+    "sidebarChrome": {
+      "label": "侧栏细节",
+      "en": "SIDEBAR CHROME"
+    },
+    "composer": {
+      "label": "输入框",
+      "en": "COMPOSER"
+    },
+    "primaryButton": {
+      "label": "主按钮脉冲",
+      "en": "BUTTON PULSE"
+    },
+    "workingHud": {
+      "label": "炉心充能 HUD",
+      "en": "CORE CHARGE HUD"
+    },
+    "progressBar": {
+      "label": "炉心进度条",
+      "en": "CORE BAR"
+    },
+    "emptyLine": {
+      "label": "空状态台词",
+      "en": "EMPTY LINE"
+    },
+    "codeBlock": {
+      "label": "战术代码块",
+      "en": "CODE BLOCK"
+    },
+    "missionDock": {
+      "label": "机甲目标栏",
+      "en": "MISSION DOCK"
+    },
+    "sendHint": {
+      "label": "爆裂提示",
+      "en": "SEND HINT"
+    },
+    "notices": {
+      "label": "通知与 Toast",
+      "en": "NOTICES"
+    },
+    "errorAlert": {
+      "label": "错误告警",
+      "en": "ERROR ALERT"
+    },
+    "tabTitle": {
+      "label": "标签页标题",
+      "en": "TAB TITLE"
+    }
+  },
+  "copy": {
+    "tabBase": "{{identity.glyphs.main}} 隧铠 · 机神降临",
+    "tabWorking": "充能中 ",
+    "emptyLine": "— 永明的烬焰 · 归于暮乡的旧痂 —",
+    "workingLabel": "充能中",
+    "dockGlyph": "⚙",
+    "sendHint": "爆裂 ⏎",
+    "tabGlyphs": "隧铠炉心苍龙",
+    "tabGlyphDelay": 10000
+  },
+  "identity": {
+    "glyphs": {
+      "main": "⚙"
+    },
+    "motif": "shield"
+  },
+  "confirmation": {
+    "version": 2,
+    "references": [],
+    "decisions": {
+      "fonts": {
+        "kind": "original",
+        "note": "标题、分组名与 Logo 换成本地字体栈。不联网、不加载任何字体文件；机器上没有对应字体时回退到默认无衬线。",
+        "at": "2026-12-23T14:51:21.886Z"
+      },
+      "darkLock": {
+        "kind": "original",
+        "note": "写死 color-scheme: dark 并回写 data-ds-dark-theme。这套风格是深色调，浅色模式下对比会偏低，所以默认锁定。",
+        "at": "2026-12-23T14:51:21.965Z"
+      },
+      "plate": {
+        "kind": "original",
+        "note": "在应用根节点铺一层底色，让文字对比更足。用动态壁纸时关掉它，壁纸就能透出来——这层底会盖在壁纸之上，关掉比调低不透明度更彻底。",
+        "at": "2026-12-23T14:51:22.042Z"
+      },
+      "scrollbar": {
+        "kind": "original",
+        "note": "半透明滚动条、文本选区、复选框与单选框的强调色。作用域限定在应用外框，不碰全局。",
+        "at": "2026-12-23T14:51:22.110Z"
+      },
+      "focusRing": {
+        "kind": "original",
+        "note": "键盘导航时，焦点元素四角亮起短线刻度。校验失败的控件仍归宿主。",
+        "at": "2026-12-23T14:51:22.181Z"
+      },
+      "topEdge": {
+        "kind": "original",
+        "note": "画在应用外框顶部的幕布：两半从中间向两侧拉开，像天光破幕。",
+        "at": "2026-12-23T14:51:22.257Z"
+      },
+      "headingGlow": {
+        "kind": "original",
+        "note": "标题用紧致的高光勾边，没有彩色光晕。",
+        "at": "2026-12-23T14:51:22.337Z"
+      },
+      "logo": {
+        "kind": "diff",
+        "note": "炉心点火：侧栏 Logo 先暗后猛地亮起，带能量光晕。",
+        "at": "2026-12-23T14:51:22.404Z"
+      },
+      "sessionTint": {
+        "kind": "original",
+        "note": "左侧 2px 竖线按位置循环四种角色色，带一层同色光晕。与语义无关，置顶或分组后会跳色。",
+        "at": "2026-12-23T14:51:22.477Z"
+      },
+      "selectedRow": {
+        "kind": "original",
+        "note": "选中会话行：左侧 2px 实线加平铺浅底；行标题一并着色。",
+        "at": "2026-12-23T14:51:22.641Z"
+      },
+      "rowHover": {
+        "kind": "original",
+        "note": "悬停未选中的会话行时，出现一道内嵌的斜面边缘（无动效）。",
+        "at": "2026-12-23T14:51:22.712Z"
+      },
+      "sidebarChrome": {
+        "kind": "original",
+        "note": "侧栏外框本身：右缘一道内阴影作分隔，底部区域上方压一条细线，栏内图标与 Logo 一并着色。",
+        "at": "2026-12-23T14:51:22.782Z"
+      },
+      "composer": {
+        "kind": "original",
+        "note": "输入框透明底加角色色光标；聚焦时 1px 描边与外晕。",
+        "at": "2026-12-23T14:51:22.850Z"
+      },
+      "primaryButton": {
+        "kind": "original",
+        "note": "主按钮改成角色色底配深色字，并做一次双色脉冲：内圈实心环，外圈柔光。",
+        "at": "2026-12-23T14:51:22.932Z"
+      },
+      "workingHud": {
+        "kind": "diff",
+        "note": "炉心充能：生成态圆点换成循环蓄满并闪亮的环形能量槽，并追加等宽状态标签。",
+        "at": "2026-12-23T14:51:23.004Z"
+      },
+      "progressBar": {
+        "kind": "original",
+        "note": "生成时在输入框上方加一条 108×2px 的双色流光。",
+        "at": "2026-12-23T14:51:23.095Z"
+      },
+      "emptyLine": {
+        "kind": "original",
+        "note": "空状态下那行界面文案。",
+        "at": "2026-12-23T14:51:23.160Z"
+      },
+      "codeBlock": {
+        "kind": "original",
+        "note": "代码块切角加左侧边线、行内代码角色色、引用块次级色边。",
+        "at": "2026-12-23T14:51:23.237Z"
+      },
+      "missionDock": {
+        "kind": "original",
+        "note": "目标栏渐变底、菱形前缀、切角与放大的字距。",
+        "at": "2026-12-23T14:51:23.314Z"
+      },
+      "sendHint": {
+        "kind": "original",
+        "note": "悬停发送键时，按钮左侧浮出提示小牌，牌面里有一道光自左掠向右侧。元素沿用同一条渐变，不新增任何节点。",
+        "at": "2026-12-23T14:51:23.388Z"
+      },
+      "notices": {
+        "kind": "original",
+        "note": "通知与 Toast 换角色色边、切角与渐变底，并从左侧滑入。",
+        "at": "2026-12-23T14:51:23.469Z"
+      },
+      "errorAlert": {
+        "kind": "original",
+        "note": "错误通知改赤边赤纹，与普通通知一眼分得开。",
+        "at": "2026-12-23T14:51:23.537Z"
+      },
+      "tabTitle": {
+        "kind": "original",
+        "note": "接管浏览器标签页的标题文字，并在生成中自动加状态前缀。",
+        "at": "2026-12-23T14:51:23.605Z"
+      }
+    },
+    "summaryApproved": true,
+    "approvedAt": "2026-12-23T14:51:46.532Z",
+    "structure": "{\"count\":23,\"keys\":[\"fonts\",\"darkLock\",\"plate\",\"scrollbar\",\"focusRing\",\"topEdge\",\"headingGlow\",\"logo\",\"sessionTint\",\"selectedRow\",\"rowHover\",\"sidebarChrome\",\"composer\",\"primaryButton\",\"workingHud\",\"progressBar\",\"emptyLine\",\"codeBlock\",\"missionDock\",\"sendHint\",\"notices\",\"errorAlert\",\"tabTitle\"]}",
+    "pluginVersionAtApproval": "0.37.1",
+    "freeCreation": true,
+    "fingerprint": "{\"decisions\":[{\"against\":null,\"kind\":\"original\",\"note\":\"代码块切角加左侧边线、行内代码角色色、引用块次级色边。\",\"slot\":\"codeBlock\"},{\"against\":null,\"kind\":\"original\",\"note\":\"输入框透明底加角色色光标；聚焦时 1px 描边与外晕。\",\"slot\":\"composer\"},{\"against\":null,\"kind\":\"original\",\"note\":\"写死 color-scheme: dark 并回写 data-ds-dark-theme。这套风格是深色调，浅色模式下对比会偏低，所以默认锁定。\",\"slot\":\"darkLock\"},{\"against\":null,\"kind\":\"original\",\"note\":\"空状态下那行界面文案。\",\"slot\":\"emptyLine\"},{\"against\":null,\"kind\":\"original\",\"note\":\"错误通知改赤边赤纹，与普通通知一眼分得开。\",\"slot\":\"errorAlert\"},{\"against\":null,\"kind\":\"original\",\"note\":\"键盘导航时，焦点元素四角亮起短线刻度。校验失败的控件仍归宿主。\",\"slot\":\"focusRing\"},{\"against\":null,\"kind\":\"original\",\"note\":\"标题、分组名与 Logo 换成本地字体栈。不联网、不加载任何字体文件；机器上没有对应字体时回退到默认无衬线。\",\"slot\":\"fonts\"},{\"against\":null,\"kind\":\"original\",\"note\":\"标题用紧致的高光勾边，没有彩色光晕。\",\"slot\":\"headingGlow\"},{\"against\":null,\"kind\":\"diff\",\"note\":\"炉心点火：侧栏 Logo 先暗后猛地亮起，带能量光晕。\",\"slot\":\"logo\"},{\"against\":null,\"kind\":\"original\",\"note\":\"目标栏渐变底、菱形前缀、切角与放大的字距。\",\"slot\":\"missionDock\"},{\"against\":null,\"kind\":\"original\",\"note\":\"通知与 Toast 换角色色边、切角与渐变底，并从左侧滑入。\",\"slot\":\"notices\"},{\"against\":null,\"kind\":\"original\",\"note\":\"在应用根节点铺一层底色，让文字对比更足。用动态壁纸时关掉它，壁纸就能透出来——这层底会盖在壁纸之上，关掉比调低不透明度更彻底。\",\"slot\":\"plate\"},{\"against\":null,\"kind\":\"original\",\"note\":\"主按钮改成角色色底配深色字，并做一次双色脉冲：内圈实心环，外圈柔光。\",\"slot\":\"primaryButton\"},{\"against\":null,\"kind\":\"original\",\"note\":\"生成时在输入框上方加一条 108×2px 的双色流光。\",\"slot\":\"progressBar\"},{\"against\":null,\"kind\":\"original\",\"note\":\"悬停未选中的会话行时，出现一道内嵌的斜面边缘（无动效）。\",\"slot\":\"rowHover\"},{\"against\":null,\"kind\":\"original\",\"note\":\"半透明滚动条、文本选区、复选框与单选框的强调色。作用域限定在应用外框，不碰全局。\",\"slot\":\"scrollbar\"},{\"against\":null,\"kind\":\"original\",\"note\":\"选中会话行：左侧 2px 实线加平铺浅底；行标题一并着色。\",\"slot\":\"selectedRow\"},{\"against\":null,\"kind\":\"original\",\"note\":\"悬停发送键时，按钮左侧浮出提示小牌，牌面里有一道光自左掠向右侧。元素沿用同一条渐变，不新增任何节点。\",\"slot\":\"sendHint\"},{\"against\":null,\"kind\":\"original\",\"note\":\"左侧 2px 竖线按位置循环四种角色色，带一层同色光晕。与语义无关，置顶或分组后会跳色。\",\"slot\":\"sessionTint\"},{\"against\":null,\"kind\":\"original\",\"note\":\"侧栏外框本身：右缘一道内阴影作分隔，底部区域上方压一条细线，栏内图标与 Logo 一并着色。\",\"slot\":\"sidebarChrome\"},{\"against\":null,\"kind\":\"original\",\"note\":\"接管浏览器标签页的标题文字，并在生成中自动加状态前缀。\",\"slot\":\"tabTitle\"},{\"against\":null,\"kind\":\"original\",\"note\":\"画在应用外框顶部的幕布：两半从中间向两侧拉开，像天光破幕。\",\"slot\":\"topEdge\"},{\"against\":null,\"kind\":\"diff\",\"note\":\"炉心充能：生成态圆点换成循环蓄满并闪亮的环形能量槽，并追加等宽状态标签。\",\"slot\":\"workingHud\"}],\"design\":{\"blockMark\":\"rail\",\"buttonMotion\":\"pulse\",\"edges\":\"chamfer\",\"extras\":[\"freeze\"],\"focusFx\":\"corner\",\"hover\":\"single\",\"light\":\"frost\",\"logoMotion\":\"ignite\",\"reveal\":\"bevel\",\"rowMark\":\"spine\",\"spin\":\"charge\",\"surface\":\"slant\",\"tempo\":\"fast\",\"topEdge\":\"curtain\",\"type\":\"mono\"},\"enabled\":{\"codeBlock\":true,\"composer\":true,\"darkLock\":true,\"emptyLine\":true,\"errorAlert\":true,\"focusRing\":true,\"fonts\":true,\"headingGlow\":true,\"logo\":true,\"missionDock\":true,\"notices\":true,\"plate\":true,\"primaryButton\":true,\"progressBar\":true,\"rowHover\":true,\"scrollbar\":true,\"selectedRow\":true,\"sendHint\":true,\"sessionTint\":true,\"sidebarChrome\":true,\"tabTitle\":true,\"topEdge\":true,\"workingHud\":true},\"keys\":{\"codeBlock\":\"codeBlock\",\"composer\":\"composer\",\"darkLock\":\"darkLock\",\"emptyLine\":\"emptyLine\",\"errorAlert\":\"errorAlert\",\"focusRing\":\"focusRing\",\"fonts\":\"fonts\",\"headingGlow\":\"headingGlow\",\"logo\":\"logo\",\"missionDock\":\"missionDock\",\"notices\":\"notices\",\"plate\":\"plate\",\"primaryButton\":\"primaryButton\",\"progressBar\":\"progressBar\",\"rowHover\":\"rowHover\",\"scrollbar\":\"scrollbar\",\"selectedRow\":\"selectedRow\",\"sendHint\":\"sendHint\",\"sessionTint\":\"sessionTint\",\"sidebarChrome\":\"sidebarChrome\",\"tabTitle\":\"tabTitle\",\"topEdge\":\"topEdge\",\"workingHud\":\"workingHud\"}}"
+  }
+}

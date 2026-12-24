@@ -1,0 +1,303 @@
+{
+  "_note": "残虹（《异环》1.3 版本 S 级限定 · 咒属性 DOT 主力输出 · 前「红字」赤葵 · 伊南娜养女）。白毛、七重红瞳、暗红与冰蓝。 快速制作模式自动选定配色、设计轴与文案。",
+  "id": "canhong",
+  "name": "残虹",
+  "en": "CANHONG",
+  "tagline": "红字赤葵 · 惑心妖刀",
+  "prefix": "ch",
+  "palette": {
+    "ink": "#160a12",
+    "accent": "#ff5d73",
+    "accent3": "#8fc7ff",
+    "text": "#f6e9ee",
+    "textDim": "#b397a5",
+    "paper": "#fff2f4",
+    "danger": "#ff3b55"
+  },
+  "displayWeight": 600,
+  "roles": {
+    "primary": {
+      "name": "primary",
+      "hex": "#ff5d73"
+    },
+    "secondary": {
+      "name": "secondary",
+      "hex": "#8fc7ff"
+    },
+    "tertiary": {
+      "name": "tertiary",
+      "hex": "#d6a2ff"
+    },
+    "quaternary": {
+      "name": "quaternary",
+      "hex": "#f2c14e"
+    },
+    "highlight": {
+      "name": "highlight",
+      "hex": "#fff0f2"
+    }
+  },
+  "swatches": [
+    "#ff5d73",
+    "#8fc7ff",
+    "#d6a2ff",
+    "#f2c14e"
+  ],
+  "design": {
+    "topEdge": "hairline",
+    "hover": "slash",
+    "buttonMotion": "breath",
+    "logoMotion": "blade",
+    "edges": "chamfer",
+    "type": "serif",
+    "spin": "eye",
+    "tempo": "slow",
+    "rowMark": "wash",
+    "light": "rim",
+    "reveal": "scan",
+    "focusFx": "underline",
+    "blockMark": "diagonal",
+    "surface": "slant",
+    "extras": [
+      "crack"
+    ]
+  },
+  "surfaceGlow": 0.14,
+  "labels": {
+    "fonts": {
+      "label": "衬线标题",
+      "en": "SERIF HEADINGS"
+    },
+    "darkLock": {
+      "label": "锁定深色",
+      "en": "LOCK INK DARK"
+    },
+    "scrollbar": {
+      "label": "滚动条与选区",
+      "en": "SCROLLBAR & SELECTION"
+    },
+    "plate": {
+      "label": "底板",
+      "en": "PLATE"
+    },
+    "focusRing": {
+      "label": "底线寒刃",
+      "en": "UNDERLINE FOCUS"
+    },
+    "topEdge": {
+      "label": "一线残光",
+      "en": "HAIRLINE"
+    },
+    "headingGlow": {
+      "label": "标题辉光",
+      "en": "HEADING GLOW"
+    },
+    "logo": {
+      "label": "刀光残影",
+      "en": "BLADE AFTERIMAGE"
+    },
+    "sessionTint": {
+      "label": "暗面行色",
+      "en": "ROW TINT"
+    },
+    "selectedRow": {
+      "label": "选中暗染",
+      "en": "SELECTED WASH"
+    },
+    "rowHover": {
+      "label": "妖刀横扫",
+      "en": "BLADE HOVER"
+    },
+    "sidebarChrome": {
+      "label": "侧栏细节",
+      "en": "SIDEBAR CHROME"
+    },
+    "composer": {
+      "label": "输入框",
+      "en": "COMPOSER"
+    },
+    "primaryButton": {
+      "label": "主按钮呼吸",
+      "en": "BUTTON BREATH"
+    },
+    "workingHud": {
+      "label": "赤瞳凝视 HUD",
+      "en": "CRIMSON EYE HUD"
+    },
+    "progressBar": {
+      "label": "咒纹进度条",
+      "en": "CURSE BAR"
+    },
+    "emptyLine": {
+      "label": "空状态台词",
+      "en": "EMPTY LINE"
+    },
+    "codeBlock": {
+      "label": "残章代码块",
+      "en": "CODE BLOCK"
+    },
+    "missionDock": {
+      "label": "秘令目标栏",
+      "en": "MISSION DOCK"
+    },
+    "sendHint": {
+      "label": "出刃提示",
+      "en": "SEND HINT"
+    },
+    "notices": {
+      "label": "通知与 Toast",
+      "en": "NOTICES"
+    },
+    "errorAlert": {
+      "label": "错误告警",
+      "en": "ERROR ALERT"
+    },
+    "tabTitle": {
+      "label": "标签页标题",
+      "en": "TAB TITLE"
+    }
+  },
+  "copy": {
+    "tabBase": "{{identity.glyphs.main}} 残虹 · 赤葵",
+    "tabWorking": "惑心谲影 ",
+    "emptyLine": "— 猩红与白 · 七重红瞳 —",
+    "workingLabel": "凝咒中",
+    "dockGlyph": "✹",
+    "sendHint": "出刃 ⏎",
+    "tabGlyphs": "残虹赤葵惑影",
+    "tabGlyphDelay": 10000
+  },
+  "identity": {
+    "glyphs": {
+      "main": "✹"
+    },
+    "motif": "blade"
+  },
+  "confirmation": {
+    "version": 2,
+    "references": [],
+    "decisions": {
+      "fonts": {
+        "kind": "original",
+        "note": "标题、分组名与 Logo 换成本地字体栈。不联网、不加载任何字体文件；机器上没有对应字体时回退到默认无衬线。",
+        "at": "2026-12-23T14:51:19.773Z"
+      },
+      "darkLock": {
+        "kind": "original",
+        "note": "写死 color-scheme: dark 并回写 data-ds-dark-theme。这套风格是深色调，浅色模式下对比会偏低，所以默认锁定。",
+        "at": "2026-12-23T14:51:19.856Z"
+      },
+      "plate": {
+        "kind": "original",
+        "note": "在应用根节点铺一层底色，让文字对比更足。用动态壁纸时关掉它，壁纸就能透出来——这层底会盖在壁纸之上，关掉比调低不透明度更彻底。",
+        "at": "2026-12-23T14:51:19.935Z"
+      },
+      "scrollbar": {
+        "kind": "original",
+        "note": "半透明滚动条、文本选区、复选框与单选框的强调色。作用域限定在应用外框，不碰全局。",
+        "at": "2026-12-23T14:51:20.012Z"
+      },
+      "focusRing": {
+        "kind": "original",
+        "note": "键盘导航时，焦点元素底部一条亮带压脚。校验失败的控件仍归宿主。",
+        "at": "2026-12-23T14:51:20.087Z"
+      },
+      "topEdge": {
+        "kind": "original",
+        "note": "只画在应用外框顶部的那条细光带，自左向右扫过，像一道光掠过窗口边缘。",
+        "at": "2026-12-23T14:51:20.157Z"
+      },
+      "headingGlow": {
+        "kind": "original",
+        "note": "一级与二级标题的边缘一层金到青的渐变光缕，只在边缘渗出。",
+        "at": "2026-12-23T14:51:20.227Z"
+      },
+      "logo": {
+        "kind": "diff",
+        "note": "刀光残影：侧栏 Logo 亮起一道横向刀光并拖出残影。",
+        "at": "2026-12-23T14:51:20.308Z"
+      },
+      "sessionTint": {
+        "kind": "original",
+        "note": "左侧 2px 竖线按位置循环四种角色色，带一层同色光晕。与语义无关，置顶或分组后会跳色。",
+        "at": "2026-12-23T14:51:20.383Z"
+      },
+      "selectedRow": {
+        "kind": "original",
+        "note": "选中会话行：左边线加渐变底与内外两层光；行标题一并着色。",
+        "at": "2026-12-23T14:51:20.460Z"
+      },
+      "rowHover": {
+        "kind": "original",
+        "note": "悬停未选中的会话行时，只有颜色变化，没有动效。",
+        "at": "2026-12-23T14:51:20.525Z"
+      },
+      "sidebarChrome": {
+        "kind": "original",
+        "note": "侧栏外框本身：右缘一道内阴影作分隔，底部区域上方压一条细线，栏内图标与 Logo 一并着色。",
+        "at": "2026-12-23T14:51:20.603Z"
+      },
+      "composer": {
+        "kind": "original",
+        "note": "输入框透明底加角色色光标；聚焦时 1px 描边与外晕。",
+        "at": "2026-12-23T14:51:20.738Z"
+      },
+      "primaryButton": {
+        "kind": "original",
+        "note": "主按钮改成角色色底配深色字，并做一次呼吸式外环。",
+        "at": "2026-12-23T14:51:20.879Z"
+      },
+      "workingHud": {
+        "kind": "diff",
+        "note": "赤瞳凝视：生成态圆点换成缓缓睁开又闭上的赤瞳，并追加等宽状态标签。",
+        "at": "2026-12-23T14:51:21.006Z"
+      },
+      "progressBar": {
+        "kind": "original",
+        "note": "生成时在输入框上方加一条 108×2px 的双色流光。",
+        "at": "2026-12-23T14:51:21.139Z"
+      },
+      "emptyLine": {
+        "kind": "original",
+        "note": "空状态下那行界面文案。",
+        "at": "2026-12-23T14:51:21.281Z"
+      },
+      "codeBlock": {
+        "kind": "original",
+        "note": "代码块左上角一段金线、右下角一段青线，再加左侧边线、行内代码角色色。",
+        "at": "2026-12-23T14:51:21.354Z"
+      },
+      "missionDock": {
+        "kind": "original",
+        "note": "目标栏渐变底、菱形前缀、切角与放大的字距。",
+        "at": "2026-12-23T14:51:21.439Z"
+      },
+      "sendHint": {
+        "kind": "original",
+        "note": "悬停发送键时，按钮左侧浮出提示小牌，牌面里有一道光自左掠向右侧。元素沿用同一条渐变，不新增任何节点。",
+        "at": "2026-12-23T14:51:21.514Z"
+      },
+      "notices": {
+        "kind": "original",
+        "note": "通知与 Toast 换角色色边、切角与渐变底，并从左侧滑入。",
+        "at": "2026-12-23T14:51:21.593Z"
+      },
+      "errorAlert": {
+        "kind": "original",
+        "note": "错误通知改赤边赤纹，与普通通知一眼分得开。",
+        "at": "2026-12-23T14:51:21.659Z"
+      },
+      "tabTitle": {
+        "kind": "original",
+        "note": "接管浏览器标签页的标题文字，并在生成中自动加状态前缀。",
+        "at": "2026-12-23T14:51:21.731Z"
+      }
+    },
+    "summaryApproved": true,
+    "approvedAt": "2026-12-23T14:51:46.178Z",
+    "structure": "{\"count\":23,\"keys\":[\"fonts\",\"darkLock\",\"plate\",\"scrollbar\",\"focusRing\",\"topEdge\",\"headingGlow\",\"logo\",\"sessionTint\",\"selectedRow\",\"rowHover\",\"sidebarChrome\",\"composer\",\"primaryButton\",\"workingHud\",\"progressBar\",\"emptyLine\",\"codeBlock\",\"missionDock\",\"sendHint\",\"notices\",\"errorAlert\",\"tabTitle\"]}",
+    "pluginVersionAtApproval": "0.37.1",
+    "freeCreation": true,
+    "fingerprint": "{\"decisions\":[{\"against\":null,\"kind\":\"original\",\"note\":\"代码块左上角一段金线、右下角一段青线，再加左侧边线、行内代码角色色。\",\"slot\":\"codeBlock\"},{\"against\":null,\"kind\":\"original\",\"note\":\"输入框透明底加角色色光标；聚焦时 1px 描边与外晕。\",\"slot\":\"composer\"},{\"against\":null,\"kind\":\"original\",\"note\":\"写死 color-scheme: dark 并回写 data-ds-dark-theme。这套风格是深色调，浅色模式下对比会偏低，所以默认锁定。\",\"slot\":\"darkLock\"},{\"against\":null,\"kind\":\"original\",\"note\":\"空状态下那行界面文案。\",\"slot\":\"emptyLine\"},{\"against\":null,\"kind\":\"original\",\"note\":\"错误通知改赤边赤纹，与普通通知一眼分得开。\",\"slot\":\"errorAlert\"},{\"against\":null,\"kind\":\"original\",\"note\":\"键盘导航时，焦点元素底部一条亮带压脚。校验失败的控件仍归宿主。\",\"slot\":\"focusRing\"},{\"against\":null,\"kind\":\"original\",\"note\":\"标题、分组名与 Logo 换成本地字体栈。不联网、不加载任何字体文件；机器上没有对应字体时回退到默认无衬线。\",\"slot\":\"fonts\"},{\"against\":null,\"kind\":\"original\",\"note\":\"一级与二级标题的边缘一层金到青的渐变光缕，只在边缘渗出。\",\"slot\":\"headingGlow\"},{\"against\":null,\"kind\":\"diff\",\"note\":\"刀光残影：侧栏 Logo 亮起一道横向刀光并拖出残影。\",\"slot\":\"logo\"},{\"against\":null,\"kind\":\"original\",\"note\":\"目标栏渐变底、菱形前缀、切角与放大的字距。\",\"slot\":\"missionDock\"},{\"against\":null,\"kind\":\"original\",\"note\":\"通知与 Toast 换角色色边、切角与渐变底，并从左侧滑入。\",\"slot\":\"notices\"},{\"against\":null,\"kind\":\"original\",\"note\":\"在应用根节点铺一层底色，让文字对比更足。用动态壁纸时关掉它，壁纸就能透出来——这层底会盖在壁纸之上，关掉比调低不透明度更彻底。\",\"slot\":\"plate\"},{\"against\":null,\"kind\":\"original\",\"note\":\"主按钮改成角色色底配深色字，并做一次呼吸式外环。\",\"slot\":\"primaryButton\"},{\"against\":null,\"kind\":\"original\",\"note\":\"生成时在输入框上方加一条 108×2px 的双色流光。\",\"slot\":\"progressBar\"},{\"against\":null,\"kind\":\"original\",\"note\":\"悬停未选中的会话行时，只有颜色变化，没有动效。\",\"slot\":\"rowHover\"},{\"against\":null,\"kind\":\"original\",\"note\":\"半透明滚动条、文本选区、复选框与单选框的强调色。作用域限定在应用外框，不碰全局。\",\"slot\":\"scrollbar\"},{\"against\":null,\"kind\":\"original\",\"note\":\"选中会话行：左边线加渐变底与内外两层光；行标题一并着色。\",\"slot\":\"selectedRow\"},{\"against\":null,\"kind\":\"original\",\"note\":\"悬停发送键时，按钮左侧浮出提示小牌，牌面里有一道光自左掠向右侧。元素沿用同一条渐变，不新增任何节点。\",\"slot\":\"sendHint\"},{\"against\":null,\"kind\":\"original\",\"note\":\"左侧 2px 竖线按位置循环四种角色色，带一层同色光晕。与语义无关，置顶或分组后会跳色。\",\"slot\":\"sessionTint\"},{\"against\":null,\"kind\":\"original\",\"note\":\"侧栏外框本身：右缘一道内阴影作分隔，底部区域上方压一条细线，栏内图标与 Logo 一并着色。\",\"slot\":\"sidebarChrome\"},{\"against\":null,\"kind\":\"original\",\"note\":\"接管浏览器标签页的标题文字，并在生成中自动加状态前缀。\",\"slot\":\"tabTitle\"},{\"against\":null,\"kind\":\"original\",\"note\":\"只画在应用外框顶部的那条细光带，自左向右扫过，像一道光掠过窗口边缘。\",\"slot\":\"topEdge\"},{\"against\":null,\"kind\":\"diff\",\"note\":\"赤瞳凝视：生成态圆点换成缓缓睁开又闭上的赤瞳，并追加等宽状态标签。\",\"slot\":\"workingHud\"}],\"design\":{\"blockMark\":\"diagonal\",\"buttonMotion\":\"breath\",\"edges\":\"chamfer\",\"extras\":[\"crack\"],\"focusFx\":\"underline\",\"hover\":\"slash\",\"light\":\"rim\",\"logoMotion\":\"blade\",\"reveal\":\"scan\",\"rowMark\":\"wash\",\"spin\":\"eye\",\"surface\":\"slant\",\"tempo\":\"slow\",\"topEdge\":\"hairline\",\"type\":\"serif\"},\"enabled\":{\"codeBlock\":true,\"composer\":true,\"darkLock\":true,\"emptyLine\":true,\"errorAlert\":true,\"focusRing\":true,\"fonts\":true,\"headingGlow\":true,\"logo\":true,\"missionDock\":true,\"notices\":true,\"plate\":true,\"primaryButton\":true,\"progressBar\":true,\"rowHover\":true,\"scrollbar\":true,\"selectedRow\":true,\"sendHint\":true,\"sessionTint\":true,\"sidebarChrome\":true,\"tabTitle\":true,\"topEdge\":true,\"workingHud\":true},\"keys\":{\"codeBlock\":\"codeBlock\",\"composer\":\"composer\",\"darkLock\":\"darkLock\",\"emptyLine\":\"emptyLine\",\"errorAlert\":\"errorAlert\",\"focusRing\":\"focusRing\",\"fonts\":\"fonts\",\"headingGlow\":\"headingGlow\",\"logo\":\"logo\",\"missionDock\":\"missionDock\",\"notices\":\"notices\",\"plate\":\"plate\",\"primaryButton\":\"primaryButton\",\"progressBar\":\"progressBar\",\"rowHover\":\"rowHover\",\"scrollbar\":\"scrollbar\",\"selectedRow\":\"selectedRow\",\"sendHint\":\"sendHint\",\"sessionTint\":\"sessionTint\",\"sidebarChrome\":\"sidebarChrome\",\"tabTitle\":\"tabTitle\",\"topEdge\":\"topEdge\",\"workingHud\":\"workingHud\"}}"
+  }
+}

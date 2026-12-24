@@ -1,0 +1,152 @@
+{
+  "id": "cyberpunk",
+  "name": "赛博朋克",
+  "en": "CYBERPUNK",
+  "tagline": "夜之城 · 永不落幕",
+  "prefix": "cp",
+  "palette": {
+    "ink": "#05070d",
+    "accent": "#fce300",
+    "accent3": "#00f0ff",
+    "text": "#e8f1ff",
+    "textDim": "#8fa3c8",
+    "paper": "#f2f4f8",
+    "danger": "#ff003c",
+    "displayStack": "'MiSans', 'PingFang SC', 'Microsoft YaHei', -apple-system, 'Segoe UI', sans-serif"
+  },
+  "fontImports": [
+    "https://cdn.jsdelivr.net/npm/misans@4.1.0/lib/Normal/MiSans-Regular.min.css",
+    "https://cdn.jsdelivr.net/npm/misans@4.1.0/lib/Normal/MiSans-Medium.min.css",
+    "https://cdn.jsdelivr.net/npm/misans@4.1.0/lib/Normal/MiSans-Semibold.min.css",
+    "https://cdn.jsdelivr.net/npm/misans@4.1.0/lib/Normal/MiSans-Bold.min.css"
+  ],
+  "roles": {
+    "primary": {
+      "name": "yellow",
+      "hex": "#fce300"
+    },
+    "secondary": {
+      "name": "cyan",
+      "hex": "#00f0ff"
+    },
+    "tertiary": {
+      "name": "magenta",
+      "hex": "#ff003c"
+    },
+    "quaternary": {
+      "name": "green",
+      "hex": "#3dffbe"
+    },
+    "highlight": {
+      "name": "amber",
+      "hex": "#ffb300"
+    }
+  },
+  "swatches": [
+    "#fce300",
+    "#00f0ff",
+    "#ff003c",
+    "#8fa3c8"
+  ],
+  "design": {
+    "topEdge": "tape",
+    "hover": "loop",
+    "buttonMotion": "pulse",
+    "logoMotion": "glitch",
+    "edges": "bracket",
+    "type": "display",
+    "spin": "steps",
+    "tempo": "fast"
+  },
+  "labels": {
+    "topEdge": {
+      "label": "警示条纹",
+      "en": "HAZARD TAPE"
+    },
+    "logo": {
+      "label": "Logo 故障抖动",
+      "en": "LOGO GLITCH"
+    },
+    "sessionTint": {
+      "label": "会话稀有度配色",
+      "en": "RARITY COLORS"
+    },
+    "selectedRow": {
+      "label": "选中会话强化",
+      "en": "SELECTED ROW"
+    },
+    "rowHover": {
+      "label": "Kiroshi 悬停",
+      "en": "KIROSHI HOVER"
+    },
+    "primaryButton": {
+      "label": "主按钮脉冲",
+      "en": "BUTTON PULSE"
+    },
+    "workingHud": {
+      "label": "生成态 HUD",
+      "en": "WORKING HUD"
+    },
+    "progressBar": {
+      "label": "体力条",
+      "en": "STAMINA BAR"
+    },
+    "emptyLine": {
+      "label": "空状态风味文本",
+      "en": "FLAVOR LINE"
+    },
+    "codeBlock": {
+      "label": "代码块造型",
+      "en": "CODE BLOCKS"
+    },
+    "missionDock": {
+      "label": "目标栏",
+      "en": "MISSION DOCK"
+    },
+    "sendHint": {
+      "label": "发送键提示",
+      "en": "EXECUTE HINT"
+    },
+    "headingGlow": {
+      "label": "标题辉光",
+      "en": "HEADING GLOW"
+    },
+    "fonts": {
+      "label": "MiSans 字体",
+      "en": "MISANS FONTS"
+    },
+    "plate": {
+      "label": "夜之城底板",
+      "en": "BASE PLATE"
+    }
+  },
+  "enabled": {
+    "fonts": true,
+    "sendHint": true
+  },
+  "copy": {
+    "tabBase": "DSH // NC-TERMINAL",
+    "tabWorking": "▶ NC-JOB // ",
+    "emptyLine": "— NIGHT CITY LOCAL // 2077 —",
+    "workingLabel": "PROCESSING_",
+    "dockGlyph": "◈",
+    "sendHint": "EXECUTE ⏎",
+    "tabGlyphs": "▓▒░#%@&$",
+    "tabScramble": true,
+    "tabGlyphDelay": 9000
+  },
+  "slider": {
+    "label": "底板不透明度",
+    "en": "PLATE OPACITY",
+    "def": 0
+  },
+  "transcription": true,
+  "_transcriptionNote": "从插件已发布包反推的转写，不是新设计，因此不参与逐项确认门禁",
+  "surfaceGlow": 0.06,
+  "identity": {
+    "glyphs": {
+      "main": "◈"
+    },
+    "motif": "chevron"
+  }
+}
