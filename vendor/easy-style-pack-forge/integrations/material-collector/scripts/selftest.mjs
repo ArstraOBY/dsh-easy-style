@@ -85,11 +85,11 @@ try {
   for (const rel of ['locale/zh.json', 'locale/en.json']) {
     JSON.parse(await readFile(path.join(ROOT, rel), 'utf8'))
   }
-  for (const rel of ['SKILL.md', 'config.example.json', 'scripts/check-root.mjs', 'scripts/collection_state.py', 'references/编排协议.md', ...REF_FILES.map((f) => `references/${f}`)]) {
+  for (const rel of ['SKILL.md', 'config.example.json', 'scripts/check-root.mjs', 'scripts/collection_state.py', 'scripts/browser_tabs.py', 'scripts/sync-all-copies.py', 'references/编排协议.md', ...REF_FILES.map((f) => `references/${f}`)]) {
     assert.ok((await stat(path.join(SKILL_ROOT, rel))).isFile(), `missing ${rel}`)
   }
   assert.equal(typeof pkg.engines?.dsh, 'string')
-  assert.match(pkg.engines.dsh, /^\^\d+\.\d+\.\d+/)
+  assert.match(pkg.engines.dsh, /^(\^|>=)\d+\.\d+\.\d+/)
 
   const skill = await readFile(path.join(SKILL_ROOT, 'SKILL.md'), 'utf8')
   assert.match(skill, /^---\r?\n/, 'SKILL.md must start with YAML frontmatter')
@@ -117,8 +117,23 @@ try {
   assert.match(skill, /collection_state\.py/)
   assert.match(skill, /_采集记录\.json/)
   assert.match(skill, /人工筛查/)
+  assert.match(skill, /browser_tabs\.py/)
+  assert.match(skill, /标签页技术门禁/)
+  assert.match(skill, /owned_page/)
+  assert.match(skill, /--videos/)
+  const protocol = await readFile(path.join(ROOT, 'references', '编排协议.md'), 'utf8')
+  assert.match(protocol, /with owned_page\(s, baseline_path\)/)
+  assert.match(skill, /子代理规则同源/)
+  assert.match(skill, /skill\(name="material-collector"\)/)
+  assert.match(skill, /没有 ok-use 时，优先调用 DSH 自带 computer-use/)
+  assert.match(skill, /后台影响最小的统一组合/)
+  assert.match(skill, /"ok_use": false, "skipped": true/)
+  assert.match(skill, /更新后自动同步所有副本/)
+  assert.match(skill, /sync-all-copies\.py/)
 
-  const mainDocsDir = path.resolve(ROOT, '..', '..', '..', '素材收集能力')
+  const mainDocsDir = process.env.MATERIAL_COLLECTOR_DOCS_DIR
+    ? path.resolve(process.env.MATERIAL_COLLECTOR_DOCS_DIR)
+    : path.resolve(ROOT, '..', '..', '..', '素材收集能力')
   if (existsSync(mainDocsDir)) {
     for (const f of REF_FILES) {
       const ref = path.join(SKILL_ROOT, 'references', f)

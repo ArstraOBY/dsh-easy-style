@@ -1,6 +1,6 @@
 {
   "name": "@local/material-collector",
-  "version": "0.11.0",
+  "version": "0.13.0",
   "private": true,
   "description": "Game/animation asset collection skill: official-first sourcing, image/video/text quotas, naming, dedupe, verification, human review memory and delivery.",
   "type": "module",
@@ -35,6 +35,6 @@
     }
   },
   "engines": {
-    "dsh": "^0.3.0-rc.4"
+    "dsh": ">=0.3.0"
   }
 }

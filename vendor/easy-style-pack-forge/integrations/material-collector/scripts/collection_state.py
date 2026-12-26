@@ -17,10 +17,17 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
+import tempfile
+from urllib.parse import urlsplit, urlunsplit
 import re
 import sys
 from datetime import datetime
 from pathlib import Path
+
+for stream in (sys.stdout, sys.stderr):
+    if hasattr(stream, 'reconfigure'):
+        stream.reconfigure(encoding='utf-8', errors='replace')
 
 try:
     from PIL import Image
@@ -52,6 +59,7 @@ def sha256_file(path: Path, chunk: int = 1024 * 1024) -> str:
 
 
 def image_dhash(path: Path) -> tuple[str, int, int]:
+    """Keep the v1 64-bit user-exclusion fingerprint. Library audit uses 256 bits."""
     with Image.open(path) as im:
         im.load()
         w, h = im.size
@@ -83,29 +91,41 @@ def media_files(target: Path):
 
 def load_state(target: Path) -> dict:
     path = target / STATE_NAME
-    if path.is_file():
-        try:
-            data = json.loads(path.read_text(encoding='utf-8'))
-            if isinstance(data, dict):
-                data.setdefault('items', {})
-                data.setdefault('removed', [])
-                data.setdefault('version', 1)
-                data['target'] = target.name
-                return data
-        except Exception as exc:
-            print(f'WARN: cannot read {path}: {exc}', file=sys.stderr)
-    return {'version': 1, 'target': target.name, 'items': {}, 'removed': []}
+    try:
+        data = json.loads(path.read_text(encoding='utf-8-sig'))
+    except FileNotFoundError:
+        return {'version': 1, 'target': target.name, 'items': {}, 'removed': []}
+    if (not isinstance(data, dict) or data.get('version', 1) != 1
+            or not isinstance(data.get('items'), dict)
+            or not isinstance(data.get('removed'), list)
+            or not all(isinstance(x, dict) for x in data['items'].values())
+            or not all(isinstance(x, dict) for x in data['removed'])):
+        raise ValueError(f'Invalid or unsupported state: {path}. Original preserved.')
+    data.setdefault('version', 1)
+    return data
 
 
 def save_state(target: Path, state: dict) -> None:
     state['target'] = target.name
     state['updated_at'] = now_iso()
     path = target / STATE_NAME
-    path.write_text(json.dumps(state, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+    tmp = None
+    try:
+        with tempfile.NamedTemporaryFile(mode='w', dir=target, prefix='.collection-',
+                                         encoding='utf-8', delete=False) as fh:
+            tmp = Path(fh.name)
+            json.dump(state, fh, ensure_ascii=False, indent=2)
+            fh.write('\n')
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp, path)
+    finally:
+        if tmp is not None:
+            tmp.unlink(missing_ok=True)
 
 
 def load_sources(target: Path, media_names: set[str]) -> dict:
-    """Best-effort source map from video address list and image source txt files."""
+    """Use the card appendix, falling back to legacy per-image source lists."""
     sources: dict[str, dict] = {}
     name = target.name
 
@@ -116,6 +136,9 @@ def load_sources(target: Path, media_names: set[str]) -> dict:
         cur_url = ''
         for line in text.splitlines():
             s = line.strip()
+            if not s:
+                cur_bv = cur_url = ''
+                continue
             bv = BV_RE.search(s)
             if bv:
                 cur_bv = bv.group(0)
@@ -126,27 +149,28 @@ def load_sources(target: Path, media_names: set[str]) -> dict:
                 for media_name in media_names:
                     if media_name in s:
                         sources[media_name] = {'bvid': cur_bv, 'url': cur_url}
+                        cur_bv = cur_url = ''
                         break
 
     image_dir = target / f'{name}_图片'
-    if image_dir.is_dir():
-        for txt in sorted(image_dir.rglob('*.txt')):
-            try:
-                lines = txt.read_text(encoding='utf-8', errors='replace').splitlines()
-            except Exception:
+    card = target / f'{name}_资料卡.md'
+    inputs = ([card] if card.is_file() else []) + sorted(image_dir.rglob('*.txt'))
+    for src in inputs:
+        text = src.read_text(encoding='utf-8-sig', errors='replace')
+        if src == card:
+            text = text.partition('## 附录：来源链接')[2]
+        lines = text.splitlines()
+        for i, line in enumerate(lines):
+            hits = [n for n in media_names if n in line and Path(n).suffix.lower() in IMAGE_EXTS]
+            if len(hits) != 1:
                 continue
-            for i, line in enumerate(lines):
-                for media_name in media_names:
-                    if media_name not in line:
-                        continue
-                    url = URL_RE.search(line)
-                    if not url and i + 1 < len(lines):
-                        url = URL_RE.search(lines[i + 1])
-                    if url:
-                        sources.setdefault(media_name, {'url': url.group(0).rstrip('，。；;)')})
-                    bv = BV_RE.search(line)
-                    if bv:
-                        sources.setdefault(media_name, {})['bvid'] = bv.group(0)
+            entry = line
+            if not URL_RE.search(entry) and i + 1 < len(lines):
+                if not any(n in lines[i + 1] for n in media_names):
+                    entry += ' ' + lines[i + 1]
+            urls = URL_RE.findall(entry)
+            if len(urls) == 1:
+                sources.setdefault(hits[0], {'url': urls[0].rstrip('，。；;|]')})
     return sources
 
 
@@ -181,11 +205,6 @@ def scan_current(target: Path, state: dict) -> tuple[dict, dict]:
             item = dict(old)
         else:
             item = fingerprint(path, kind)
-            item['path'] = rel
-            if old:
-                for key in ('source_url', 'bvid', 'title'):
-                    if old.get(key):
-                        item[key] = old[key]
         item['path'] = rel
         item['kind'] = kind
         src = sources.get(path.name, {})
@@ -218,80 +237,49 @@ def add_removed(state: dict, item: dict) -> bool:
     return True
 
 
-def sync_state(target: Path) -> dict:
+def sync_state(target: Path, *, reconcile: bool = True) -> dict:
     state = load_state(target)
-    old_items = dict(state.get('items', {}))
+    old_items = state['items']
     current, _ = scan_current(target, state)
-
-    # Build lookups for detecting renamed/moved files.
-    by_sha: dict[str, list[str]] = {}
-    for rel, item in current.items():
-        if item.get('sha256'):
-            by_sha.setdefault(item['sha256'], []).append(rel)
-
-    removed_count = 0
-    moved_count = 0
-    old_to_new: dict[str, str] = {}
-    old_removed_paths: set[str] = set()
-
-    for rel, old in old_items.items():
-        cur = current.get(rel)
-        if cur is not None:
-            if old.get('sha256') and cur.get('sha256') and old['sha256'] != cur['sha256']:
-                if add_removed(state, old):
-                    removed_count += 1
-                old_removed_paths.add(rel)
+    # Reserve unchanged names first, then match remaining content one-to-one.
+    # A swap or a rename onto a previously occupied name is still a move.
+    unchanged = {rel for rel, cur in current.items()
+                 if cur.get('sha256') and old_items.get(rel, {}).get('sha256') == cur['sha256']}
+    by_sha = {}
+    for rel, item in old_items.items():
+        if rel not in unchanged and item.get('sha256'):
+            by_sha.setdefault((item.get('kind'), item['sha256']), []).append(rel)
+    used = set(unchanged)
+    added_count = moved_count = removed_count = 0
+    for rel, cur in current.items():
+        if rel in unchanged:
             continue
-        # Missing path: try same content at another path (renamed/moved).
-        match = None
-        if old.get('sha256'):
-            for candidate in by_sha.get(old['sha256'], []):
-                if candidate not in old_items:
-                    match = candidate
-                    break
-        if match:
-            old_to_new[rel] = match
+        candidates = by_sha.get((cur['kind'], cur['sha256']), [])
+        if candidates:
+            old_rel = candidates.pop()
+            used.add(old_rel)
+            current[rel] = {**old_items[old_rel], **cur}
             moved_count += 1
         else:
-            if add_removed(state, old):
-                removed_count += 1
-            old_removed_paths.add(rel)
-
-    new_items: dict[str, dict] = {}
-    added_count = 0
-    for rel, cur in current.items():
-        base = None
-        if rel in old_items and rel not in old_removed_paths:
-            base = old_items[rel]
-        else:
-            for old_rel, new_rel in old_to_new.items():
-                if new_rel == rel:
-                    base = old_items[old_rel]
-                    break
-        if base:
-            merged = dict(base)
-            merged.update({k: v for k, v in cur.items() if k in ('kind', 'path', 'size', 'mtime_ns', 'sha256', 'dhash', 'width', 'height', 'source_url', 'bvid', 'title')})
-            new_items[rel] = merged
-        else:
-            new_items[rel] = cur
             added_count += 1
-
-    state['items'] = new_items
+    # Only the pre-collection reconciliation measures human review. Files moved
+    # to an archive by the collector during a round are not user exclusions.
+    if reconcile:
+        for rel, old in old_items.items():
+            if rel not in used and add_removed(state, old):
+                removed_count += 1
+    state['items'] = current
     save_state(target, state)
-    return {
-        'target': target.name,
-        'current': len(current),
-        'added': added_count,
-        'moved': moved_count,
-        'removed': removed_count,
-        'removed_total': len(state.get('removed', [])),
-        'state': str(target / STATE_NAME),
-    }
+    return {'target': target.name, 'current': len(current), 'added': added_count,
+            'moved': moved_count, 'removed': removed_count, 'removed_total': len(state['removed']),
+            'state': str(target / STATE_NAME)}
 
 
 def norm_url(value: str) -> str:
     value = (value or '').strip().strip('<>').rstrip('/')
-    return value.lower()
+    parts = urlsplit(value)
+    return urlunsplit((parts.scheme.lower(), parts.netloc.lower(), parts.path,
+                       parts.query, parts.fragment))
 
 
 def hamming_hex(a: str, b: str) -> int:
@@ -358,7 +346,7 @@ def main() -> int:
         return 2
 
     if args.command in ('finalize', 'reconcile'):
-        summary = sync_state(target)
+        summary = sync_state(target, reconcile=args.command == 'reconcile')
         print(json.dumps(summary, ensure_ascii=False))
         if args.command == 'finalize':
             print(f'⚠️ 人工筛查提醒：本轮已记录 {summary["current"]} 个媒体文件到 {summary["state"]}。')
@@ -383,4 +371,8 @@ def main() -> int:
 
 
 if __name__ == '__main__':
-    raise SystemExit(main())
+    try:
+        sys.exit(main())
+    except (OSError, ValueError, TypeError) as exc:
+        print(f'ERROR: {exc}. Check {STATE_NAME} before retrying.', file=sys.stderr)
+        sys.exit(2)

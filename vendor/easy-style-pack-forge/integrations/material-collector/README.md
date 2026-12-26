@@ -13,10 +13,10 @@ A DSH Skill named `material-collector` (display title: 素材收集). When loade
   - Videos: Bilibili same-name official account published videos and dynamics → game official website → official community → other channels
 - Document layout: `<target>_资料卡.md` directly in the target root, with source links appended as an appendix; no `<target>_文案` folder
 - Asset quotas and caps: official images ≥15, fan images ≥8, total images ≤30; official videos ≥5, fan videos ≥5 (≤7), total videos ≥8. Emoji packs are no longer collected (existing emoji folders are kept and ignored by audit). Video collection is asked before starting when the request does not mention it.
-- Human review memory: after each round the lead runs `scripts/collection_state.py finalize`, reminds the user to review, and next time runs `reconcile` so user-deleted images/videos are recorded in `<target>\_采集记录.json` and skipped.
+- Human review memory: after each round the lead runs `scripts/collection_state.py finalize`, reminds the user to review, and next time runs `reconcile` so user-deleted images/videos are recorded in `<target>\_采集记录.json` and skipped. Only reconcile adds exclusions. Finalize records the end-of-round inventory, so archiving a file during collection does not mark it as user-deleted.
 - Image/video validation rules: min short side 1080, dHash dedupe, 1080p ffprobe checks
 - Unified naming (`YYYY.MM.DD_官方|同人|二创_platform_location_name_sequence.ext`), provenance lists, author backfill, address lists
-- Browser hygiene: Chrome only; close each opened tab immediately after collecting (or every 2–3 parallel tabs)
+- Browser hygiene: use background Chrome targets created by `owned_page`. Never close a tab by URL or title. See `references/编排协议.md` for the baseline and cleanup steps.
 - Cleanup SOP: inventory → classify (safe / cautious / dangerous / permanent-keep); clean safe and cautious directly; **always ask the user via multi-select dialog before deleting any dangerous archive**; never delete source docs, skill package or final asset library
 - Root-directory requirement: each install/machine must configure a material collection root before the skill can be used.
 
@@ -87,12 +87,23 @@ node scripts/check-root.mjs
 node scripts/sync-docs.mjs --check
 node scripts/sync-docs.mjs --write
 node scripts/sync-docs.mjs --write --prune
-python scripts/audit_library.py [--root <dir>] [--strict] [--json <report.json>]
+python scripts/audit_library.py [--root <dir>] [--videos auto|skip|required] [--allow-fan-shortfall] [--strict] [--json <report.json>]
 ```
 
 - `selftest.mjs`: checks config states (missing/invalid/empty/relative/nonexistent/not-directory/valid), actual `SKILL.md` YAML frontmatter and DSH metadata parity, provider lifecycle (`apply`/`ctx.effect`), `engines.dsh`, package files, and SOP/reference hash parity when the workspace `素材收集能力` directory is present (fails if a reference is missing).
 - `sync-docs.mjs`: canonical docs live in `references/`; `--check` reports mismatches and extra `.md` files, `--write` updates the workspace `素材收集能力` directory (or `--target <dir>` / `MATERIAL_COLLECTOR_DOCS_DIR`), and `--write --prune` removes extra target `.md` files. When the default target is absent, `--write` requires an explicit target.
 - `audit_library.py`: read-only check of images (short side + dHash with bucket index), videos (concurrent ffprobe short side), card/source appendix, `视频地址.txt`, legacy `_文案` folders, quotas and filename conventions. Needs Pillow and ffprobe; `--strict` makes warnings fail.
+
+### Audit and maintenance
+
+Use `--videos required` for a video request, `skip` for a non-video request and `auto` for a mixed library. Auto checks targets that actually contain video files. With documented scarcity `--allow-fan-shortfall` waives only the fan minimum. Official count, total and fan cap remain active. Audit uses a 256-bit dHash plus pixel confirmation. The v1 exclusion list keeps its original 64-bit dHash.
+
+In the canonical maintenance checkout only, run `python scripts/sync-all-copies.py --check` for read-only validation. A full sync writes external copies, so reserve it for an authorized maintenance run. The optional `--install-hook` installs the local pre-commit check. Do not install this hook in an isolated test checkout without the framework and docs mirrors.
+
+- `MATERIAL_COLLECTOR_SOURCE` selects the Skill directory. `MATERIAL_COLLECTOR_DOCS_DIR` selects its reference mirror.
+- `EASY_STYLE_FRAMEWORK` and `EASY_STYLE_PLUGIN_VENDOR` select the framework and its plugin snapshot directory. Both destinations must exist. `MATERIAL_COLLECTOR_BACKUP_DIR` changes the backup root. `NODE_BIN` selects Node.
+- Verification compares source files against both copies, allowing the documented framework banners. A matching version number alone does not pass.
+- The state CLI returns 2 on invalid state. Restore a verified backup before retrying. For `is-excluded`, 1 indicates a match and 0 indicates no match.
 
 ## External dependencies for actual collection
 

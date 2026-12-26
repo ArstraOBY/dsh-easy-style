@@ -37,7 +37,7 @@
 
 ### ⛔ 永久禁删项（不是清理候选）
 - `<工作区>\素材收集能力\`（全部 SOP/规则分类）
-- `<工作区>\material-collector-skill\`（Skill 包与 references）
+- `ArstraOBY-Studio-Skills/skills/material-collector/` 及历史 Skill 包、引用文档、未完成收尾的标签页登记文件
 - `<素材收集根目录>` 下最终素材：官方/同人图片、视频、`<目标名>_资料卡.md`、`视频地址.txt` 等；存量 `表情包` 目录同样保留不动；`<目标名>\_采集记录.json` 是用户剔除记忆，永久保留
 - 用户自己的其他文件
 

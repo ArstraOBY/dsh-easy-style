@@ -72,12 +72,12 @@ def find_tool(name: str) -> str | None:
 
 
 def dhash(im: Image.Image) -> int:
-    im = im.convert('L').resize((9, 8), Image.Resampling.LANCZOS)
+    im = im.convert('L').resize((17, 16), Image.Resampling.LANCZOS)
     px = im.tobytes()
     bits = 0
-    for y in range(8):
-        for x in range(8):
-            bits = (bits << 1) | (1 if px[y * 9 + x] > px[y * 9 + x + 1] else 0)
+    for y in range(16):
+        for x in range(16):
+            bits = (bits << 1) | (1 if px[y * 17 + x] > px[y * 17 + x + 1] else 0)
     return bits
 
 
@@ -88,7 +88,8 @@ def hamming(a: int, b: int) -> int:
 class HashIndex:
     """Pigeonhole-bucketed dHash index for fast Hamming<=5 lookups."""
 
-    CHUNKS = ((0, 11), (11, 11), (22, 11), (33, 11), (44, 10), (54, 10))
+    # Six disjoint sections cover 256 bits; at most five differences leave one intact.
+    CHUNKS = tuple((i * 43, min(43, 256 - i * 43)) for i in range(6))
 
     def __init__(self):
         self.items: list[tuple[int, str, Path]] = []
@@ -163,6 +164,9 @@ def inspect_images(folder: Path, errors: list, warnings: list, hash_index: HashI
                 w, h = im.size
                 if min(w, h) < 1080:
                     errors.append(f'image short side <1080: {f.name} ({w}x{h})')
+                if all(lo == hi for lo, hi in im.convert('RGB').getextrema()):
+                    errors.append(f'solid-color placeholder: {f.name}')
+                    continue
                 digest = dhash(im)
             for old_name, old_path in hash_index.find(digest):
                 if near_identical(f, old_path):
@@ -175,11 +179,14 @@ def inspect_images(folder: Path, errors: list, warnings: list, hash_index: HashI
 
 
 def probe_video(ffprobe: str, path: Path):
-    proc = subprocess.run(
-        [ffprobe, '-v', 'error', '-select_streams', 'v:0', '-show_entries',
-         'stream=width,height', '-of', 'csv=p=0', str(path)],
-        capture_output=True, text=True, encoding='utf-8', errors='replace',
-    )
+    try:
+        proc = subprocess.run(
+            [ffprobe, '-v', 'error', '-select_streams', 'v:0', '-show_entries',
+             'stream=width,height', '-of', 'csv=p=0', str(path)],
+            capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=30,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
     if proc.returncode != 0:
         return None
     try:
@@ -218,7 +225,8 @@ def inspect_videos(folder: Path, ffprobe: str | None, errors: list):
     return official, fan, unknown
 
 
-def audit_target(target: Path, ffprobe: str | None) -> dict:
+def audit_target(target: Path, ffprobe: str | None, videos: str = 'auto',
+                 allow_fan_shortfall: bool = False) -> dict:
     name = target.name
     errors: list[str] = []
     warnings: list[str] = []
@@ -233,7 +241,9 @@ def audit_target(target: Path, ffprobe: str | None) -> dict:
         '同人图': inspect_images(image_dir / '同人', errors, warnings, hash_index),
     }
     counts['总图'] = counts['官方图'] + counts['同人图']
-    official_v, fan_v, unknown_v = inspect_videos(video_dir, ffprobe, errors)
+    official_v, fan_v, unknown_v = ((0, 0, 0) if videos == 'skip'
+                                   else inspect_videos(video_dir, ffprobe, errors))
+    check_videos = videos == 'required' or (videos == 'auto' and bool(official_v + fan_v + unknown_v))
     counts.update({'官方视频': official_v, '二创视频': fan_v, '未知类型视频': unknown_v})
     if unknown_v:
         warnings.append(f'unknown video types: {unknown_v}')
@@ -244,12 +254,15 @@ def audit_target(target: Path, ffprobe: str | None) -> dict:
         warnings.append(f'fan images <8 ({counts["同人图"]})')
     if counts['总图'] > 30:
         warnings.append(f'total images >30 ({counts["总图"]})')
-    if counts['官方视频'] < 5:
-        warnings.append(f'official videos <5 ({official_v})')
-    if fan_v > 7:
-        warnings.append(f'fan videos >7 ({fan_v})')
-    if (official_v + fan_v) < 8:
-        warnings.append(f'total videos <8 ({official_v + fan_v})')
+    if check_videos:
+        if official_v < 5:
+            warnings.append(f'official videos <5 ({official_v})')
+        if fan_v < 5 and not allow_fan_shortfall:
+            warnings.append(f'fan videos <5 ({fan_v})')
+        if fan_v > 7:
+            warnings.append(f'fan videos >7 ({fan_v})')
+        if official_v + fan_v < 8:
+            warnings.append(f'total videos <8 ({official_v + fan_v})')
 
     if not card.is_file():
         errors.append(f'missing {card.name}')
@@ -258,16 +271,23 @@ def audit_target(target: Path, ffprobe: str | None) -> dict:
             text = card.read_text(encoding='utf-8')
             if '## 附录：来源链接' not in text:
                 errors.append('card missing "## 附录：来源链接"')
+            elif not re.search(r'https?://\S+', text.partition('## 附录：来源链接')[2]):
+                warnings.append('empty source appendix')
         except Exception as exc:
             errors.append(f'card unreadable: {exc}')
 
-    if video_dir.is_dir() and not address.is_file():
+    if check_videos and not address.is_file():
         errors.append(f'missing {address.name}')
+    elif check_videos and not address.stat().st_size:
+        warnings.append('empty video address file')
     if (target / f'{name}_文案').exists():
         errors.append(f'legacy folder exists: {name}_文案')
 
     legacy_names = 0
-    for sub in (image_dir / '官方', image_dir / '同人', video_dir):
+    folders = [image_dir / '官方', image_dir / '同人']
+    if check_videos:
+        folders.append(video_dir)
+    for sub in folders:
         if sub.is_dir():
             for f in sub.iterdir():
                 if f.is_file() and f.suffix.lower() in (IMAGE_EXTS | VIDEO_EXTS):
@@ -288,6 +308,10 @@ def audit_target(target: Path, ffprobe: str | None) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser(description='Read-only audit for material-collector library')
     parser.add_argument('--root', help='material root (defaults to configured rootDir)')
+    parser.add_argument('--videos', choices=('auto', 'required', 'skip'), default='auto',
+                        help='auto checks targets with media, required checks even empty targets')
+    parser.add_argument('--allow-fan-shortfall', action='store_true',
+                        help='waive only the fan minimum when sources are exhausted')
     parser.add_argument('--strict', action='store_true', help='treat warnings as failure')
     parser.add_argument('--json', help='write JSON report to this path')
     args = parser.parse_args()
@@ -304,7 +328,7 @@ def main() -> int:
             if any((target / f'{target.name}{suffix}').exists() for suffix in ('_图片', '_视频', '_资料卡.md')):
                 targets.append(target)
 
-    results = [audit_target(t, ffprobe) for t in targets]
+    results = [audit_target(t, ffprobe, args.videos, args.allow_fan_shortfall) for t in targets]
     total_errors = sum(len(r['errors']) for r in results)
     total_warnings = sum(len(r['warnings']) for r in results)
 

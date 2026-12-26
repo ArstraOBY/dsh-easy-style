@@ -7,7 +7,7 @@ import { homedir } from 'node:os'
 const ROOT = path.dirname(fileURLToPath(import.meta.url))
 const SKILL_FILE = path.join(ROOT, 'SKILL.md')
 
-const FALLBACK_DESCRIPTION = '收集、补齐、整理、验收游戏/动画/角色/载具/作品素材（官方图、同人图、表情包、官方/二创视频、资料卡、来源链接）：官方来源优先、配额、dHash/ffprobe 校验、日期_类型_平台_位置_名称_序号命名、清理流程与交付。首次使用必须先指定素材收集根目录。'
+const FALLBACK_DESCRIPTION = '收集、补齐、整理、验收游戏/动画/角色/载具/作品素材（官方图、同人图、官方/二创视频、资料卡、来源链接）：官方来源优先、配额、dHash/ffprobe 校验、日期_类型_平台_位置_名称_序号命名、清理流程与交付。首次使用必须先指定素材收集根目录。'
 
 export function resolveConfigFile(env = process.env) {
   const explicit = typeof env.DSH_MATERIAL_COLLECTOR_CONFIG === 'string' ? env.DSH_MATERIAL_COLLECTOR_CONFIG.trim() : ''
